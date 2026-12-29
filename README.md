@@ -75,7 +75,7 @@ godot --fixed-fps 60 -- --area=viaduct "--view=/tmp/v,34,24;10,24,26"        # s
 
 - `scripts/air.gd` is the one wind. A gust crosses the room from left to right every 6 to 11 seconds, and ivy, grass, trees, the tree's shadow, fallen leaves, flames, embers, the cape and the sound all read it. Shaders read the same values through `shaders/air.gdshaderinc`.
 - Plants are redrawn 12 times a second and stop during hit-stop. Both rules come from [Twins](https://github.com/aronew/twins).
-- `scripts/crow.gd`: crows peck, fly off when you come close or something dies, and return later. Their outlines come from Dead Sols, by way of Twins.
+- `scripts/crow.gd`: ragged ravens peck, shed feathers and fly off when you come close or something dies, and return later.
 - `scripts/blood.gd`: a splash along the blade, drops that fly, and stains where they land. `Fx.blood.amount` sets how much; 0 turns it off.
 - `--shot=out.png,alive` saves four moments of one gust and one kill.
 
