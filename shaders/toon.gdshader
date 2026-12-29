@@ -18,7 +18,7 @@ void light() {
 	float d = dot(NORMAL, LIGHT);
 	if (LIGHT_IS_DIRECTIONAL) {
 		float s = smoothstep(0.42, 0.58, ATTENUATION);
-		DIFFUSE_LIGHT += LIGHT_COLOR / PI * s * (0.22 * smoothstep(0.05, 0.09, d) + 0.78 * smoothstep(0.52, 0.57, d));
+		DIFFUSE_LIGHT += LIGHT_COLOR / PI * (0.07 + s * 0.17 * smoothstep(0.05, 0.09, d) + s * 0.72 * smoothstep(0.52, 0.57, d));
 	} else {
 		float a = ATTENUATION * smoothstep(-0.15, 0.25, d);
 		float b = 0.30 * smoothstep(0.03, 0.05, a) + 0.35 * smoothstep(0.14, 0.17, a) + 0.45 * smoothstep(0.38, 0.42, a);

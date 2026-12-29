@@ -31,7 +31,7 @@ func _ready() -> void:
 	block.position = plate + Vector3(-3.1, 0, 1.55)
 	dress(); bounds()
 	lamps.plate = lamp(plate + Vector3(0, 0.7, 1.25), Color("#ffb63c"), 1.5, 0.0); lamps.node = lamp(node + Vector3(0, 0.5, 0), Color("#ffb63c"), 1.1, 0.0)
-	lamps.door = lamp(door + Vector3(0, 0.7, 1.0), Color("#5fe0dc"), 2.6, 0.5); lamps.fire = lamp(v3(data.flame) + Vector3(0, 0.75, 0.2), Color("#ff9a3c"), 3.6, 1.0)
+	lamps.door = lamp(door + Vector3(0, 0.45, 1.3), Color("#5fe0dc"), 2.6, 0.5); lamps.fire = lamp(v3(data.flame) + Vector3(0, 0.75, 0.2), Color("#ff9a3c"), 3.6, 1.0)
 	Sfx.loop("ambience", -13); Sfx.loop("fire", -24)
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--shot"): still = true; add_child(load("res://scripts/dev_shot.gd").new())
@@ -76,12 +76,13 @@ func dress() -> void:
 	for i in ivy.size():
 		var a: Array = ivy[i]; var n := Vector3(a[3], a[4], a[5]); var tip := Vector3(sin(a[7]), -0.55, cos(a[7])); tip = (tip - n * tip.dot(n)).normalized()      # tips hang downhill
 		var b := Basis(n.cross(-tip).normalized(), n, -tip); mm.set_instance_transform(i, Transform3D(b.scaled(Vector3.ONE * float(a[6]) * 1.12), Vector3(a[0], a[1], a[2]))); var k: float = a[8]
-		mm.set_instance_color(i, Color("#55272b").lerp(Color("#7a3a39"), k) if k > 0.25 else Color("#431f23"))
-	var mi := MultiMeshInstance3D.new(); mi.multimesh = mm; mi.material_override = lm; add_child(mi)
+		mm.set_instance_color(i, Color("#5c2e2d").lerp(Color("#80433d"), k) if k > 0.25 else Color("#472423"))
+	var mi := MultiMeshInstance3D.new(); mi.multimesh = mm; mi.material_override = lm; mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(mi)
 	var pts := []
 	for l in data.leaves: pts.append(v3(l))
-	for i in 18: pts.append(Vector3(randf_range(-5.5, 6.0), 0, randf_range(-5.0, 4.2)))
+	for i in 8: pts.append(Vector3(randf_range(-5.5, 6.0), 0, randf_range(-5.0, 4.2)))
 	var lit := Litter.new(); add_child(lit); var flat := lm.duplicate(); flat.set_shader_parameter("sway", 0.0); lit.setup(pts, leaf, flat)
+	tree_shadow()
 	# grass: bare brush strokes
 	var st := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for g in data.grass:
@@ -94,9 +95,19 @@ func dress() -> void:
 				prev = q; pw = nw
 	var gm := MeshInstance3D.new(); gm.mesh = st.commit(); var mat := ShaderMaterial.new(); mat.shader = load("res://shaders/grass.gdshader"); gm.material_override = mat; gm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(gm)
 	# fire
-	var f := MeshInstance3D.new(); var q := QuadMesh.new(); q.size = Vector2(0.86, 1.2); q.center_offset = Vector3(0, 0.52, 0); f.mesh = q; var fm := ShaderMaterial.new(); fm.shader = load("res://shaders/flame.gdshader"); f.material_override = fm; f.position = v3(data.flame); f.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(f)
+	var f := MeshInstance3D.new(); var q := QuadMesh.new(); q.size = Vector2(0.74, 1.0); q.center_offset = Vector3(0, 0.43, 0); f.mesh = q; var fm := ShaderMaterial.new(); fm.shader = load("res://shaders/flame.gdshader"); f.material_override = fm; f.position = v3(data.flame); f.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(f)
 	embers(v3(data.flame) + Vector3(0, 0.5, 0), 14, Color(1.1, 0.62, 0.16), 0.045, Vector3(0.18, 0.1, 0.18), 1.3)
 	drift()
+
+## The drawn tree does not cast; this unseen cut-out throws the shadow the reference has.
+func tree_shadow() -> void:
+	(room.find_child("TreeHero", true, false) as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var up: Vector3 = $Sun.global_basis.z; up *= 2.4 / up.y; var flat := PackedVector2Array()
+	for p in data.shadow: flat.append(Vector2(p[0], p[2]))
+	var st := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for i in Geometry2D.triangulate_polygon(flat): st.add_vertex(Vector3(flat[i].x, 0, flat[i].y) + up)
+	var m := MeshInstance3D.new(); m.mesh = st.commit(); var mat := StandardMaterial3D.new(); mat.cull_mode = BaseMaterial3D.CULL_DISABLED; m.material_override = mat
+	m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY; add_child(m)
 
 func embers(p: Vector3, n: int, c: Color, s: float, box: Vector3, v: float) -> void:
 	var e := CPUParticles3D.new(); e.position = p; e.amount = n; e.lifetime = 1.6; e.preprocess = 3.0; e.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX; e.emission_box_extents = box; e.direction = Vector3(0.25, 1, 0); e.spread = 28; e.initial_velocity_min = v * 0.5; e.initial_velocity_max = v; e.gravity = Vector3(0.3, 0.3, 0); e.angular_velocity_max = 200; e.scale_amount_min = 0.4
@@ -157,5 +168,5 @@ func track(d: float) -> void:
 func _process(d: float) -> void:
 	track(d / maxf(Engine.time_scale, 0.04)); var now := Time.get_ticks_msec() * 0.001; var fl := 1.0 + 0.10 * sin(now * 9.0) + 0.07 * sin(now * 23.0)
 	glows.GlowPlate.set_shader_parameter("power", maxf(clampf(hum * 4.0, 0, 1), 0.12 + 0.10 * sin(now * 2.5))); glows.GlowLine.set_shader_parameter("power", clampf(hum * 2.0 - 0.3, 0, 1)); glows.GlowNode.set_shader_parameter("power", clampf(hum * 4.0 - 3.0, 0, 1))
-	lamps.plate.light_energy = clampf(hum * 4.0, 0, 1) * 0.2 * fl; lamps.node.light_energy = clampf(hum * 4.0 - 3.0, 0, 1) * 0.2 * fl; lamps.fire.light_energy = 0.6 * fl
-	var sunk := clampf(-door_mesh.position.y / 2.5, 0, 1); lamps.door.light_energy = (0.20 + 0.03 * sin(now * 2.0)) * (1.0 + sunk * 1.2); glows.DoorRune.set_shader_parameter("power", 1.0 + 0.25 * sin(now * 2.0))
+	lamps.plate.light_energy = clampf(hum * 4.0, 0, 1) * 0.10 * fl; lamps.node.light_energy = clampf(hum * 4.0 - 3.0, 0, 1) * 0.2 * fl; lamps.fire.light_energy = 0.6 * fl
+	var sunk := clampf(-door_mesh.position.y / 2.5, 0, 1); lamps.door.light_energy = (0.13 + 0.02 * sin(now * 2.0)) * (1.0 + sunk * 1.2); glows.DoorRune.set_shader_parameter("power", 1.0 + 0.25 * sin(now * 2.0))

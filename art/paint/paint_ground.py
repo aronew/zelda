@@ -1,5 +1,5 @@
 """Paints the courtyard floor: slabs, ink joints, chips, hatching, dirt edges."""
-import sys, os, math, random
+import sys, os, math, random, json
 import numpy as np, cv2
 H_ = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, os.path.join(H_, "../blender"))
 from view import ground
@@ -41,6 +41,11 @@ def brush(pts, w, gap=0., wob=1.6, taper=.3, a=1.):
         d = max(1e-3, math.dist(p, q)); nx, ny = -(q[1]-p[1])/d*t/2, (q[0]-p[0])/d*t/2; ex, ey = (q[0]-p[0])/d*.8, (q[1]-p[1])/d*.8
         poly = np.array([(p[0]+nx-ex, p[1]+ny-ey), (q[0]+nx+ex, q[1]+ny+ey), (q[0]-nx+ex, q[1]-ny+ey), (p[0]-nx-ex, p[1]-ny-ey)])*16
         cv2.fillConvexPoly(layer, poly.round().astype(np.int32), a, cv2.LINE_AA, 4)
+traced = json.load(open(os.path.join(H_, "floor_strokes.json")))
+# joints hidden behind characters, props and HUD in the reference, joined up by hand
+traced += [[2.4, p] for p in ([(815,286),(1012,283)],[(1097,556),(1140,553),(1147,588)],[(937,588),(966,726)],[(752,782),(862,780)],[(808,825),(812,945)],[(690,893),(985,889)],
+    [(1418,835),(1500,905)],[(1318,632),(1452,628)],[(1123,318),(1133,352)],[(1056,320),(1060,396)],[(1097,456),(1180,470),(1265,462)],[(1240,945),(1420,800)])]
+known = np.zeros((H, W), 'f'); cv2.fillPoly(known, [np.array([pic(*p) for p in [(545,205),(700,185),(725,150),(865,150),(870,188),(1225,186),(1290,215),(1335,300),(1370,395),(1470,420),(1530,520),(1671,660),(1671,945),(560,945),(410,850),(330,735),(300,640),(300,560),(330,510),(340,450),(420,350),(540,335)]]).astype(np.int32)], 1.)
 for q in slabs:
     poly = np.array(q); tone = 1+r.uniform(-.05, .045); m = np.zeros((H, W), np.uint8)
     x, y, w, h = cv2.boundingRect(poly.astype(np.int32)); x0, y0 = max(0, x), max(0, y)
@@ -69,6 +74,8 @@ for q in slabs:
     for _ in range(r.randint(1, 4)):
         o = (cen[0]+r.uniform(-.35, .35)*sx, cen[1]+r.uniform(-.35, .35)*sy)
         for _ in range(r.randint(1, 3)): v = (o[0]+r.uniform(-12, 12), o[1]+r.uniform(-9, 9)); brush([v, (v[0]+r.uniform(-7, 7), v[1]+r.uniform(-5, 5))], 3, 0, .5)
+img = img*(1-known[..., None])+lin("#7b7056")*known[..., None]; ink *= 1-known
+for w, p in traced: brush([pic(*q) for q in p], 1.2*w+.9, .015, .45, .06)
 # washes: soft watercolour shifts plus a few hard-edged darker stains
 img *= (0.93+.16*(fbm-.5)*1.6+.05)[..., None]
 stain = noise(150, 9)*.7+noise(40, 10)*.3; img *= (1-.07*np.clip((stain-.62)*40, 0, 1))[..., None]

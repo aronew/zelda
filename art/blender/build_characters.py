@@ -66,7 +66,7 @@ def hero():
     I.build("LanternMesh", ln); export(os.path.join(OUT, "hero.glb"))
 
 def beast():
-    reset(); FUR, FURD, FURL, BONE = hexc("#5a4c50"), hexc("#3d3338"), hexc("#75646a"), hexc("#cfc3a6"); root = empty("Beast"); body = empty("Body", root, (0, 0, .50)); fur = [FURL, FUR, FURD, FURD, FUR]
+    reset(); FUR, FURD, FURL, BONE = hexc("#5a4c50"), hexc("#3d3338"), hexc("#75646a"), hexc("#a89d86"); root = empty("Beast"); body = empty("Body", root, (0, 0, .50)); fur = [FURL, FUR, FURD, FURD, FUR]
     I = Ink(1); I.tube([(0, .50, .02), (0, .34, .05), (0, .08, .04), (0, -.18, .09), (0, -.38, .10), (0, -.52, .06)], [.06, (.135, .15), (.15, .165), (.19, .215), (.165, .19), (.10, .11)], FUR, 10, .03, cols=[FUR, FURL, FURL, FUR, FURD, FURD, FURD, FURD])
     r = random.Random(6)
     for i, (y, h, l) in enumerate([(-.36, .26, .28), (-.14, .25, .52), (.10, .20, .38), (.32, .17, .24)]):

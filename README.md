@@ -19,6 +19,8 @@ Open the folder in **Godot 4.7** and press F5.
   body, an inside-out shell for the silhouette, and camera-facing brush strokes along edges and cracks.
 - **Layout comes from the reference picture.** `art/blender/view.py` holds the game camera, so props and
   ivy are placed by pixel position in a 1672x941 frame.
+- **The paving is traced.** `art/paint/trace_floor.py reference.png` turns the reference's floor lines and tree
+  shadow into strokes (JSON), which `paint_ground.py` flattens onto the ground and re-inks.
 - **Floor and HUD are painted by script** in `art/paint/`. To repaint the floor by hand, edit
   `assets/textures/ground.png` in Krita; re-running `paint_ground.py` overwrites it.
 - **Colours are sRGB in the shaders.** The Compatibility renderer converts albedo itself and crushes values
@@ -29,7 +31,7 @@ Open the folder in **Godot 4.7** and press F5.
 ## Rebuilding art
 
 ```bash
-pip install bpy==5.3.1 numpy scipy pillow opencv-python-headless
+pip install bpy==5.3.1 numpy scipy pillow opencv-python-headless scikit-image
 python art/blender/build_courtyard.py && python art/blender/build_characters.py
 python art/paint/paint_ground.py && python art/paint/paint_ui.py && python art/audio/make_sfx.py
 ```
