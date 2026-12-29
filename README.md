@@ -52,3 +52,7 @@ godot --fixed-fps 60 -- --shot=/tmp/still.png,ref   # stages the reference pictu
 - `scripts/crow.gd`: crows peck, fly off when you come close or something dies, and return later. Their outlines come from Dead Sols, by way of Twins.
 - `scripts/blood.gd`: a splash along the blade, drops that fly, and stains where they land. `Fx.blood.amount` sets how much; 0 turns it off.
 - `--shot=out.png,alive` saves four moments of one gust and one kill.
+
+## World and design
+
+The plan for the game is in [docs/GAME.md](docs/GAME.md). `node tools/world/test.js 30` generates and checks 30 worlds; `python tools/world/draw.py tools/world/emberfall.json map.png` draws one (needs Pillow).
