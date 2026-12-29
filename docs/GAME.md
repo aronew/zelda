@@ -1,49 +1,42 @@
 # Emberfall (working title)
 
-**In one line:** a hand-inked, top-down adventure through one connected ruin, where fire opens the way and the wind decides where fire can go.
+**In one line:** a hand-inked, top-down adventure through one connected ruin over a misty drop, where the wind carries you and fire opens the way.
 
-![The world](world.png)
+![The Broken Viaduct](viaduct.jpg)
 
-## The idea
-Red ivy has swallowed the ruin and stilled its wind. You carry a lantern. **Fire burns the ivy, and wind carries fire.** Sword, shield and roll stay as they are; the lantern and the wind are what make the game its own.
+## What it should feel like
+Fighting and moving come first. Puzzles are a change of pace, not the point.
 
-## What comes from where
-| From the bullet-hell metroidvania kit | From the tiered dungeon kit | Our own |
+- **Big places.** About 18 to 20 rooms, each two or three screens wide. Stone courts joined by bridges; drops instead of walls.
+- **Fights that close behind you.** Thorns rise, enemies land on marked spots in waves, and the court opens for good when it is over.
+- **Few puzzles.** About one room in five, never two in a row. Only three kinds: push the stone, burn the ivy, send fire along the wind. No keys, spike timers, hidden buttons or double plates.
+- **Something to find** in most rooms: a hidden court, a shortcut, a heart.
+- **Fair drops.** Walking and rolling stop at an edge. Only a hard hit throws you off, and that costs half a heart. Enemies can be knocked off too.
+
+## Gifts, in order
+| Gift | Opens | In a fight |
 |---|---|---|
-| One connected world of five areas | One screen per room, like the courtyard | Wind you can turn, for the whole world at once |
-| Gifts that open old gates | One lock per room, answer in the room or close by | Fire that spreads downwind |
-| Loops, and one-way ledges that lead home | A new trick is shown alone first, then with enemies | Ivy as wall, and as enemy territory |
-| Rests near everything; opened ways stay open | Spike clocks, hidden buttons, keys, reach puzzles | The lantern as your second pair of hands |
+| **Gale Leap** (built) | drops up to about 4 units | crosses to another court; nothing hits you in the air |
+| **Ember** (built, for one ivy wall) | ivy walls | planned: burns enemies |
+| **Wind vane** (planned) | longer drops, downwind | planned: turns fire |
+| **Tether** (planned) | the longest drops, by a hook | planned: pulls enemies |
 
-**Left out:** guns and bullet patterns, four-player floors, gear stars and crafting. They pull towards other games.
+## First big area: the Broken Viaduct (built)
+1. The courtyard's rune door opens onto a terrace over the mist.
+2. Cross the first court and the long bridge, under fire from blooms you cannot reach yet.
+3. A court seals: two waves.
+4. The shrine: the Gale Leap. The bridge behind you falls.
+5. Leap back by the broken isle and the gallery (a heart), and drop into the first court again.
+6. Leap west to the ring and the Bell Warden, who leaves the Ember.
+7. Burn the ivy wall. The way on is not built yet.
 
-## Four gifts, each with more than one use
-| Gift | Opens | Also |
-|---|---|---|
-| **Ember**, the lantern burns | ivy walls | lights braziers, frightens beasts |
-| **Gale leap**, the roll carries you | 3-tile drops | dodges over low attacks |
-| **Wind vane**, turn the wind | 5-tile drops, but only downwind | fire spreads that way, and so do leaves and flames in a fight |
-| **Tether**, throw the lantern and pull | 7-tile drops with a hook | leave the lantern on one plate while you stand on the other |
+Also there: a hidden court with a heart, and the two bloom perches.
 
-You always walk past a gate *before* you find what opens it.
-
-## Room locks
-Push the stone · find the hidden button · clear the room · bring the key · light all three braziers · cross two spike clocks · hit a rune across a drop · carry fire round corners by turning the wind · hold two plates at once.
-
-![Six locks](rooms.png)
-
-## The generator
-`tools/world/world.js` makes a world, `prove.js` plays it on paper, `draw.py` draws it, and `test.js` checks many. The proof covers every order of gifts and keys under every wind:
-- every room can be reached, and none before its gift;
-- there is always a way back to the courtyard, whatever the wind;
-- each block can be pushed to its plate, each spike lane crossed, and each fire puzzle needs more than one wind.
-
-It plans rooms; it does not draw them. `emberfall.json` (seed 6, 31 rooms) is the current pick. Good rooms should then be reshaped by hand.
+## Where the older plan stands
+`tools/world/` still generates the earlier world of 31 small, one-screen rooms with nine kinds of lock ([map](world.png), [locks](rooms.png)). Its proof that gifts and gates always work out is worth keeping; its rooms and most of its locks are not. It has not been changed yet.
 
 ## Not decided or not tested
-- Nothing here has been played yet. Jump lengths of 3, 5 and 7 tiles are plans until the leap exists.
-- Guardians, enemy types, upgrades and the story are only placeholders.
-- The courtyard was built by hand from one picture. New rooms need a builder that dresses any floor plan in the same style. That is the biggest piece of work.
-
-## First playable piece: Emberfall, five rooms
-Courtyard > stone room in the west > **Ember** > back past the ivy you could not pass, and burn it. It tests the whole loop at the smallest size.
+- No person has played the viaduct yet, only a bot. Difficulty, jump feel and camera need hands on them.
+- Frame rate on a real graphics card or phone is not measured.
+- Nothing is saved between sittings.
+- Two enemy types and one guardian so far. The story is a placeholder.

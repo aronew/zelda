@@ -19,8 +19,8 @@ void fragment() {
 	vec3 c = COLOR.rgb; c *= UV.x > 0.5 ? 1.0 : 0.80;      // folded along the midrib
 	float vein = smoothstep(0.022, 0.008, abs(UV.x - 0.5)) * step(UV.y, 0.72);
 	c = mix(c, vec3(0.16, 0.07, 0.07), vein * 0.75);
-	ALBEDO = mix(INK, c * day, step(0.5, body)); ROUGHNESS = 1.0;
-	EMISSION = max(NIGHT * (1.0 - day), vec3(0.055)) * step(0.5, body); NORMAL = normalize((VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz);
+	float deep = sunk(wp.y * 1.3); ALBEDO = mix(INK, c * day, step(0.5, body)) * (1.0 - deep); ROUGHNESS = 1.0;
+	EMISSION = mix(max(NIGHT * (1.0 - day), vec3(0.055)) * step(0.5, body), MIST, deep); NORMAL = normalize((VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz);
 }
 void light() {
 	float a = ATTENUATION; if (LIGHT_IS_DIRECTIONAL) a = smoothstep(0.42, 0.58, a);

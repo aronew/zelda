@@ -12,6 +12,7 @@ var ring := Vector4(0, 0, 9, 0)
 var on := true
 var count := 0
 var world: Node3D
+var middle := Vector3.ZERO      # where the camera looks; gusts start to the left of it
 var _streak := preload("res://shaders/streak.gdshader")
 
 func reset(w: Node3D) -> void: world = w; wait = 2.5; front = 99.0; strength = 0.0; ring = Vector4(0, 0, 9, 0)
@@ -22,7 +23,7 @@ func at(p: Vector3) -> float:
 	return strength * smoothstep(-0.25, 0.35, d) * (1.0 - smoothstep(0.6, 2.2, d))
 
 func gust(power := 1.0) -> void:
-	front = -13.0; strength = power; count += 1; Sfx.play("gust", lerpf(-15.0, -7.0, power), 0.12)
+	front = middle.dot(DIR) - 13.0; strength = power; count += 1; Sfx.play("gust", lerpf(-15.0, -7.0, power), 0.12)
 	for i in roundi(5 * power): get_tree().create_timer(randf_range(0.1, 1.7), false).timeout.connect(streak)
 
 func shock(p: Vector3, power := 1.0) -> void: ring = Vector4(p.x, p.z, 0.0, power); get_tree().call_group("litter", "gust", p, 3.2, 3.4); get_tree().call_group("birds", "scare", p, 99.0)
@@ -39,7 +40,7 @@ func _process(d: float) -> void:
 ## A drawn line of wind that rides with the gust; some of them curl.
 func streak() -> void:
 	if not is_instance_valid(world): return
-	var o := DIR * (front - randf_range(0.0, 3.0)) + Vector3(-DIR.z, 0, DIR.x) * randf_range(-5.5, 4.5) + Vector3.UP * randf_range(0.5, 1.9)
+	var side := Vector3(-DIR.z, 0, DIR.x); var o := DIR * (front - randf_range(0.0, 3.0)) + side * middle.dot(side) + Vector3(-DIR.z, 0, DIR.x) * randf_range(-5.5, 4.5) + Vector3.UP * randf_range(0.5, 1.9)
 	var l := randf_range(3.0, 5.5); var curl := randf() < 0.45; var pts: Array[Vector3] = []; var n := 40; var ph := randf() * TAU
 	for i in n + 1:
 		var u := float(i) / n; var p := o + DIR * l * u + Vector3.UP * sin(u * 4.0 + ph) * 0.16

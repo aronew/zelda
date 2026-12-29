@@ -1,7 +1,10 @@
-# Emberfall Courtyard
+# Emberfall
 
-A 3/4-view action-adventure prototype that looks like an inked comic. One room: fight two
-thornbacks, push the stone onto the plate, leave through the rune door.
+A 3/4-view action-adventure prototype that looks like an inked comic. Two places: the courtyard (fight two
+thornbacks, push the stone onto the plate, leave through the rune door) and the Broken Viaduct behind it
+(bridges over mist, the Gale Leap, a sealed fight, two hidden hearts, the Bell Warden).
+
+![The viaduct](docs/viaduct.jpg)
 
 Open the folder in **Godot 4.7** and press F5.
 
@@ -10,7 +13,7 @@ Open the folder in **Godot 4.7** and press F5.
 | Move | WASD, arrows | Left stick |
 | Slash (3-hit combo) | J, X, left click | X |
 | Block (raise it just in time to parry) | K, C, Shift, right click | RB |
-| Roll | Space | A |
+| Roll; at a drop, leap (once found) | Space | A |
 | Lantern | L, 3 | Y |
 
 ## How the look works
@@ -45,6 +48,29 @@ godot --fixed-fps 60 -- --shot=/tmp/still.png,ref   # stages the reference pictu
 ./web/build.sh                       # browser build, needs the Web export template
 ```
 
+## Making a big area
+
+`art/levels/viaduct.py` is a floor plan: courts, bridges, pillars, walls, ivy, and marks for what happens where.
+`build_area.py` dresses it in the courtyard's style (paving, chipped rims, cliff faces, arches, piers in the mist, ivy)
+and writes the model, the minimap and an edge map, which tells the game how far every point is from a drop.
+
+```bash
+pip install bpy==5.3.1 numpy scipy pillow shapely
+python art/blender/build_area.py viaduct    # about 15 s; ends with PROVED or a list of what is wrong
+python art/blender/build_props.py           # gate, bloom, shrine, brazier, heart, Bell Warden
+```
+
+`art/levels/prove.py` walks the plan like the hero does: what must be reachable on foot, what must not be yet, what the
+leap opens, and that nowhere is a trap. What happens in the place is in `scripts/viaduct.gd`.
+
+```bash
+godot --fixed-fps 60 -- --area=viaduct --bot=first        # gate to gallery
+godot --fixed-fps 60 -- --area=viaduct --bot=second --gifts=leap --done=bridge,sealed,heart2 --at=34,9   # to the end
+godot --fixed-fps 60 -- --area=viaduct --bot=third --gifts=leap        # the secret court
+godot --fixed-fps 60 -- --life        # falls, death, scene changes
+godot --fixed-fps 60 -- --area=viaduct "--view=/tmp/v,34,24;10,24,26"        # stills: x,z[,distance]
+```
+
 ## Wind, life and blood
 
 - `scripts/air.gd` is the one wind. A gust crosses the room from left to right every 6 to 11 seconds, and ivy, grass, trees, the tree's shadow, fallen leaves, flames, embers, the cape and the sound all read it. Shaders read the same values through `shaders/air.gdshaderinc`.
@@ -55,4 +81,6 @@ godot --fixed-fps 60 -- --shot=/tmp/still.png,ref   # stages the reference pictu
 
 ## World and design
 
-The plan for the game is in [docs/GAME.md](docs/GAME.md). `node tools/world/test.js 30` generates and checks 30 worlds; `python tools/world/draw.py tools/world/emberfall.json map.png` draws one (needs Pillow).
+The plan for the game is in [docs/GAME.md](docs/GAME.md). The generator still makes the earlier world of small rooms. `node tools/world/test.js 30` generates and checks 30 worlds; `python tools/world/draw.py tools/world/emberfall.json map.png` draws one (needs Pillow).
+
+Fonts: Grenze Gotisch and Alegreya Sans, both SIL Open Font License (`assets/fonts/`).

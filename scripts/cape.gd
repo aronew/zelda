@@ -15,7 +15,7 @@ func setup(a: Node3D, toon_mat: Material) -> void:
 	anchor = a; top_level = true; mesh = im; global_transform = Transform3D.IDENTITY
 	toon = toon_mat.duplicate(); toon.shader = preload("res://shaders/toon_twosided.gdshader"); ink = preload("res://shaders/hull_twosided.tres")
 	for r in R: for c in C: pts.append(pin(c) + anchor.global_basis.z * -0.05 * r + Vector3.DOWN * LEN * r)
-	old = pts.duplicate(); custom_aabb = AABB(Vector3(-20, -2, -20), Vector3(40, 8, 40))
+	old = pts.duplicate(); custom_aabb = AABB(Vector3(-20, -12, -20), Vector3(140, 20, 120))
 
 func pin(c: int) -> Vector3:
 	var u := float(c) / (C - 1) * 2.0 - 1.0
@@ -42,7 +42,11 @@ func step(h: float) -> void:
 		for i in range(C, pts.size()):
 			var p := pts[i]; var q := Vector3(p.x - org.x, 0, p.z - org.z); var l := q.length()
 			if l < 0.18: q = (q / l if l > 0.01 else back) * 0.18; p.x = org.x + q.x; p.z = org.z + q.z
-			p.y = maxf(p.y, 0.04); pts[i] = p
+			p.y = maxf(p.y, 0.04) if org.y > 0.3 else p.y; pts[i] = p
+
+func settle() -> void:            # after the wearer is moved in one step
+	for r in R: for c in C: pts[r * C + c] = pin(c) + anchor.global_basis.z * -0.05 * r + Vector3.DOWN * LEN * r
+	old = pts.duplicate()
 
 func link(a: int, b: int, rest: float, fixed: bool) -> void:
 	var d := pts[b] - pts[a]; var l := maxf(d.length(), 0.0001); var e := d * (l - rest) / l

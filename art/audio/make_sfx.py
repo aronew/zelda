@@ -10,7 +10,7 @@ def env(d, a=.004, k=8.): T = t(d); return np.minimum(T/a, 1)*np.exp(-T*k)
 def sweep(d, f0, f1, k=6.): T = t(d); return np.sin(2*np.pi*np.cumsum(f1+(f0-f1)*np.exp(-T*k))/R)
 def save(name, x, v=.8):
     x = np.tanh(x/np.abs(x).max()*1.4)/np.tanh(1.4)*v; f = min(200, len(x)//4)
-    if name not in ("ambience", "fire"): x[-f:] *= np.linspace(1, 0, f)
+    if name not in ("ambience", "fire", "fight"): x[-f:] *= np.linspace(1, 0, f)
     with wave.open(f"{O}/{name}.wav", "wb") as w: w.setnchannels(1); w.setsampwidth(2); w.setframerate(R); w.writeframes((x*32767).astype('<i2').tobytes())
 def sw(d, lo, hi, pk=.35):
     T = t(d)/d; e = np.exp(-((T-pk)/.17)**2); x = n(d); return (bp(x, lo, lo*2.2)*(1-T)+bp(x, hi, hi*1.7)*T)*e
@@ -40,3 +40,25 @@ d = 3.2; T = t(d); e = np.exp(-((T-1.25)/.62)**2); x = bp(n(d), 180, 700)*e+.55*
 d = .34; T = t(d); save("wet", (bp(n(d), 250, 1300)*np.exp(-T*24)+.8*bp(n(d), 1300, 3600)*np.exp(-T*30)*(.5+.5*np.sin(2*np.pi*(38+60*T)*T))+.7*sweep(d, 340, 90, 16)*env(d, .004, 22)), .6)
 d = .8; T = t(d); save("flap", bp(n(d), 260, 1500)*np.maximum(0, np.sin(2*np.pi*9.5*T))**3*np.exp(-T*2.6), .5)
 d = .75; T = t(d); f = 560+90*np.sin(np.pi*np.minimum(1, (T % .36)/.26)); g_ = np.sin(np.pi*np.minimum(1, (T % .36)/.25))**.6*(T < .62); save("caw", np.tanh(3*sum(np.sin(2*np.pi*np.cumsum(f*k)/R)/k for k in (1, 2, 3, 4, 5)))*g_*(.7+.3*np.sin(2*np.pi*74*T))+.3*bp(n(d), 1200, 3200)*g_, .4)
+# the viaduct: the leap, the drop, the bloom and the Bell Warden
+d = .62; save("leap", sw(d, 350, 1500, .28)+.7*sw(d, 180, 520, .45)+.10*sweep(d, 500, 1250, 5)*env(d, .08, 7), .6)
+d = .30; save("land", 1.1*sweep(d, 170, 50, 20)*env(d, .001, 14)+.6*lp(n(d), 900)*env(d, .001, 26), .6)
+d = 1.1; T = t(d); save("fall", sweep(d, 620, 120, 2.2)*env(d, .03, 2.6)*.35+bp(n(d), 300, 1600)*np.minimum(1, T/.3)*np.exp(-T*2.2), .5)
+d = .34; save("spit", sweep(d, 760, 210, 14)*env(d, .003, 12)+.5*bp(n(d), 500, 2400)*env(d, .002, 22), .45)
+d = 3.6; T = t(d); save("bell", sum(a*np.sin(2*np.pi*f*T*(1+.0006*np.sin(7*T)))*np.exp(-T*k) for f, a, k in ((98, 1, .8), (196.6, .8, 1.1), (235, .55, 1.5), (294, .4, 1.9), (393, .5, 2.2), (523, .25, 3.2), (787, .2, 4.5), (1244, .12, 7)))+.4*bp(n(d), 900, 4000)*env(d, .001, 40), .8)
+d = 1.1; T = t(d); save("slam", 1.7*sweep(d, 150, 28, 9)*env(d, .001, 4.5)+lp(n(d), 700)*env(d, .001, 8)+.5*bp(n(d), 700, 3500)*env(d, .002, 16)+.3*bp(n(d), 300, 1500)*np.exp(-T*4)*(n(d) > 1.2), .98)
+d = .9; T = t(d); save("thorns", (bp(n(d), 400, 2600)*(np.sin(2*np.pi*(26-12*T)*T) > .1)+lp(n(d), 240)*1.4)*np.exp(-T*3.4)*np.minimum(1, T/.02), .6)
+d = 1.5; T = t(d); save("heal", sum(np.sin(2*np.pi*f*T)*np.exp(-np.maximum(0, T-o)*4)*(T > o) for f, o in ((523.25, 0), (659.3, .09), (784, .18), (1046.5, .27))), .4)
+d = 1.8; T = t(d); save("burn", bp(n(d), 200, 1800)*np.minimum(1, T/.25)*np.exp(-T*1.4)+.5*bp(n(d), 2000, 7000)*(n(d) > 2.1)*np.exp(-T*1.1)*3, .6)
+# the fight bed: eight bars of low drums, a bowed fifth and a far bell, 100 to the minute
+b = .6; d = b*16+1.0; T = t(d); x = np.zeros(len(T))
+def put(at, y, v): i = int(at*R); y = y[:max(0, len(x)-i)]; x[i:i+len(y)] += y*v
+for k in range(16):
+    put(k*b, 1.5*sweep(.5, 120, 40, 14)*env(.5, .002, 8)+.3*lp(n(.5), 500)*env(.5, .001, 20), 1.0 if k % 4 == 0 else .55)
+    if k % 4 in (1, 3): put(k*b+b/2, sweep(.3, 190, 80, 18)*env(.3, .002, 13), .5)
+    if k % 8 in (3, 7): put(k*b+b*.75, sweep(.3, 210, 95, 18)*env(.3, .002, 14), .42)
+    put(k*b+b/2, bp(n(.1), 3000, 8000)*env(.1, .002, 50), .09)
+for f, a in ((55, .5), (82.4, .32), (110, .2)):
+    q = np.where((T // (b*8)).astype(int) % 2 == 0, 1.0, 1.0595); x += .5*a*np.tanh(1.8*np.sin(2*np.pi*np.cumsum(f*q)/R))*(.55+.45*np.sin(2*np.pi*T/(b*4)-1.2))
+for k in (0, 8): put(k*b, sum(a*np.sin(2*np.pi*f*t(3))*np.exp(-t(3)*q) for f, a, q in ((196, 1, 1.3), (235, .6, 1.8), (392, .4, 2.6))), .16)
+y = x[:int(b*16*R)].copy(); y[:len(x)-len(y)] += x[len(y):]; save("fight", y, .75)

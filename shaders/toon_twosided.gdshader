@@ -15,7 +15,8 @@ void fragment() {
 	c *= 0.93 + 0.14 * vnoise(wp.xz * 2.6 + wp.y * 3.1);
 	ALBEDO = c * day * (1.0 - flash);
 	ROUGHNESS = 1.0;
-	EMISSION = max(NIGHT * (1.0 - day), vec3(0.058)) + flash_color.rgb * flash;
+	float deep = sunk(wp.y); ALBEDO *= 1.0 - deep;
+	EMISSION = mix(max(NIGHT * (1.0 - day), vec3(0.058)), MIST, deep) + flash_color.rgb * flash;
 }
 void light() {
 	float d = dot(NORMAL, LIGHT);

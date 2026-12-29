@@ -22,6 +22,10 @@ func _process(d: float) -> void:
 		if g > 0.35 and not awake.has(i) and randf() < d * 1.5: vel[i] = Air.DIR * randf_range(1.0, 2.6) * g + Vector3.UP * randf_range(0.7, 1.9); spin[i] = Vector3(randf_range(-9, 9), randf_range(-7, 7), randf_range(-9, 9)); awake[i] = true
 		if not awake.has(i): continue
 		vel[i] = vel[i] * exp(-2.0 * d) + (Air.DIR * g * 9.0 + Vector3(sin(pos[i].y * 9.0 + i) * 1.4, -3.4 + g * 1.6, 0)) * d; pos[i] += vel[i] * d; rot[i] += spin[i] * d
-		if pos[i].x > 9.5: pos[i] = Vector3(randf_range(-6.5, -4.0), randf_range(2.5, 4.0), randf_range(-5.0, 3.0)); vel[i] = Air.DIR      # blown out on the right, shaken from the tree on the left
+		var g_: float = Fx.world.ground(pos[i]) if pos[i].y < 0.05 else 1.0
+		if g_ < 0.0 or pos[i].y < -0.1:             # over the drop: sail on down into the mist
+			if pos[i].y < -5.0: var m := Air.middle; pos[i] = m + Vector3(randf_range(-13, -3), randf_range(3.0, 5.0), randf_range(-7, 5)); vel[i] = Air.DIR
+			put(i); continue
+		if pos[i].x > 9.5 and Fx.world is not Area: pos[i] = Vector3(randf_range(-6.5, -4.0), randf_range(2.5, 4.0), randf_range(-5.0, 3.0)); vel[i] = Air.DIR      # blown out on the right, shaken from the tree on the left
 		if pos[i].y < 0.045: pos[i].y = 0.045; vel[i] = Vector3.ZERO; rot[i].x = randf_range(-0.2, 0.2); rot[i].z = randf_range(-0.2, 0.2); awake.erase(i)
 		put(i)

@@ -9,7 +9,7 @@ func _walk(n: Node) -> void:
 	if n is MeshInstance3D and n.mesh:
 		for i in n.mesh.get_surface_count():
 			var m: Material = n.mesh.surface_get_material(i)
-			if m and m.resource_name in ["toon", "hull", "ink", "glow"]:
+			if m and m.resource_name in ["toon", "hull", "ink", "glow", "floor"]:
 				n.mesh.surface_set_material(i, load("res://shaders/%s.tres" % m.resource_name))
 	for c in n.get_children():
 		_walk(c)

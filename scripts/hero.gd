@@ -3,10 +3,9 @@ class_name Hero extends CharacterBody3D
 ## springs chase them, so any action can interrupt any other without popping.
 signal hp_changed(hp: int)
 signal died
-enum S { MOVE, ATTACK, DODGE, BLOCK, HURT, DEAD }
+enum S { MOVE, ATTACK, DODGE, BLOCK, HURT, DEAD, LEAP, FALL }
 const SPEED := 4.9
-const MAX_HP := 10          # half hearts
-var hp := MAX_HP
+var hp := 10                # half hearts
 var state := S.MOVE
 var t := 0.0                # time in state
 var facing := Vector3(0, 0, 1)
@@ -27,12 +26,14 @@ var want := {}
 var mats: Array[ShaderMaterial] = []
 var flash := 0.0
 var shield_out := 0.0
+var safe := Vector3.ZERO    # last firm footing
+var from := Vector3.ZERO; var to := Vector3.ZERO; var leaps := 0; var air := 0.0; var sink := 0.0
 @onready var model: Node3D = $Model
 @onready var glow: OmniLight3D = $LanternLight
 
 var cape: Cape
 func _ready() -> void:
-	add_to_group("hero")
+	add_to_group("hero"); hp = Game.hp; safe = global_position
 	for n in ["Hips", "Torso", "Head", "ArmR", "ArmL", "ForeR", "ForeL", "HandR", "HandL", "LegR", "LegL", "ShinR", "ShinL", "Lantern", "Shield", "SwordTip"]:
 		joints[n] = model.find_child(n, true, false); want[n] = Vector3.ZERO; rest[n] = joints[n].position
 	var sh: Node3D = joints.Shield; sh.get_parent().remove_child(sh); joints.Torso.add_child(sh); sh.owner = null
@@ -64,7 +65,7 @@ func _physics_process(d: float) -> void:
 	match state:
 		S.MOVE:
 			target = dir * SPEED
-			if dir.length() > 0.1: facing = facing.slerp(dir.normalized(), 1.0 - exp(-18.0 * d)).normalized() if facing.dot(dir) > -0.95 else dir.normalized()
+			if dir.length() > 0.1: facing = Fx.turn(facing, dir, 1.0 - exp(-18.0 * d))
 			if push_dir != Vector3.ZERO: target = push_dir * 1.7; facing = push_dir
 			free_actions(dir)
 		S.ATTACK: attack(d, dir); accel = 60.0; target = Vector3.ZERO
@@ -75,22 +76,51 @@ func _physics_process(d: float) -> void:
 		S.BLOCK:
 			target = dir * SPEED * 0.42
 			var foe := nearest(7.0, -1.0)
-			if foe: facing = facing.slerp((foe.global_position - global_position).normalized(), 1.0 - exp(-12.0 * d)).normalized()
-			elif dir.length() > 0.1: facing = facing.slerp(dir.normalized(), 1.0 - exp(-12.0 * d)).normalized()
+			if foe: facing = Fx.turn(facing, foe.global_position - global_position, 1.0 - exp(-12.0 * d))
+			elif dir.length() > 0.1: facing = Fx.turn(facing, dir, 1.0 - exp(-12.0 * d))
 			if not Input.is_action_pressed("block"): go(S.MOVE)
 			free_actions(dir)
 		S.HURT:
 			if t > 0.26: go(S.MOVE)
-	facing.y = 0
+		S.LEAP: leaping(d); return
+		S.FALL: falling(d); return
+	facing = Vector3(facing.x, 0, facing.z).normalized() if absf(facing.x) + absf(facing.z) > 0.01 else Vector3(0, 0, 1)
 	velocity = velocity.move_toward(target, accel * d) if state != S.ATTACK else velocity.move_toward(Vector3.ZERO, 26.0 * d)
 	var keep := velocity; velocity += knock; velocity.y = 0; move_and_slide(); global_position.y = 0
 	velocity = Vector3(keep.x, 0, keep.z) if not is_on_wall() else velocity - knock
+	var g: float = Fx.world.ground(global_position)
+	if g < 0.16:
+		if knock.length() > 2.0 and state == S.HURT:         # a hard hit can throw you off; your own feet never do
+			if g < -0.12: tumble(); return
+		else: global_position = Fx.world.keep(global_position, 0.16)
+	elif g > 0.6 and state == S.MOVE: safe = global_position
 	RenderingServer.global_shader_parameter_set("hero_pos", global_position)
+
+func leaping(_d: float) -> void:
+	var span := 0.30 + 0.055 * from.distance_to(to); var k := clampf(t / span, 0.0, 1.0); air = k
+	global_position = from.lerp(to, k) + Vector3.UP * sin(PI * k) * (0.55 + 0.16 * from.distance_to(to)); velocity = (to - from) / span; invuln = 0.12
+	RenderingServer.global_shader_parameter_set("hero_pos", global_position)
+	if k >= 1.0:
+		global_position = to; velocity = facing * SPEED * 0.8; go(S.MOVE); Sfx.play("land", -6); Fx.dust(global_position, 12, 2.8); Fx.shake(0.14); Air.shock(global_position, 0.6)
+
+func tumble() -> void: go(S.FALL); sink = 0.0; velocity += knock; knock = Vector3.ZERO; Sfx.play("fall", -5); buffer.clear()
+func falling(d: float) -> void:
+	sink += 26.0 * d; velocity = velocity.move_toward(Vector3.ZERO, 6.0 * d); global_position += (velocity + Vector3.DOWN * sink) * d; invuln = 1.0
+	if t > 0.75:
+		global_position = Fx.world.keep(safe, 0.6); velocity = Vector3.ZERO; model.scale = Vector3.ONE * 0.78; hp = maxi(1, hp - 1); hp_changed.emit(hp); invuln = 1.2; go(S.MOVE); Sfx.play("hurt", -6); Fx.dust(global_position, 10, 2.2); cape.settle()
+
+func start_leap(land: Vector3) -> void:
+	from = global_position; from.y = 0; to = land; facing = (to - from).normalized(); model.rotation.y = atan2(facing.x, facing.z); leaps += 1; go(S.LEAP); Sfx.play("leap", -2)
+	Fx.dust(from, 12, 3.0); Air.shock(from, 0.5); get_tree().call_group("litter", "gust", from, 2.2, 4.0)
+	for i in 3: Fx.trail(from, to, i)
 
 func free_actions(dir: Vector3) -> void:
 	if frozen: return
 	if buffered("dodge"):
 		if dir.length() > 0.1: facing = dir.normalized()
+		if Game.leap:
+			var land: Variant = Fx.world.landing(global_position, facing)
+			if land != null: start_leap(land); return
 		go(S.DODGE); invuln = 0.27; Sfx.play("dodge", -5); Fx.dust(global_position, 8, 2.4); get_tree().call_group("litter", "gust", global_position, 1.5, 3.0)
 	elif buffered("attack"): start_attack(dir)
 	elif Input.is_action_pressed("block") and state == S.MOVE and push_dir == Vector3.ZERO: go(S.BLOCK)
@@ -100,7 +130,7 @@ func start_attack(dir: Vector3) -> void:
 	if dir.length() > 0.1: facing = dir.normalized()
 	var foe := nearest(3.1, 0.1)             # gentle aim assist
 	if foe: facing = (foe.global_position - global_position).normalized()
-	facing.y = 0; struck.clear(); go(S.ATTACK); model.rotation.y = atan2(facing.x, facing.z)
+	facing.y = 0; facing = facing.normalized(); struck.clear(); go(S.ATTACK); model.rotation.y = atan2(facing.x, facing.z)
 	var gap := 9.0 if not foe else clampf((global_position.distance_to(foe.global_position) - 1.0) * 6.0, 0.5, 9.0)
 	velocity = facing * (gap * (1.15 if combo == 3 else 0.72)); Sfx.play("swing%d" % combo, -3)
 
@@ -116,9 +146,12 @@ func attack(_d: float, dir: Vector3) -> void:
 		for b in get_tree().get_nodes_in_group("beasts"):
 			if struck.has(b) or b.dead: continue
 			var v: Vector3 = b.global_position - global_position; v.y = 0
-			if v.length() < (2.25 if combo == 3 else 1.95) and (combo == 3 or facing.dot(v.normalized()) > 0.05):
+			if v.length() - b.girth < (2.25 if combo == 3 else 1.95) and (combo == 3 or facing.dot(v.normalized()) > 0.05):
 				struck[b] = true; b.take_hit(v.normalized(), 2 if combo == 3 else 1, combo == 3)
 				Fx.hitstop(110 if combo == 3 else 65); Fx.shake(0.5 if combo == 3 else 0.28); velocity *= 0.25
+		for s in get_tree().get_nodes_in_group("shots"):
+			var v: Vector3 = s.global_position - global_position; v.y = 0
+			if s.hostile and v.length() < 2.1 and facing.dot(v.normalized()) > -0.1: s.turn(facing); Fx.hitstop(35)
 	if t > hit1:
 		if buffered("dodge"): 
 			if dir.length() > 0.1: facing = dir.normalized()
@@ -134,14 +167,14 @@ func nearest(r: float, dot: float) -> Node3D:
 	return best
 
 ## Returns "hit", "blocked", "parried" or "missed".
-func take_hit(from: Vector3, dmg: int) -> String:
-	if invuln > 0.0 or state == S.DEAD: return "missed"
-	var to := from - global_position; to.y = 0; to = to.normalized()
-	if state == S.BLOCK and facing.dot(to) > 0.2:
-		knock = -to * 5.0; Sfx.play("block"); Fx.burst(global_position + to * 0.5 + Vector3.UP * 0.8, Color("#ffd98a"), 12, 6.0, 0.035, to, 60.0)
+func take_hit(at: Vector3, dmg: int, push := 9.0) -> String:
+	if invuln > 0.0 or state in [S.DEAD, S.LEAP, S.FALL]: return "missed"
+	var to_ := at - global_position; to_.y = 0; to_ = to_.normalized()
+	if state == S.BLOCK and facing.dot(to_) > 0.2:
+		knock = -to_ * push * 0.55; Sfx.play("block"); Fx.burst(global_position + to_ * 0.5 + Vector3.UP * 0.8, Color("#ffd98a"), 12, 6.0, 0.035, to_, 60.0)
 		var perfect := t < 0.2; Fx.hitstop(120 if perfect else 40); Fx.shake(0.35); return "parried" if perfect else "blocked"
-	hp = maxi(0, hp - dmg); hp_changed.emit(hp); knock = -to * 9.0; invuln = 0.9; flash = 1.0; Sfx.play("hurt"); Fx.hitstop(90); Fx.shake(0.6)
-	Fx.burst(global_position + Vector3.UP * 0.8, Color("#c8382f"), 10, 4.5, 0.045, -to, 50.0)
+	hp = maxi(0, hp - dmg); hp_changed.emit(hp); knock = -to_ * push; invuln = 0.9; flash = 1.0; Sfx.play("hurt"); Fx.hitstop(90); Fx.shake(0.6)
+	Fx.burst(global_position + Vector3.UP * 0.8, Color("#c8382f"), 10, 4.5, 0.045, -to_, 50.0)
 	if hp == 0: go(S.DEAD); died.emit()
 	else: go(S.HURT)
 	return "hit"
@@ -182,6 +215,10 @@ func pose(d: float) -> void:
 			var k := clampf(t / 0.32, 0.0, 1.0); rate = 40.0; drop = 0.30 * sin(PI * k) + 0.04
 			J("Torso", 62); J("Hips", 16); J("Head", 30); J("LegR", -96); J("ShinR", 118); J("LegL", -78); J("ShinL", 112); J("ArmR", 20, 0, -40); J("ArmL", -50, 0, 20); J("ForeL", -90)
 			joints.Hips.rotation.x = TAU * (1.0 - pow(1.0 - k, 1.7)); want.Hips = Vector3(TAU, 0, 0) if k < 1.0 else Vector3.ZERO
+		S.LEAP:                  # stretched out, cape streaming, legs trailing
+			rate = 30.0; drop = -0.05; var u := sin(PI * air); J("Hips", 26 * (1.0 - air) + 6, 0); J("Torso", 34 * (1.0 - air) + 8); J("Head", -26); J("ArmR", 58, 0, -62); J("ArmL", 58, 0, 62); J("ForeR", -18); J("ForeL", -18); J("HandR", 40)
+			J("LegR", -64 * u - 6); J("ShinR", 72 * u); J("LegL", 40 * (1.0 - air) - 20 * air); J("ShinL", 46)
+		S.FALL: rate = 24.0; J("Torso", -30, 20 * sin(now * 14.0)); J("ArmR", -150, 0, -40 + 30 * sin(now * 21.0)); J("ArmL", -150, 0, 40 + 30 * sin(now * 19.0)); J("LegR", -40 * sin(now * 17.0)); J("LegL", 40 * sin(now * 17.0)); J("ShinR", 50); J("ShinL", 50); model.scale = Vector3.ONE * 0.78 * clampf(1.4 - t * 1.4, 0.05, 1.0)
 		S.BLOCK: shield = 1.0; drop += 0.09; J("Torso", 12 + 8 * run, -26); J("ArmL", -72, -22, 0); J("ForeL", -62, -20); J("ArmR", 30, 0, -34); J("Head", -4, 24); J("LegL", -26 - 24 * s * run, 0, 8); J("ShinL", 34); J("LegR", 20 + 24 * s * run, 0, -8); J("ShinR", 22)
 		S.HURT: J("Torso", -26, 14); J("Head", -18); J("ArmR", -30, 0, -58); J("ArmL", -30, 0, 58); rate = 34.0
 		S.DEAD: J("Torso", 40); J("Head", 34); J("LegR", -86); J("ShinR", 128); J("LegL", -70); J("ShinL", 128); J("ArmR", 6, 0, -12); J("ArmL", 4, 0, 10); drop = 0.36; rate = 7.0

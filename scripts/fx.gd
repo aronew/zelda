@@ -46,6 +46,26 @@ func burst(pos: Vector3, color: Color, count := 12, speed := 5.0, size := 0.06, 
 func dust(pos: Vector3, n := 6, s := 1.6) -> void:
 	burst(pos + Vector3(0, 0.08, 0), Color("#a0926f"), n, s, 0.05, Vector3.UP, 85.0, 1.5, 0.4)
 
+## Turns one flat direction towards another by share k, always the short way.
+static func turn(a: Vector3, b: Vector3, k: float) -> Vector3:
+	if absf(b.x) + absf(b.z) < 0.001: return a
+	var r := lerp_angle(atan2(a.x, a.z), atan2(b.x, b.z), clampf(k, 0.0, 1.0)); return Vector3(sin(r), 0, cos(r))
+
+## Three ribbons of wind along a leap.
+func trail(a: Vector3, b: Vector3, i: int) -> void:
+	var st := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLE_STRIP); var z := world.get_viewport().get_camera_3d().global_basis.z; var side := (b - a).cross(Vector3.UP).normalized() * (i - 1) * 0.42; var h := 0.55 + 0.16 * a.distance_to(b); var pts: Array[Vector3] = []
+	for k in 25: var u := k / 24.0; pts.append(a.lerp(b, u) + side * (1.0 - 0.5 * u) + Vector3.UP * (sin(PI * u) * h + 0.45 + 0.12 * sin(u * 9.0 + i * 2.0)))
+	for k in 25:
+		var s := (pts[mini(k + 1, 24)] - pts[maxi(k - 1, 0)]).cross(z).normalized() * (0.05 if i == 1 else 0.03)
+		for q in 2: st.set_uv(Vector2(k / 24.0, q)); st.add_vertex(pts[k] + s * (q * 2 - 1))
+	var m := MeshInstance3D.new(); m.mesh = st.commit(); m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; var mat := ShaderMaterial.new(); mat.shader = load("res://shaders/streak.gdshader"); mat.set_shader_parameter("life", 0.0); m.material_override = mat; world.add_child(m)
+	var w := m.create_tween(); w.tween_method(func(v): mat.set_shader_parameter("life", v), 0.0, 1.0, 0.55 + 0.08 * i); w.tween_callback(m.queue_free)
+
+## A drawn warning on the floor that fills until the blow lands.
+func mark(p: Vector3, radius: float, time: float) -> MeshInstance3D:
+	var m := MeshInstance3D.new(); var q := PlaneMesh.new(); q.size = Vector2.ONE * radius * 2.0; m.mesh = q; m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; var mat := ShaderMaterial.new(); mat.shader = load("res://shaders/mark.gdshader"); mat.set_shader_parameter("life", 0.0); m.material_override = mat; world.add_child(m); m.global_position = Vector3(p.x, 0.035, p.z)
+	var w := m.create_tween(); w.tween_method(func(v): mat.set_shader_parameter("life", v), 0.0, 1.0, time); w.tween_callback(m.queue_free); return m
+
 ## Gives one character its own flashable materials.
 static func own_materials(root: Node, lift: float) -> Array[ShaderMaterial]:
 	var out: Array[ShaderMaterial] = []; var map := {}

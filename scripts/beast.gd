@@ -1,7 +1,7 @@
 class_name Beast extends CharacterBody3D
 ## Thornback: circles, crouches with a readable tell, then lunges. One attacks at a time.
 signal slain
-enum S { PROWL, STALK, TELL, LUNGE, REST, STAGGER, DEAD }
+enum S { PROWL, STALK, TELL, LUNGE, REST, STAGGER, DEAD, FALL }
 static var token: Beast = null
 var hp := 5
 var state := S.PROWL
@@ -16,6 +16,7 @@ var landed := false
 var knock := Vector3.ZERO
 var flash := 0.0
 var stride := 0.0
+var girth := 0.0
 var asleep := false        # used by the still-frame mode
 var joints := {}
 var want := {}
@@ -29,7 +30,7 @@ func _ready() -> void:
 	mats = Fx.own_materials(model, 0.6); model.scale = Vector3.ONE * 0.78; model.rotation.y = atan2(facing.x, facing.z)
 
 func go(s: S) -> void:
-	if token == self and s in [S.STALK, S.STAGGER, S.DEAD, S.PROWL]: token = null
+	if token == self and s in [S.STALK, S.STAGGER, S.DEAD, S.PROWL, S.FALL]: token = null
 	state = s; t = 0.0
 
 func _physics_process(d: float) -> void:
@@ -41,12 +42,13 @@ func _physics_process(d: float) -> void:
 		S.PROWL:
 			if global_position.distance_to(goal) < 0.3 or t > 3.5: goal = home + Vector3(randf_range(-1.6, 1.6), 0, randf_range(-1.1, 1.1)); t = randf_range(0.0, 1.5)
 			var g := goal - global_position; g.y = 0; move = g.normalized() * 1.0; look = move
-			if dist < 4.6 and hero.hp > 0 and not hero.frozen: Sfx.play("growl", -5); go(S.STALK)
+			if dist < 5.0 and hero.hp > 0 and not hero.frozen and Fx.world.clear(global_position, hero.global_position): Sfx.play("growl", -5); go(S.STALK)
 		S.STALK:
+			if dist > 9.5 or (hero.global_position.y > 0.1 and dist > 3.0): goal = home; go(S.PROWL); return
 			look = to; var ring := Vector3(-to.z, 0, to.x) * side; move = (ring + to * clampf((dist - 2.9) * 1.4, -1.0, 1.0)).normalized() * 2.1; patience -= d
-			if is_on_wall() and t > 0.4: side = -side; t = 0.0
+			if (is_on_wall() or edge) and t > 0.4: side = -side; t = 0.0
 			if hero.hp <= 0: go(S.PROWL)
-			elif patience < 0.0 and dist < 3.9 and (token == null or not is_instance_valid(token)): token = self; go(S.TELL); Sfx.play("growl", -1, 0.12)
+			elif patience < 0.0 and dist < 3.9 and Fx.world.clear(global_position, hero.global_position) and (token == null or not is_instance_valid(token)): token = self; go(S.TELL); Sfx.play("growl", -1, 0.12)
 		S.TELL:
 			look = to if t < 0.42 else facing; turn = 9.0; move = -to * 0.7
 			if t > 0.6: go(S.LUNGE); landed = false; velocity = facing * 10.5; Sfx.play("lunge", -2); Fx.dust(global_position, 7, 2.2); Fx.slash(model, 1.5, 1.6, -1.6, Color("#ff5a45"), 0.30, 0.45, 0.5)
@@ -64,9 +66,23 @@ func _physics_process(d: float) -> void:
 			turn = 0.0
 			if t > 0.34: patience = randf_range(0.35, 0.9); go(S.STALK)
 		S.DEAD: turn = 0.0
-	if look.length() > 0.1 and turn > 0.0: facing = facing.slerp(look.normalized(), 1.0 - exp(-turn * d)).normalized() if facing.dot(look.normalized()) > -0.98 else facing.rotated(Vector3.UP, 0.2)
+		S.FALL:
+			sink += 26.0 * d; global_position += (velocity + Vector3.DOWN * sink) * d; model.rotation.x += d * 5.0; model.scale = Vector3.ONE * 0.78 * clampf(1.5 - t * 1.5, 0.02, 1.0)
+			if t > 1.0: queue_free()
+			return
+	if look.length() > 0.1 and turn > 0.0: facing = Fx.turn(facing, look, 1.0 - exp(-turn * d))
 	facing.y = 0; velocity = velocity.move_toward(move, accel * d)
 	var keep := velocity; velocity += knock; velocity.y = 0; move_and_slide(); global_position.y = 0; velocity = keep
+	var g: float = Fx.world.ground(global_position); edge = g < 0.4
+	if g < 0.3:
+		if knock.length() > 3.0:
+			if g < -0.15: plunge()
+		else: global_position = Fx.world.keep(global_position, 0.3)
+
+var edge := false; var sink := 0.0
+## Knocked over the edge: gone, and it counts.
+func plunge() -> void:
+	var was := dead; dead = true; velocity = knock * 0.7; go(S.FALL); collision_layer = 0; Sfx.play("fall", -8, 0.2); if not was: slain.emit()
 
 func take_hit(dir: Vector3, dmg: int, heavy: bool) -> void:
 	hp -= dmg; flash = 1.0; knock = dir * (9.5 if heavy else 5.5); model.scale = Vector3(1.2, 0.72, 1.2) * 0.78
@@ -78,7 +94,9 @@ func take_hit(dir: Vector3, dmg: int, heavy: bool) -> void:
 func die(dir: Vector3) -> void:
 	dead = true; go(S.DEAD); collision_layer = 0; collision_mask = 1; knock = dir * 11.0; Sfx.play("kill"); Fx.hitstop(150); Fx.shake(0.55); slain.emit()
 	var tw := create_tween(); tw.tween_interval(0.42)
-	tw.tween_callback(func(): Fx.blood.stain(global_position, 1.0); Fx.blood.throw(global_position + Vector3.UP * 0.3, Vector3(randf() - 0.5, 0, randf() - 0.5).normalized(), 22, 4.0); Air.shock(global_position); Fx.burst(global_position + Vector3.UP * 0.3, Color("#ff5a3c"), 9, 4.0, 0.03, Vector3.UP, 60.0, -1.5, 0.9))
+	tw.tween_callback(func():
+		if state == S.FALL: tw.kill(); return
+		Fx.blood.stain(global_position, 1.0); Fx.blood.throw(global_position + Vector3.UP * 0.3, Vector3(randf() - 0.5, 0, randf() - 0.5).normalized(), 22, 4.0); Air.shock(global_position); Fx.burst(global_position + Vector3.UP * 0.3, Color("#ff5a3c"), 9, 4.0, 0.03, Vector3.UP, 60.0, -1.5, 0.9))
 	tw.tween_property(model, "scale", Vector3.ONE * 0.01, 0.12); tw.tween_callback(queue_free)
 
 func _exit_tree() -> void:

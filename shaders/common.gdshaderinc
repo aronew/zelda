@@ -10,9 +10,13 @@ float vnoise(vec2 p) {
 	return mix(mix(vhash(i), vhash(i + vec2(1, 0)), f.x), mix(vhash(i + vec2(0, 1)), vhash(i + vec2(1, 1)), f.x), f.y);
 }
 #include "air.gdshaderinc"
-// 1 in the middle of the courtyard, falling to night around it; edges stay brushy.
+const vec3 MIST = vec3(0.118, 0.136, 0.142);
+global uniform vec4 day_zone;     // middle x, z and radii of the lit part: fixed in the courtyard, moves with the camera in big areas
+// 0 at the level you walk on, 1 where stone is lost in the mist below
+float sunk(float y) { return 1.0 - smoothstep(-7.2, -0.7, y); }
+// 1 in the middle of the lit part, falling to night around it; edges stay brushy.
 float daylight(vec3 w) {
-	vec2 q = (w.xz - vec2(0.4, -0.9)) / vec2(11.6, 8.9);
+	vec2 q = (w.xz - day_zone.xy) / day_zone.zw;
 	float d = length(q) + (vnoise(w.xz * 1.3) - 0.5) * 0.10 - max(w.y, 0.0) * 0.012;
 	// now and then a cloud drifts over, cut out like a wash of darker paint
 	vec2 c = (w.xz - WIND * air_t * 0.75) * 0.17; float cloud = vnoise(c) * 0.72 + vnoise(c * 3.1 + 5.0) * 0.28;

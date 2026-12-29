@@ -8,6 +8,7 @@ boot_splash/bg_color=Color(0.07, 0.07, 0.07, 1)
 boot_splash/show_image=false
 
 [autoload]
+Game="*res://scripts/game.gd"
 Sfx="*res://scripts/sfx.gd"
 Fx="*res://scripts/fx.gd"
 Air="*res://scripts/air.gd"
@@ -40,6 +41,10 @@ lights_and_shadows/directional_shadow/soft_shadow_filter_quality=1
 environment/defaults/default_clear_color=Color(0.07, 0.07, 0.07, 1)
 
 [shader_globals]
+day_zone={
+"type": "vec4",
+"value": Vector4(0.4, -0.9, 11.6, 8.9)
+}
 air_t={
 "type": "float",
 "value": 0.0
