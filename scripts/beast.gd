@@ -71,14 +71,14 @@ func _physics_process(d: float) -> void:
 func take_hit(dir: Vector3, dmg: int, heavy: bool) -> void:
 	hp -= dmg; flash = 1.0; knock = dir * (9.5 if heavy else 5.5); model.scale = Vector3(1.2, 0.72, 1.2) * 0.78
 	var p := global_position + Vector3.UP * 0.5
-	Fx.burst(p, Color("#1a1412"), 12, 5.5, 0.06, dir, 48.0); Fx.burst(p, Color("#f3fffb"), 7, 8.0, 0.03, dir, 70.0, 2.0, 0.2)
+	Fx.blood.hit(p, dir, 1.0 if heavy or hp <= 0 else 0.4); Sfx.play("wet", -7, 0.12); Fx.burst(p, Color("#f3fffb"), 7, 8.0, 0.03, dir, 70.0, 2.0, 0.2)
 	if hp <= 0: die(dir)
 	else: Sfx.play("hit"); go(S.STAGGER)
 
 func die(dir: Vector3) -> void:
 	dead = true; go(S.DEAD); collision_layer = 0; collision_mask = 1; knock = dir * 11.0; Sfx.play("kill"); Fx.hitstop(150); Fx.shake(0.55); slain.emit()
 	var tw := create_tween(); tw.tween_interval(0.42)
-	tw.tween_callback(func(): Fx.splat(global_position, 1.0); Fx.burst(global_position + Vector3.UP * 0.3, Color("#1a1412"), 22, 5.0, 0.08); Fx.burst(global_position + Vector3.UP * 0.3, Color("#ff5a3c"), 9, 4.0, 0.03, Vector3.UP, 60.0, -1.5, 0.9))
+	tw.tween_callback(func(): Fx.blood.stain(global_position, 1.0); Fx.blood.throw(global_position + Vector3.UP * 0.3, Vector3(randf() - 0.5, 0, randf() - 0.5).normalized(), 22, 4.0); Air.shock(global_position); Fx.burst(global_position + Vector3.UP * 0.3, Color("#ff5a3c"), 9, 4.0, 0.03, Vector3.UP, 60.0, -1.5, 0.9))
 	tw.tween_property(model, "scale", Vector3.ONE * 0.01, 0.12); tw.tween_callback(queue_free)
 
 func _exit_tree() -> void:

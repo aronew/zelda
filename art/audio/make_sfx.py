@@ -35,3 +35,8 @@ save("fire", loop(x, .5), .4)
 d = 17; T = t(d); x = bp(n(d), 120, 420)*(1+.6*np.sin(2*np.pi*T/8))+.45*bp(n(d), 500, 1000)*(.5+.5*np.sin(2*np.pi*T/5.33+1))**2
 x = x/np.abs(x).max()+.13*sum(np.sin(2*np.pi*f*T+p)*(.6+.4*np.sin(2*np.pi*T/q)) for f, p, q in ((55, 0, 16), (82.5, 1, 8), (110.25, 2, 5.33), (130.75, .5, 16)))
 save("ambience", loop(x, 1.0), .45)
+# the living room: gusts, blood, birds
+d = 3.2; T = t(d); e = np.exp(-((T-1.25)/.62)**2); x = bp(n(d), 180, 700)*e+.55*bp(n(d), 700, 2200)*e**2+.10*bp(n(d), 2500, 6500)*e**2*(np.sin(2*np.pi*23*T) > 0); save("gust", x, .6)
+d = .34; T = t(d); save("wet", (bp(n(d), 250, 1300)*np.exp(-T*24)+.8*bp(n(d), 1300, 3600)*np.exp(-T*30)*(.5+.5*np.sin(2*np.pi*(38+60*T)*T))+.7*sweep(d, 340, 90, 16)*env(d, .004, 22)), .6)
+d = .8; T = t(d); save("flap", bp(n(d), 260, 1500)*np.maximum(0, np.sin(2*np.pi*9.5*T))**3*np.exp(-T*2.6), .5)
+d = .75; T = t(d); f = 560+90*np.sin(np.pi*np.minimum(1, (T % .36)/.26)); g_ = np.sin(np.pi*np.minimum(1, (T % .36)/.25))**.6*(T < .62); save("caw", np.tanh(3*sum(np.sin(2*np.pi*np.cumsum(f*k)/R)/k for k in (1, 2, 3, 4, 5)))*g_*(.7+.3*np.sin(2*np.pi*74*T))+.3*bp(n(d), 1200, 3200)*g_, .4)

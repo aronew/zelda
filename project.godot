@@ -10,6 +10,7 @@ boot_splash/show_image=false
 [autoload]
 Sfx="*res://scripts/sfx.gd"
 Fx="*res://scripts/fx.gd"
+Air="*res://scripts/air.gd"
 
 [display]
 window/size/viewport_width=1672
@@ -39,6 +40,18 @@ lights_and_shadows/directional_shadow/soft_shadow_filter_quality=1
 environment/defaults/default_clear_color=Color(0.07, 0.07, 0.07, 1)
 
 [shader_globals]
+air_t={
+"type": "float",
+"value": 0.0
+}
+air_gust={
+"type": "vec4",
+"value": Vector4(99, 3.4, 0, 0)
+}
+air_ring={
+"type": "vec4",
+"value": Vector4(0, 0, 9, 0)
+}
 hero_pos={
 "type": "vec3",
 "value": Vector3(0, 0, 0)

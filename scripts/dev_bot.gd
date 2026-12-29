@@ -19,7 +19,7 @@ func snap(tag: String) -> void:
 	log_["s" + tag] = 1; RenderingServer.render_loop_enabled = true
 	for i in 5: await RenderingServer.frame_post_draw
 	get_viewport().get_texture().get_image().save_png("%s_%s.png" % [shots, tag]); RenderingServer.render_loop_enabled = false
-func done(ok: bool) -> void: print("BOT ", "PASS" if ok else "FAIL", " phase=", phase, " time=%.1f hp=%d " % [clock, hero.hp], "block=", room.block.global_position, " hero=", hero.global_position, " seen=", log_.keys()); get_tree().quit(0 if ok else 1)
+func done(ok: bool) -> void: print("BOT ", "PASS" if ok else "FAIL", " phase=", phase, " time=%.1f hp=%d " % [clock, hero.hp], "block=", room.block.global_position, " hero=", hero.global_position, " seen=", log_.keys(), " stains=", Fx.blood.made, " gusts=", Air.count, " crows=", Crow.flown); get_tree().quit(0 if ok else 1)
 func _physics_process(d: float) -> void:
 	clock += d; cd -= d; var p := hero.global_position; var b: Vector3 = room.block.global_position
 	if phase == "idle":      # stand still: the beasts must hurt, then finish, the hero
@@ -50,4 +50,4 @@ func _physics_process(d: float) -> void:
 		"door":
 			var g: Vector3 = room.door; steer(Vector3(g.x, 0, g.z + 1.6) - p if absf(p.x - g.x) > 0.3 else (Vector3(0, 0, -1) if room.opened else Vector3.ZERO))
 			if room.opened: snap("door")
-			if room.leaving: set_physics_process(false); await get_tree().create_timer(0.3).timeout; done(true)
+			if room.leaving: set_physics_process(false); await get_tree().create_timer(0.3).timeout; done(Fx.blood.made > 5 and Air.count > 0 and Crow.flown > 0)

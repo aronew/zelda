@@ -3,6 +3,7 @@ extends Node
 var trauma := 0.0
 var stop_until := 0
 var world: Node3D
+var blood: Blood
 var _slash := preload("res://shaders/slash.gdshader")
 
 func _ready() -> void: process_mode = PROCESS_MODE_ALWAYS
@@ -44,18 +45,6 @@ func burst(pos: Vector3, color: Color, count := 12, speed := 5.0, size := 0.06, 
 
 func dust(pos: Vector3, n := 6, s := 1.6) -> void:
 	burst(pos + Vector3(0, 0.08, 0), Color("#a0926f"), n, s, 0.05, Vector3.UP, 85.0, 1.5, 0.4)
-
-func splat(pos: Vector3, size := 0.8) -> void:
-	var st := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES); var n := 26; var r := []
-	for i in n: r.append(size * (randf_range(0.42, 0.55) if i % 3 else randf_range(0.55, 0.85)))
-	for i in n:
-		var a := TAU * i / n; var b := TAU * (i + 1) / n
-		for v in [Vector3.ZERO, Vector3(cos(a) * r[i], 0, sin(a) * r[i]), Vector3(cos(b) * r[(i + 1) % n], 0, sin(b) * r[(i + 1) % n])]: st.add_vertex(v)
-	var m := MeshInstance3D.new(); m.mesh = st.commit(); var mat := StandardMaterial3D.new(); mat.cull_mode = BaseMaterial3D.CULL_DISABLED
-	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; mat.albedo_color = Color("#2a211d"); m.material_override = mat; m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	world.add_child(m); m.global_position = Vector3(pos.x, 0.025, pos.z); m.scale = Vector3.ONE * 0.2
-	var t := m.create_tween(); t.tween_property(m, "scale", Vector3.ONE, 0.12).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_BACK)
-	t.tween_interval(5.0); t.tween_property(m, "scale", Vector3(0.01, 1, 0.01), 1.2); t.tween_callback(m.queue_free)
 
 ## Gives one character its own flashable materials.
 static func own_materials(root: Node, lift: float) -> Array[ShaderMaterial]:

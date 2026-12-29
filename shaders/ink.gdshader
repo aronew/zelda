@@ -5,7 +5,7 @@ render_mode unshaded, cull_disabled, skip_vertex_transform;
 void vertex() {
 	float th = (UV2.x - 0.5) * TAU; float ph = (UV2.y - 0.5) * PI;
 	vec3 dir = vec3(cos(ph) * cos(th), sin(ph), cos(ph) * sin(th));
-	vec3 p = (MODELVIEW_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	vec3 p = (MODELVIEW_MATRIX * vec4(tree_bend > 0.0 ? lean(VERTEX) : VERTEX, 1.0)).xyz;
 	vec3 t = mat3(MODELVIEW_MATRIX) * dir;
 	vec3 v = normalize(-p);
 	vec3 side = cross(t, v); float l = length(side);

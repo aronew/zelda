@@ -18,7 +18,7 @@ var still := false
 func v3(a: Array) -> Vector3: return Vector3(a[0], a[1], a[2])
 
 func _enter_tree() -> void:
-	bind_keys(); Fx.world = self; Engine.time_scale = 1.0
+	bind_keys(); Fx.world = self; Fx.blood = Blood.new(); add_child(Fx.blood); Air.reset(self); Engine.time_scale = 1.0
 	data = JSON.parse_string(FileAccess.get_file_as_string("res://assets/models/courtyard.json"))
 	$Hero.position = v3(data.hero); $Beast1.position = v3(data.beasts[0]); $Beast2.position = v3(data.beasts[1])
 
@@ -30,6 +30,7 @@ func _ready() -> void:
 	var bm: Node3D = room.find_child("PushBlock", true, false); bm.get_parent().remove_child(bm); bm.owner = null; block.add_child(bm); bm.position = Vector3(0, 0.02, 0)
 	block.position = plate + Vector3(-3.1, 0, 1.55)
 	dress(); bounds()
+	for p in data.perches: var c := Crow.new(); add_child(c); c.setup(v3(p))
 	lamps.plate = lamp(plate + Vector3(0, 0.7, 1.25), Color("#ffb63c"), 1.5, 0.0); lamps.node = lamp(node + Vector3(0, 0.5, 0), Color("#ffb63c"), 1.1, 0.0)
 	lamps.door = lamp(door + Vector3(0, 0.45, 1.3), Color("#5fe0dc"), 2.6, 0.5); lamps.fire = lamp(v3(data.flame) + Vector3(0, 0.75, 0.2), Color("#ff9a3c"), 3.6, 1.0)
 	Sfx.loop("ambience", -13); Sfx.loop("fire", -24)
@@ -102,19 +103,24 @@ func dress() -> void:
 ## The drawn tree does not cast; this unseen cut-out throws the shadow the reference has.
 func tree_shadow() -> void:
 	(room.find_child("TreeHero", true, false) as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	var up: Vector3 = $Sun.global_basis.z; up *= 2.4 / up.y; var flat := PackedVector2Array()
+	var up: Vector3 = $Sun.global_basis.z; up *= 2.4 / up.y; var flat := PackedVector2Array(); var foot := v3(data.shadow[0])
+	for p in data.shadow: if p[0] < foot.x: foot = v3(p)
 	for p in data.shadow: flat.append(Vector2(p[0], p[2]))
 	var st := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	for i in Geometry2D.triangulate_polygon(flat): st.add_vertex(Vector3(flat[i].x, 0, flat[i].y) + up)
-	var m := MeshInstance3D.new(); m.mesh = st.commit(); var mat := StandardMaterial3D.new(); mat.cull_mode = BaseMaterial3D.CULL_DISABLED; m.material_override = mat
+	for i in Geometry2D.triangulate_polygon(flat): var at := Vector3(flat[i].x, 0, flat[i].y); st.set_uv(Vector2(smoothstep(0.2, 2.2, at.distance_to(foot)), at.x * 1.7 + at.z)); st.add_vertex(at + up)
+	var m := MeshInstance3D.new(); m.mesh = st.commit(); var mat := ShaderMaterial.new(); mat.shader = load("res://shaders/canopy.gdshader"); m.material_override = mat
 	m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY; add_child(m)
+	for n in ["TreeHero", "TreeBackL", "TreeBackR", "TreeBackR2"]:
+		var tree: MeshInstance3D = room.find_child(n, true, false)
+		for i in tree.mesh.get_surface_count(): var b: ShaderMaterial = tree.mesh.surface_get_material(i).duplicate(); b.set_shader_parameter("tree_bend", 1.0); tree.set_surface_override_material(i, b)
 
+var blown: Array[CPUParticles3D] = []
 func embers(p: Vector3, n: int, c: Color, s: float, box: Vector3, v: float) -> void:
 	var e := CPUParticles3D.new(); e.position = p; e.amount = n; e.lifetime = 1.6; e.preprocess = 3.0; e.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX; e.emission_box_extents = box; e.direction = Vector3(0.25, 1, 0); e.spread = 28; e.initial_velocity_min = v * 0.5; e.initial_velocity_max = v; e.gravity = Vector3(0.3, 0.3, 0); e.angular_velocity_max = 200; e.scale_amount_min = 0.4
-	var k := Curve.new(); k.add_point(Vector2(0, 1)); k.add_point(Vector2(1, 0)); e.scale_amount_curve = k; var b := BoxMesh.new(); b.size = Vector3(s, s, s); var m := StandardMaterial3D.new(); m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; m.albedo_color = c; b.material = m; e.mesh = b; e.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(e)
+	var k := Curve.new(); k.add_point(Vector2(0, 1)); k.add_point(Vector2(1, 0)); e.scale_amount_curve = k; var b := BoxMesh.new(); b.size = Vector3(s, s, s); var m := StandardMaterial3D.new(); m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; m.albedo_color = c; b.material = m; e.mesh = b; e.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(e); blown.append(e)
 
 func drift() -> void:       # a few leaves always falling
-	var e := CPUParticles3D.new(); e.position = Vector3(0, 4.5, -1); e.amount = 9; e.lifetime = 7.0; e.preprocess = 7.0; e.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX; e.emission_box_extents = Vector3(8, 0.5, 5); e.direction = Vector3(1, -0.4, 0.2); e.spread = 25; e.initial_velocity_min = 0.3; e.initial_velocity_max = 0.8; e.gravity = Vector3(0.05, -0.13, 0); e.particle_flag_rotate_y = true; e.angle_max = 360; e.angular_velocity_min = -90; e.angular_velocity_max = 90; e.scale_amount_min = 0.14; e.scale_amount_max = 0.24; e.color = Color("#74383a"); e.mesh = leaf_mesh(); var m := ShaderMaterial.new(); m.shader = load("res://shaders/leaf.gdshader"); e.material_override = m; add_child(e)
+	var e := CPUParticles3D.new(); e.position = Vector3(0, 4.5, -1); e.amount = 9; e.lifetime = 7.0; e.preprocess = 7.0; e.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX; e.emission_box_extents = Vector3(8, 0.5, 5); e.direction = Vector3(1, -0.4, 0.2); e.spread = 25; e.initial_velocity_min = 0.3; e.initial_velocity_max = 0.8; e.gravity = Vector3(0.05, -0.13, 0); e.particle_flag_rotate_y = true; e.angle_max = 360; e.angular_velocity_min = -90; e.angular_velocity_max = 90; e.scale_amount_min = 0.14; e.scale_amount_max = 0.24; e.color = Color("#74383a"); e.mesh = leaf_mesh(); var m := ShaderMaterial.new(); m.shader = load("res://shaders/leaf.gdshader"); e.material_override = m; add_child(e); blown.append(e)
 
 func bounds() -> void:      # unseen rails where the scenery alone would leave gaps
 	var pts := [Vector2(-5.9, -3.0), Vector2(-4.6, -5.0), Vector2(-3.2, -6.4), Vector2(-1.3, -6.6), Vector2(-1.3, -9.0), Vector2(0.45, -9.0), Vector2(0.45, -6.5), Vector2(2.0, -6.3), Vector2(5.2, -6.1), Vector2(6.0, -3.5), Vector2(8.0, 0.4), Vector2(8.6, 3.0), Vector2(8.0, 4.0), Vector2(-5.2, 4.0), Vector2(-6.2, 2.0), Vector2(-6.0, 0.0)]
@@ -169,4 +175,6 @@ func _process(d: float) -> void:
 	track(d / maxf(Engine.time_scale, 0.04)); var now := Time.get_ticks_msec() * 0.001; var fl := 1.0 + 0.10 * sin(now * 9.0) + 0.07 * sin(now * 23.0)
 	glows.GlowPlate.set_shader_parameter("power", maxf(clampf(hum * 4.0, 0, 1), 0.12 + 0.10 * sin(now * 2.5))); glows.GlowLine.set_shader_parameter("power", clampf(hum * 2.0 - 0.3, 0, 1)); glows.GlowNode.set_shader_parameter("power", clampf(hum * 4.0 - 3.0, 0, 1))
 	lamps.plate.light_energy = clampf(hum * 4.0, 0, 1) * 0.10 * fl; lamps.node.light_energy = clampf(hum * 4.0 - 3.0, 0, 1) * 0.2 * fl; lamps.fire.light_energy = 0.6 * fl
+	for e in blown: var g := Air.at(e.position); e.gravity = Vector3(0.3, 0.3, 0) + Air.DIR * g * 5.0 if e != blown[-1] else Vector3(0.05, -0.13, 0) + Air.DIR * g * 1.6
+	Sfx.loop("ambience", -13).volume_db = -13.0 + 5.0 * Air.at(hero.global_position)
 	var sunk := clampf(-door_mesh.position.y / 2.5, 0, 1); lamps.door.light_energy = (0.13 + 0.02 * sin(now * 2.0)) * (1.0 + sunk * 1.2); glows.DoorRune.set_shader_parameter("power", 1.0 + 0.25 * sin(now * 2.0))

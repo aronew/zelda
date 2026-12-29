@@ -17,7 +17,11 @@ func gust(at: Vector3, radius: float, force: float) -> void:
 		if l < radius: var k := 1.0 - l / radius; vel[i] += (v.normalized() * force * randf_range(0.5, 1.0) + Vector3.UP * randf_range(1.0, 2.2)) * (0.35 + k); spin[i] = Vector3(randf_range(-9, 9), randf_range(-7, 7), randf_range(-9, 9)); awake[i] = true
 
 func _process(d: float) -> void:
-	for i in awake.keys():
-		vel[i] = vel[i] * exp(-2.4 * d) + Vector3(sin(pos[i].y * 9.0 + i) * 1.4, -3.4, 0) * d; pos[i] += vel[i] * d; rot[i] += spin[i] * d
+	for i in pos.size():
+		var g := Air.at(pos[i])
+		if g > 0.35 and not awake.has(i) and randf() < d * 1.5: vel[i] = Air.DIR * randf_range(1.0, 2.6) * g + Vector3.UP * randf_range(0.7, 1.9); spin[i] = Vector3(randf_range(-9, 9), randf_range(-7, 7), randf_range(-9, 9)); awake[i] = true
+		if not awake.has(i): continue
+		vel[i] = vel[i] * exp(-2.0 * d) + (Air.DIR * g * 9.0 + Vector3(sin(pos[i].y * 9.0 + i) * 1.4, -3.4 + g * 1.6, 0)) * d; pos[i] += vel[i] * d; rot[i] += spin[i] * d
+		if pos[i].x > 9.5: pos[i] = Vector3(randf_range(-6.5, -4.0), randf_range(2.5, 4.0), randf_range(-5.0, 3.0)); vel[i] = Air.DIR      # blown out on the right, shaken from the tree on the left
 		if pos[i].y < 0.045: pos[i].y = 0.045; vel[i] = Vector3.ZERO; rot[i].x = randf_range(-0.2, 0.2); rot[i].z = randf_range(-0.2, 0.2); awake.erase(i)
 		put(i)

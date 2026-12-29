@@ -5,7 +5,10 @@ uniform float flash : hint_range(0, 1) = 0.0;
 uniform vec4 flash_color : source_color = vec4(1.0, 0.95, 0.88, 1.0);
 uniform float lift = 0.0;           // characters stay readable in the dark
 varying vec3 wp;
-void vertex() { wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
+void vertex() {
+	wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	if (tree_bend > 0.0) VERTEX += lean(wp) - wp;      // trees are never rotated or scaled
+}
 void fragment() {
 	float day = max(daylight(wp), lift);
 	vec3 c = COLOR.rgb;

@@ -30,13 +30,14 @@ var shield_out := 0.0
 @onready var model: Node3D = $Model
 @onready var glow: OmniLight3D = $LanternLight
 
+var cape: Cape
 func _ready() -> void:
 	add_to_group("hero")
 	for n in ["Hips", "Torso", "Head", "ArmR", "ArmL", "ForeR", "ForeL", "HandR", "HandL", "LegR", "LegL", "ShinR", "ShinL", "Lantern", "Shield", "SwordTip"]:
 		joints[n] = model.find_child(n, true, false); want[n] = Vector3.ZERO; rest[n] = joints[n].position
 	var sh: Node3D = joints.Shield; sh.get_parent().remove_child(sh); joints.Torso.add_child(sh); sh.owner = null
 	model.scale = Vector3.ONE * 0.78; mats = Fx.own_materials(model, 0.62)
-	var cape := Cape.new(); add_child(cape); cape.setup(joints.Torso, mats[0])
+	cape = Cape.new(); add_child(cape); cape.setup(joints.Torso, mats[0])
 	model.rotation.y = atan2(facing.x, facing.z)
 
 func press(a: String) -> void: buffer[a] = 0.18
@@ -149,7 +150,7 @@ func take_hit(from: Vector3, dmg: int) -> String:
 func _process(d: float) -> void:
 	pose(d); flash = maxf(0.0, flash - d * 6.0)
 	for m in mats: m.set_shader_parameter("flash", flash)
-	model.visible = invuln <= 0.0 or state != S.MOVE or fmod(invuln, 0.12) < 0.08
+	model.visible = invuln <= 0.0 or state != S.MOVE or fmod(invuln, 0.12) < 0.08; cape.visible = model.visible
 	glow.global_position = joints.Lantern.global_position + Vector3(0, 0.15, 0)
 	var f := 1.0 + 0.06 * sin(Time.get_ticks_msec() * 0.011) + 0.04 * sin(Time.get_ticks_msec() * 0.027)
 	glow.light_energy = lerpf(glow.light_energy, (0.85 if lantern_up else 0.17) * f, 1.0 - exp(-8.0 * d)); glow.omni_range = lerpf(glow.omni_range, 5.0 if lantern_up else 1.7, 1.0 - exp(-8.0 * d))

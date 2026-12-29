@@ -28,10 +28,10 @@ func _process(d: float) -> void:
 	draw()
 
 func step(h: float) -> void:
-	var t := Time.get_ticks_msec() * 0.001; var org := anchor.global_position; var back := -anchor.global_basis.z; back.y = 0; back = back.normalized()
+	var t := Air.t; var org := anchor.global_position; var gale := Air.at(org); var back := -anchor.global_basis.z; back.y = 0; back = back.normalized()
 	for i in range(C, pts.size()):
 		var r := i / C; var p := pts[i]; var v := (p - old[i]) * 0.965; old[i] = p
-		var wind := Vector3(-5.0 + sin(t * 1.7 + r * 0.7 + i) * 1.1, 0, 0.3 * sin(t * 2.3 + i)) + back * 2.0
+		var wind := Vector3(sin(t * 1.7 + r * 0.7 + i) * 1.1, 0, 0.3 * sin(t * 2.3 + i)) + back * 4.2 + Air.DIR * gale * (13.0 + 5.0 * sin(t * 11.0 + r * 1.1))
 		pts[i] = p + v.limit_length(0.12) + (Vector3(0, -7.5, 0) + wind) * h * h
 	for k in 5:
 		for c in C: pts[c] = pin(c)

@@ -220,8 +220,11 @@ for pts, sp, n in paths:
         if any((p.x-q[0])**2+(p.z-q[1])**2+(p.y+q[2])**2 < (.52*(size+q[6])/2*1.1)**2 for q in ivy): continue
         ivy.append([round(v, 3) for v in (p.x, p.z, -p.y, nn.x, nn.z, -nn.y, size, R.uniform(-.9, .9), R.random())])
 export(os.path.join(OUT, "courtyard.glb"))
+perches = []
+for x, y in [(120, 612), (222, 395), (672, 48), (1655, 520), (455, 668), (520, 700)]:
+    h, nn, _, _ = bvh.ray_cast(O, Vector(ray(x, y))); print("perch", x, y, h and tuple(round(v, 2) for v in h), nn and round(abs(nn.z), 2)); perches.append(h)
 g = lambda p: [round(p[0], 3), round(p[2] if len(p) > 2 else 0, 3), round(-p[1], 3)]
-json.dump({"ivy": ivy, "flame": g(flame), "plate": g(pc), "node": g(nc), "door": g((cx, door_y, 0)),
+json.dump({"ivy": ivy, "perches": [g(p) for p in perches], "flame": g(flame), "plate": g(pc), "node": g(nc), "door": g((cx, door_y, 0)),
    "hero": g(ground(836, 760)), "beasts": [g(ground(1195, 548)), g(ground(1368, 640))], "door_w": dw,
    "shadow": [g(ground(*p)) for p in json.load(open(os.path.join(HERE, "../paint/tree_shadow.json")))],
    "leaves": [g(ground(x, y)) for x, y in [(715,213),(652,230),(662,265),(583,373),(624,362),(603,395),(662,383),(643,411),(613,422),(1397,415),(1432,433),(1130,606),(1175,618),(1137,641),(1090,660),(1562,585),(440,840),(470,820),(310,687),(545,857),(753,70),(818,97),(755,108),(320,513),(1310,268),(1330,238),(555,303)]],
