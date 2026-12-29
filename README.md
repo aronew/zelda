@@ -1,0 +1,44 @@
+# Emberfall Courtyard
+
+A 3/4-view action-adventure prototype that looks like an inked comic. One room: fight two
+thornbacks, push the stone onto the plate, leave through the rune door.
+
+Open the folder in **Godot 4.7** and press F5.
+
+| Action | Keyboard / mouse | Gamepad |
+|---|---|---|
+| Move | WASD, arrows | Left stick |
+| Slash (3-hit combo) | J, X, left click | X |
+| Block (raise it just in time to parry) | K, C, Shift, right click | RB |
+| Roll | Space | A |
+| Lantern | L, 3 | Y |
+
+## How the look works
+
+- **Ink is geometry.** `art/blender/inkkit.py` builds each prop with three layers: a flat-shaded
+  body, an inside-out shell for the silhouette, and camera-facing brush strokes along edges and cracks.
+- **Layout comes from the reference picture.** `art/blender/view.py` holds the game camera, so props and
+  ivy are placed by pixel position in a 1672x941 frame.
+- **Floor and HUD are painted by script** in `art/paint/`. To repaint the floor by hand, edit
+  `assets/textures/ground.png` in Krita; re-running `paint_ground.py` overwrites it.
+- **Colours are sRGB in the shaders.** The Compatibility renderer converts albedo itself and crushes values
+  below about 0.05 (`shaders/common.gdshaderinc`).
+- **Animation is procedural** (`hero.gd`, `beast.gd`): states set joint targets, springs chase them.
+  The cape is a small cloth simulation (`cape.gd`).
+
+## Rebuilding art
+
+```bash
+pip install bpy==5.3.1 numpy scipy pillow opencv-python-headless
+python art/blender/build_courtyard.py && python art/blender/build_characters.py
+python art/paint/paint_ground.py && python art/paint/paint_ui.py && python art/audio/make_sfx.py
+```
+
+## Checks
+
+```bash
+godot --fixed-fps 60 -- --bot        # plays the room start to finish
+godot --fixed-fps 60 -- --bot=idle   # stands still; checks damage and death
+godot --fixed-fps 60 -- --shot=/tmp/still.png,ref   # stages the reference picture
+./web/build.sh                       # browser build, needs the Web export template
+```

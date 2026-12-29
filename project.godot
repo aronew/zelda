@@ -1,0 +1,45 @@
+config_version=5
+
+[application]
+config/name="Emberfall Courtyard"
+run/main_scene="res://scenes/courtyard.tscn"
+config/features=PackedStringArray("4.7", "GL Compatibility")
+boot_splash/bg_color=Color(0.07, 0.07, 0.07, 1)
+boot_splash/show_image=false
+
+[autoload]
+Sfx="*res://scripts/sfx.gd"
+Fx="*res://scripts/fx.gd"
+
+[display]
+window/size/viewport_width=1672
+window/size/viewport_height=941
+window/stretch/mode="canvas_items"
+window/stretch/aspect="expand"
+
+[importer_defaults]
+scene={
+"import_script/path": "res://scripts/ink_import.gd",
+"meshes/create_shadow_meshes": false,
+"meshes/force_disable_compression": true,
+"meshes/generate_lods": false,
+"meshes/light_baking": 0
+}
+
+[input_devices]
+pointing/emulate_touch_from_mouse=false
+
+[rendering]
+renderer/rendering_method="gl_compatibility"
+renderer/rendering_method.mobile="gl_compatibility"
+textures/vram_compression/import_etc2_astc=false
+anti_aliasing/quality/msaa_3d=2
+lights_and_shadows/directional_shadow/size=4096
+lights_and_shadows/directional_shadow/soft_shadow_filter_quality=1
+environment/defaults/default_clear_color=Color(0.07, 0.07, 0.07, 1)
+
+[shader_globals]
+hero_pos={
+"type": "vec3",
+"value": Vector3(0, 0, 0)
+}

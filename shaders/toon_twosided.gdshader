@@ -1,0 +1,27 @@
+shader_type spatial;
+render_mode specular_disabled, cull_disabled;
+#include "common.gdshaderinc"
+uniform float flash : hint_range(0, 1) = 0.0;
+uniform vec4 flash_color : source_color = vec4(1.0, 0.95, 0.88, 1.0);
+uniform float lift = 0.0;           // characters stay readable in the dark
+varying vec3 wp;
+void vertex() { wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
+void fragment() {
+	float day = max(daylight(wp), lift);
+	vec3 c = COLOR.rgb;
+	c *= 0.93 + 0.14 * vnoise(wp.xz * 2.6 + wp.y * 3.1);
+	ALBEDO = c * day * (1.0 - flash);
+	ROUGHNESS = 1.0;
+	EMISSION = max(NIGHT * (1.0 - day), vec3(0.058)) + flash_color.rgb * flash;
+}
+void light() {
+	float d = dot(NORMAL, LIGHT);
+	if (LIGHT_IS_DIRECTIONAL) {
+		float s = smoothstep(0.42, 0.58, ATTENUATION);
+		DIFFUSE_LIGHT += LIGHT_COLOR / PI * s * (0.22 * smoothstep(0.05, 0.09, d) + 0.78 * smoothstep(0.52, 0.57, d));
+	} else {
+		float a = ATTENUATION * smoothstep(-0.15, 0.25, d);
+		float b = 0.30 * smoothstep(0.03, 0.05, a) + 0.35 * smoothstep(0.14, 0.17, a) + 0.45 * smoothstep(0.38, 0.42, a);
+		DIFFUSE_LIGHT += LIGHT_COLOR / PI * mix(a, b, 0.7);
+	}
+}

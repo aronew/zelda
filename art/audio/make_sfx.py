@@ -1,0 +1,37 @@
+"""Synthesises every sound effect and the ambience bed."""
+import os, numpy as np, wave
+from scipy.signal import butter, sosfilt
+O = os.path.join(os.path.dirname(os.path.abspath(__file__)), "../../assets/audio"); R = 32000; g = np.random.default_rng(5)
+def t(d): return np.arange(int(R*d))/R
+def n(d): return g.standard_normal(int(R*d))
+def bp(x, lo, hi): return sosfilt(butter(2, [lo, hi], 'band', fs=R, output='sos'), x)
+def lp(x, f): return sosfilt(butter(2, f, 'low', fs=R, output='sos'), x)
+def env(d, a=.004, k=8.): T = t(d); return np.minimum(T/a, 1)*np.exp(-T*k)
+def sweep(d, f0, f1, k=6.): T = t(d); return np.sin(2*np.pi*np.cumsum(f1+(f0-f1)*np.exp(-T*k))/R)
+def save(name, x, v=.8):
+    x = np.tanh(x/np.abs(x).max()*1.4)/np.tanh(1.4)*v; f = min(200, len(x)//4)
+    if name not in ("ambience", "fire"): x[-f:] *= np.linspace(1, 0, f)
+    with wave.open(f"{O}/{name}.wav", "wb") as w: w.setnchannels(1); w.setsampwidth(2); w.setframerate(R); w.writeframes((x*32767).astype('<i2').tobytes())
+def sw(d, lo, hi, pk=.35):
+    T = t(d)/d; e = np.exp(-((T-pk)/.17)**2); x = n(d); return (bp(x, lo, lo*2.2)*(1-T)+bp(x, hi, hi*1.7)*T)*e
+for i in range(3): save(f"swing{i+1}", sw(.24+.05*(i == 2), 600+150*i, 1900+300*i)+.12*sweep(.24+.05*(i == 2), 2600, 1200)*env(.24+.05*(i == 2), .03, 14), .5)
+d = .32; save("hit", 1.3*sweep(d, 260, 55, 22)*env(d, .001, 12)+.9*bp(n(d), 900, 5000)*env(d, .001, 38)+.3*lp(n(d), 500)*env(d, .001, 14), .95)
+d = .6; save("kill", 1.2*sweep(d, 300, 36, 12)*env(d, .001, 6)+.7*bp(n(d), 500, 4000)*env(d, .001, 14)+.35*bp(n(d), 2500, 7000)*env(d, .05, 9), .95)
+d = .45; save("hurt", sweep(d, 420, 90, 9)*env(d, .002, 9)+.5*np.sign(sweep(d, 190, 70, 8))*env(d, .002, 11)+.6*bp(n(d), 300, 2500)*env(d, .001, 20), .8)
+d = .7; T = t(d); save("block", sum(a*np.sin(2*np.pi*f*T)*np.exp(-T*k) for f, a, k in ((523, .6, 9), (1187, .5, 12), (1911, .4, 16), (2873, .3, 22), (4211, .2, 30)))+.8*bp(n(d), 1500, 6000)*env(d, .001, 45), .7)
+d = .3; save("dodge", sw(d, 300, 900, .3)+.4*lp(n(d), 300)*env(d, .01, 14), .5)
+for i in range(3): d = .11; save(f"step{i+1}", lp(n(d), 700+200*i)*env(d, .002, 45)+.4*bp(n(d), 1800, 5000)*env(d, .004, 60), .3)
+d = 1.0; T = t(d); save("grind", (lp(n(d), 260)*1.6+bp(n(d), 300, 1400)*.5)*(0.6+.4*np.sign(np.sin(2*np.pi*13*T+2*np.sin(9*T))))*np.minimum(1, np.minimum(T, d-T)/.02), .6)
+d = 1.3; T = t(d); save("click", sweep(d, 160, 42, 16)*env(d, .001, 7)+.6*lp(n(d), 900)*env(d, .001, 20)+.35*sum(np.sin(2*np.pi*f*T)*np.exp(-T*3.5)*np.minimum(1, T/.04) for f in (330, 495, 660)), .85)
+d = 2.0; T = t(d); save("rune", sum(np.sin(2*np.pi*f*(1+.002*np.sin(5*T))*T)*np.exp(-np.maximum(0, T-o)*2.4)*(T > o)*np.minimum(1, np.maximum(0, T-o)/.01) for f, o in ((440, 0), (554.4, .12), (659.3, .24), (880, .36), (1318.5, .5))), .55)
+d = 2.6; T = t(d); save("door", (lp(n(d), 170)*2.2+bp(n(d), 200, 900)*.35*(.6+.4*np.sin(2*np.pi*9*T)))*np.minimum(1, T/.1)*np.minimum(1, (d-T)/.25)+np.r_[np.zeros(int(R*2.2)), 2.5*sweep(.4, 140, 35, 12)*env(.4, .001, 9)][:len(T)], .85)
+d = .5; T = t(d); save("growl", np.sign(np.sin(2*np.pi*np.cumsum(82+22*np.sin(2*np.pi*3*T)+12*lp(n(d), 60))/R))*.4*env(d, .08, 4)*(1+.5*np.sin(2*np.pi*31*T))+.5*bp(n(d), 300, 1100)*env(d, .08, 5), .45)
+d = .35; save("lunge", sw(d, 500, 1400, .25)+.6*np.sign(sweep(d, 210, 95, 7))*env(d, .01, 9)*.6, .55)
+d = .4; save("lantern", bp(n(d), 500, 3000)*env(d, .03, 9)+.5*sweep(d, 300, 620, 10)*env(d, .02, 9), .4)
+def loop(x, f): m = int(R*f); y = x[:-m].copy(); w = np.linspace(0, 1, m); y[:m] = y[:m]*np.sqrt(w)+x[-m:]*np.sqrt(1-w); return y
+d = 5; x = lp(n(d), 400)*.5; 
+for _ in range(80): i = g.integers(0, len(x)-900); x[i:i+800] += bp(n(.025), 1000, 6000)*np.exp(-np.arange(800)/120)*g.uniform(.5, 2.4)
+save("fire", loop(x, .5), .4)
+d = 17; T = t(d); x = bp(n(d), 120, 420)*(1+.6*np.sin(2*np.pi*T/8))+.45*bp(n(d), 500, 1000)*(.5+.5*np.sin(2*np.pi*T/5.33+1))**2
+x = x/np.abs(x).max()+.13*sum(np.sin(2*np.pi*f*T+p)*(.6+.4*np.sin(2*np.pi*T/q)) for f, p, q in ((55, 0, 16), (82.5, 1, 8), (110.25, 2, 5.33), (130.75, .5, 16)))
+save("ambience", loop(x, 1.0), .45)
