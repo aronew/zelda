@@ -1,17 +1,27 @@
 class_name First extends Area
-## The first court. Two fights live in it: the small ones under the leaves (one, then two, then three), and the Hart, who is the first boss.
+## The first court. Two fights live in it: the small ones (five groups of them, each lying about as something ordinary), and the Hart, who is the first boss.
 ## Nothing is added to the game until what is here is worth doing twice.
 static var small := true                     # which of the two; the page and the end of a fight choose
 const NEAR := 16.0
 const ENTRY := Vector3(17.6, 0, 18.2)        # where a new try begins, already inside
-const HEAPS := [[Vector3(18.8, 0, 20.6)], [Vector3(14.6, 0, 17.4), Vector3(18.6, 0, 13.0)], [Vector3(26.6, 0, 13.4), Vector3(31.4, 0, 14.9), Vector3(29.4, 0, 21.0)]]
-const ONLY_LEAVES := [Vector3(22.9, 0, 24.0), Vector3(21.8, 0, 15.4), Vector3(25.4, 0, 21.9)]
-const BACK := [Vector3(21.0, 0, 24.6), Vector3(19.4, 0, 21.4), Vector3(20.4, 0, 16.2)]      # after a loss, by how many groups are already done
+static var kinds := {"wick": Wick, "burr": Burr, "mock": Mock, "hermit": Hermit}
+## The first time through: each new kind comes alone or with one you know, then they mix. After a win the kinds are dealt anew.
+const COURSE := [["burr"], ["wick", "mock"], ["burr", "wick"], ["mock", "burr", "wick"], ["hermit", "burr"]]
+const DEAL := [2, 2, 3, 3, 3]                # how many of whom, when they are dealt
+const SPOTS := [[Vector3(18.6, 0, 20.4), Vector3(14.8, 0, 20.4)], [Vector3(14.4, 0, 17.8), Vector3(19.4, 0, 12.9)], [Vector3(24.8, 0, 15.4), Vector3(23.4, 0, 12.7), Vector3(27.4, 0, 13.0)],
+	[Vector3(26.0, 0, 21.9), Vector3(30.6, 0, 21.2), Vector3(31.0, 0, 23.4)], [Vector3(19.0, 0, 16.6), Vector3(14.2, 0, 22.8), Vector3(22.0, 0, 21.4)]]
+const ONLY_LEAVES := [Vector3(22.9, 0, 24.4), Vector3(16.2, 0, 12.6), Vector3(31.6, 0, 15.2)]
+const ONLY_THORNS := [Vector3(12.9, 0, 15.2), Vector3(33.0, 0, 21.6)]
+const BACK := [Vector3(21.0, 0, 24.6), Vector3(19.2, 0, 20.8), Vector3(18.9, 0, 13.6), Vector3(21.6, 0, 21.2), Vector3(20.6, 0, 21.8)]      # after a loss, by how many groups are already done
 const FAR := Vector3(24.9, -2.5, 6.6)        # where the Hart stands and watches, out in the mist
 var foes: Array[Creature] = []                    # everything that can be hit
-var wicks: Array[Wick] = []
+var pack: Array[Small] = []                  # the small ones, and what only looks like them
+var cast: Array = []                         # who lies where this time
+var total := 0                               # lights to bring home, and how many are
+var home := 0
+var culprit := ""                            # what it was that hit you
 var cleared := 0
-var spat_t := 0.0                            # they do not all spit at once
+var act_t := 0.0                             # they do not all attack at once
 var last_seen: Node3D
 var bolts: Bolts
 var it: Hart
@@ -33,7 +43,7 @@ var quiet := false                           # tests talk, players do not hear i
 func _enter_tree() -> void:
 	Game.place = "first"; Game.rest = null; Game.entry = ""; Game.leap = false; Game.ember = false; evening = -60.0
 	air_mist = Vector3(0.082, 0.100, 0.118); air_night = Vector3(0.070, 0.074, 0.084)
-	for n in ["spark1", "spark2", "spark3", "chip", "whisk", "inhale", "stroke", "ouch", "kindle", "loose", "snuff", "paw", "bellow", "waken", "crash", "alight", "scrabble", "plunge", "lastbreath", "drums", "wburst", "wtick1", "wtick2", "wtick3", "wswell", "wspit", "wknock", "wbreak", "whome"]: Sfx.bank[n] = load("res://assets/audio/first/%s.wav" % n)
+	for n in ["spark1", "spark2", "spark3", "chip", "whisk", "inhale", "stroke", "ouch", "kindle", "loose", "snuff", "paw", "bellow", "waken", "crash", "alight", "scrabble", "plunge", "lastbreath", "drums", "wburst", "wtick1", "wtick2", "wtick3", "wswell", "wspit", "wknock", "wbreak", "whome", "bcoil", "broll", "bbounce", "mflap", "mcry", "mdrop", "mstick", "hgrind", "hsit", "hcrack"]: Sfx.bank[n] = load("res://assets/audio/first/%s.wav" % n)
 	super(); dist = NEAR; zoom = NEAR
 
 func bind_keys() -> void:
@@ -67,37 +77,65 @@ func rouse() -> void:
 
 ## Who is in the room.
 func set_out() -> void:
-	for w in wicks: w.sweep_up()
-	wicks.clear(); foes.clear(); it.reset(true); it.watching = small
+	for w in pack: w.sweep_up()
+	pack.clear(); foes.clear(); it.reset(true); it.watching = small; home = 0; total = 0
 	if not small: foes.append(it); return
 	it.home = FAR; it.global_position = FAR; it.collision_layer = 0; it.model.visible = true; it.facing = Vector3(-0.35, 0, 1).normalized(); it.model.rotation.y = atan2(it.facing.x, it.facing.z)
-	for g in HEAPS.size():
-		if g >= cleared: for p: Vector3 in HEAPS[g]: heap(p, g, false)
-	for p: Vector3 in ONLY_LEAVES: heap(p, 0, true)
-func heap(p: Vector3, g: int, bait: bool) -> void:
-	var w := Wick.new(); add_child(w); w.setup(self, p, g, bait); wicks.append(w); foes.append(w); w.fell.connect(one_less)
+	if cast.is_empty(): cast = deal() if wins > 0 else COURSE.duplicate(true)
+	for g in cast.size():
+		for i in cast[g].size():
+			var n := 3 if cast[g][i] == "hermit" else 1; total += n
+			if g >= cleared: lay(cast[g][i], SPOTS[g][i], g, false)
+			else: home += n
+	for p: Vector3 in ONLY_LEAVES: lay("wick", p, 0, true)
+	for p: Vector3 in ONLY_THORNS: lay("burr", p, 0, true)
+func lay(kind: String, p: Vector3, g: int, bait: bool) -> Small:
+	var w: Small = kinds[kind].new(); add_child(w); w.setup(self, p, g, bait); pack.append(w); foes.append(w); w.fell.connect(one_less); return w
+## Never a group of one kind, and the Hermit always comes last.
+func deal() -> Array:
+	var r := []
+	for g in DEAL.size():
+		var a: Array[String] = []; if g == DEAL.size() - 1: a.append("hermit")
+		while a.size() < DEAL[g]:
+			var n: String = ["wick", "burr", "mock"].pick_random()
+			if a.count(n) < 2 and not (a.size() == DEAL[g] - 1 and a.count(n) == a.size()): a.append(n)
+		r.append(a)
+	return r
+func alive() -> Array: return pack.filter(func(o: Small): return not o.bait and not o.dead)
+## A later group sleeps on while an earlier one is still there.
+func turn_of(g: int) -> bool: return not alive().any(func(o: Small): return o.group < g)
 ## One of them has noticed you, so the others of its group have too.
-func stir(w: Wick) -> void:
+func stir(w: Small) -> void:
 	var k := 0
-	for o in wicks:
-		if o.group == w.group and o.state == Wick.S.HEAP and not o.bait and o.delay <= 0.0: o.delay = 0.01 if o == w else 0.35 + 0.30 * k; k += int(o != w)
+	for o in pack:
+		if o.group == w.group and o.asleep and not o.bait and o.delay <= 0.0: o.delay = 0.01 if o == w else 0.35 + 0.30 * k; k += int(o != w)
 	if not fighting: fighting = true; over = false; won = false; tries += int(clock == 0.0); get_tree().call_group("birds", "scare", w.global_position, 6.0); Sfx.play("flap", -10)
-func may_spit() -> bool:
-	if clock - spat_t < 0.40: return false
-	var busy := 0; for o in wicks: busy += int(o.state in [Wick.S.SWELL, Wick.S.SPIT])
+## Two at a time, and not in the same breath.
+func may_act() -> bool:
+	if clock - act_t < 0.40: return false
+	var busy := 0; for o in pack: busy += int(o.busy() and not o.dead)
 	if busy >= 2: return false
-	spat_t = clock; return true
-func one_less(w: Wick) -> void:
-	last_seen = w; var left := wicks.filter(func(o: Wick): return not o.bait and not o.dead)
+	act_t = clock; return true
+func came_home() -> void: home += 1
+func one_less(w: Small) -> void:
+	last_seen = w; home += 1; var left := alive()
 	if left.is_empty(): on_won(); return
-	if left.all(func(o: Wick): return o.asleep): fighting = false; cleared = left[0].group
-	for g in HEAPS.size(): if not left.any(func(o: Wick): return o.group <= g): cleared = maxi(cleared, g + 1)
+	if left.all(func(o: Small): return o.asleep): fighting = false
+	var low := cast.size(); for o: Small in left: low = mini(low, o.group)
+	cleared = low
+## Something other than a shot has reached you. True when it hurt.
+func hits_me(who: Creature, at: Vector3, push: float) -> bool:
+	culprit = who.doing(); var r := me.take_hit(at, 1, push) == "hit"; culprit = ""; return r
+## From here to there without stepping over the crack: straight, or round its head.
+func road_to(a: Vector3, b: Vector3) -> Vector3:
+	var to := signf(b.z - 18.6); if maxf(a.x, b.x) < 21.0 or (a.z - 18.6) * to > 1.1: return b
+	return Vector3(20.2, 0, 18.6 + (1.5 if a.x < 20.8 else -1.3) * to)
 
 func nearest(p: Vector3, far: float) -> Creature:
 	var best: Creature = null; var l := far
 	for f in foes:
 		if not f.shows(): continue
-		var m := f.global_position.distance_to(p) + (3.0 if small and not (f as Wick).sees() else 0.0); if m < l: l = m; best = f
+		var m := f.global_position.distance_to(p) + (3.0 if small and not (f as Small).sees() else 0.0); if m < l: l = m; best = f
 	return best
 func lined(p: Vector3, dir: Vector3, far: float) -> Creature:
 	var best: Creature = null; var l := INF
@@ -105,13 +143,13 @@ func lined(p: Vector3, dir: Vector3, far: float) -> Creature:
 		var v := f.global_position - p; v.y = 0; if not f.shows() or v.length() > far: continue
 		var m := dir.angle_to(v) + 0.05 * v.length(); if m < l: l = m; best = f
 	return best
-func blame() -> String: return "spit" if small else it.doing()
+func blame() -> String: return it.doing() if not small else culprit if culprit != "" else "shot"
 
 func begin_fight() -> void: fighting = true; over = false; won = false; clock = 0.0; tries += 1
 
 func on_won() -> void:
 	fighting = false; over = true; won = true; wins += 1; best = minf(best, clock); bolts.scatter(); me.guard = 9.0; loud = 0.0
-	if small: cleared = 0; Sfx.play("lastbreath", -5, 0.0); Fx.hitstop(220); Fx.slow(0.25, 0.8); Fx.shake(0.5); hud.panel_a = 2.0; watcher_leaves()
+	if small: cleared = 0; cast = []; Sfx.play("lastbreath", -5, 0.0); Fx.hitstop(220); Fx.slow(0.25, 0.8); Fx.shake(0.5); hud.panel_a = 2.0; watcher_leaves()
 	else: Sfx.play("lastbreath", 3, 0.0); Fx.hitstop(320); Fx.slow(0.22, 1.1); Fx.shake(0.9); hud.panel_a = 2.4; Air.shock(it.global_position, 1.4)
 	if quiet: report()
 	await get_tree().create_timer(2.5).timeout
@@ -131,17 +169,18 @@ func watcher_leaves() -> void:
 func again(swap := false) -> void:
 	if not over or hud.ending == 0: return
 	over = false; hud.ending = 0; await hud.fade_to(1.0, 0.16).finished
-	if swap: small = not small; cleared = 0; wins = 0; best = INF
-	it.home = flat(data.mark.hart); set_out(); bolts.clear(); won = false; clock = 0.0; spat_t = 0.0
+	if swap: small = not small; cleared = 0; wins = 0; best = INF; cast = []
+	it.home = flat(data.mark.hart); set_out(); bolts.clear(); won = false; clock = 0.0; act_t = 0.0
 	if small: me.stand_up(BACK[cleared]); me.facing = Vector3(0, 0, -1); fighting = false
 	else: me.stand_up(ENTRY); me.facing = Vector3(1, 0, 0); it.reset(false); begin_fight()
 	me.aim = me.facing; focus = me.global_position; lead = Vector3.ZERO; hud.fade_to(0.0, 0.22)
 
 func report() -> void:
-	if small: var left := wicks.filter(func(o: Wick): return not o.bait and not o.dead); print("FIGHT %s time=%.1f hearts=%d hits=%d cuts=%d sparks=%d dashes=%d falls=%d left=%d cleared=%d" % ["WON" if won else "LOST", clock, me.hp, me.stats.hits, me.stats.cuts, me.stats.sparks, me.stats.dashes, me.stats.falls, left.size(), cleared]); return
+	if small: print("FIGHT %s time=%.1f hearts=%d hits=%d by=%s cuts=%d sparks=%d dashes=%d falls=%d home=%d/%d cleared=%d cast=%s" % ["WON" if won else "LOST", clock, me.hp, me.stats.hits, me.stats.by, me.stats.cuts, me.stats.sparks, me.stats.dashes, me.stats.falls, home, total, cleared, cast]); return
 	print("FIGHT %s time=%.1f hearts=%d hits=%d by=%s cuts=%d sparks=%d dashes=%d falls=%d its=%s left=%.0f" % ["WON" if won else "LOST", clock, me.hp, me.stats.hits, me.stats.by, me.stats.cuts, me.stats.sparks, me.stats.dashes, me.stats.falls, it.times, it.hp])
-func small_left() -> String:
-	var n := wicks.filter(func(o: Wick): return not o.bait and not o.dead).size(); return "One light is still out there" if n == 1 else "%s lights are still out there" % ["No", "One", "Two", "Three", "Four", "Five", "Six"][n]
+const COUNT := ["No", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten", "Eleven", "Twelve", "Thirteen", "Fourteen", "Fifteen", "Sixteen"]
+func small_left() -> String: var n := total - home; return "One light is still out there" if n == 1 else "%s lights are still out there" % COUNT[clampi(n, 0, 16)]
+func small_all() -> String: return "All %s lights came home" % COUNT[clampi(total, 0, 16)].to_lower()
 func hush() -> void: hud.held = 1.0
 func panel() -> void: hud.flash_panel()
 func crumbs(p: Vector3) -> void: get_tree().call_group("litter", "gust", p, 4.0, 5.0)
@@ -173,8 +212,8 @@ func track(d: float) -> void:
 ## Everyone who is up belongs in the picture.
 func track_small(d: float) -> void:
 	var p := me.global_position; p.y = 0; var mid := Vector3.ZERO; var n := 0.0; var far := 0.0
-	for w in wicks:
-		if not w.shows(): continue
+	for w in pack:
+		if not w.up(): continue
 		var v := w.global_position - p; v.y = 0; var k := 1.0 - smoothstep(9.0, 14.0, v.length()); mid += v * k; n += k; far = maxf(far, v.length() * k)
 	var pull := me.aim * 1.2 if n < 0.05 else mid / n * 0.36 + me.aim * 0.4; zoom = NEAR + 3.0 * smoothstep(4.0, 10.0, far)
 	if me.mode == Kindler.M.CUT or me.ready_cut > 0.0 and Engine.time_scale < 0.5: zoom -= 1.3
@@ -187,6 +226,6 @@ func _process(d: float) -> void:
 	super(d)
 	if still or not me: return
 	var real := d / maxf(Engine.time_scale, 0.04); var danger := 1.0 if fighting or it.state == Hart.S.WAKE and it.t > 1.0 else 0.0
-	if small: var up := 0; for w in wicks: up += int(w.shows()); danger = minf(1.0, 0.40 + 0.18 * up) if up > 0 else 0.0
+	if small: var up := 0; for w in pack: up += int(w.up()); danger = minf(1.0, 0.40 + 0.18 * up) if up > 0 else 0.0
 	loud = move_toward(loud, danger, real * (1.6 if danger > loud else 0.55)); if over: loud = minf(loud, 0.0)
 	var dull := 0.35 if Engine.time_scale < 0.5 and not won else 1.0; Sfx.loops.drums.volume_db = linear_to_db(maxf(0.001, 0.55 * loud * dull)); Sfx.loops.drums.pitch_scale = 1.0 + 0.05 * float(it.low() and fighting)

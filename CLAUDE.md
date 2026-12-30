@@ -15,5 +15,5 @@ The plan: the original game starts over from scratch, using the maker's bullet-h
 The fresh start lives in `scripts/first/` (place name "first"): one court with two fights.
 - **The Hart is the first boss.** The maker fought him, needed several tries, and likes him as he is: do not change that fight unless asked. He belongs late, after plenty of exploring.
 - **Weird dark creatures, unique to this game.** That is the look of everything that lives here. They pass for ordinary things (a dead tree, a heap of leaves) and live on stolen cold light; one cut of the sword puts out one light.
-- The everyday enemy is the Wick (small, under heaps of leaves). One new thing at a time: add no other enemy, room or ability until the maker likes fighting this one.
+- The small ones: the Wick (heap of leaves, spits) is liked. One enemy alone "would get old", so the maker asked for variety: the Burr (thorn bush, rolls), the Mock (raven, drops from above) and the Hermit (statue, turns with arms of shots) were added; they have not been judged yet. Mix kinds in every group; each kind asks for a different answer from the player. No new rooms or abilities until the maker says the fights are good.
 "Put Out the Light" (`scripts/dark/`) was a side experiment and is not being continued.

@@ -35,13 +35,14 @@ func _ready() -> void:
 	process_physics_priority = -10; from_t = Time.get_ticks_msec()
 
 func inward(p: Vector3) -> Vector3: var v := Vector3(18.5, 0, 18.0) - p; return v.normalized()
-func pic(n: String) -> void:
+func pic(n: String, who: Node3D = null) -> void:
 	if pics == "" or only != "" and not n in only.split(","): return
 	shots[n] = shots.get(n, 0) + 1
 	if shots[n] > 2: return
 	var name_ := "%s_%s_%d.png" % [pics, n, shots[n]]; drawing += 1; RenderingServer.render_loop_enabled = true
 	for i in 3: await RenderingServer.frame_post_draw
-	get_viewport().get_texture().get_image().save_png(name_); drawing -= 1; if drawing == 0: RenderingServer.render_loop_enabled = false
+	get_viewport().get_texture().get_image().save_png(name_); drawing -= 1; if is_instance_valid(who): print("AT %s %s" % [name_, get_viewport().get_camera_3d().unproject_position(who.global_position + Vector3.UP).round()])
+	if drawing == 0: RenderingServer.render_loop_enabled = false
 var was := -1; var was_me := -1
 
 func _physics_process(d: float) -> void:

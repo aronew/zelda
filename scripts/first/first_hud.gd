@@ -93,11 +93,11 @@ func card(s: Vector2) -> void:
 	var w := Fx.world as First; var a := end_a; var y := s.y * (0.25 if last_end == 1 else 0.0)            # what you killed stays in view
 	o.draw_rect(Rect2(0, s.y * 0.30 + y, s.x, s.y * 0.40), Color(0.04, 0.035, 0.033, 0.55 * a))
 	if last_end == 1:
-		line("Its lights are out" if not w.small else "All six lights came home", s.y * 0.46 + y, 74, head, a); var t := "%d seconds, %s" % [roundi(w.clock), {3: "not a scratch", 2: "one wound", 1: "one flame left"}.get(hp_now, "")]
+		line("Its lights are out" if not w.small else w.small_all(), s.y * 0.46 + y, 74, head, a); var t := "%d seconds, %s" % [roundi(w.clock), {3: "not a scratch", 2: "one wound", 1: "one flame left"}.get(hp_now, "")]
 		if w.wins > 1: t += ".  Best: %d seconds" % roundi(w.best)
 		line(t, s.y * 0.53 + y, 28, font, a)
 	else: line("Your light went out", s.y * 0.46 + y, 74, head, a); line(w.small_left() if w.small else {1: "It had one light left", 8: "It still has all eight of its own"}.get(w.it.lit, "It had %d of its eight lights left" % w.it.lit), s.y * 0.53 + y, 28, font, a)
-	line(("Tap" if touch else "Space") + (" to go again" if w.small else " to fight it again"), s.y * 0.605 + y, 26, font, a * (0.65 + 0.35 * sin(Air.t * 4.0)))
+	line(("Tap" if touch else "Space") + ((" for a different mix" if last_end == 1 else " to go again") if w.small else " to fight it again"), s.y * 0.605 + y, 26, font, a * (0.65 + 0.35 * sin(Air.t * 4.0)))
 	line(("Tap here for " if touch else "H for ") + ("the Hart" if w.small else "the small ones"), s.y * 0.665 + y, 22, font, a * 0.75)
 
 ## A phone: the left thumb walks, the right thumb dashes and cuts. The lantern aims and fires by itself.
