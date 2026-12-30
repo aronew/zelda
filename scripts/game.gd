@@ -4,6 +4,12 @@ var leap := false            # the Gale Leap: the roll crosses drops
 var ember := false           # the Ember: a slash burns ivy
 var max_hp := 10
 var hp := 10
+var fuel := 0.0              # what the lantern has drunk, in parts: one part heals a heart
+var cinders := 0             # what the fallen leave; the fires take them
+var gifts := {}              # what the fires gave for them (feed.gd)
+func has(g: String) -> bool: return gifts.has(g)
+func deep() -> int: return 4 if has("wax") else 3
+func drink(n: float) -> void: fuel = clampf(fuel + n * (1.35 if has("wax") else 1.0), 0.0, deep())
 var done := {}               # things that happen once: fights won, hearts taken, bridges fallen
 var rest: Variant = null     # where to stand up again
 var place := "courtyard"
@@ -13,6 +19,7 @@ var seen := {}               # place -> picture of what has been walked past, fo
 func _ready() -> void:
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--gifts="): leap = "leap" in a; ember = "ember" in a
+		if a.begins_with("--fire="): for k in a.substr(7).split(","): gifts[k] = true
 		if a.begins_with("--done="): for k in a.substr(7).split(","): done[k] = true
 		if a.begins_with("--at="): var p := a.substr(5).split(","); rest = Vector3(float(p[0]), 0, float(p[1]))
 		if a == "--life": add_child(load("res://scripts/dev_life.gd").new())
@@ -39,4 +46,4 @@ func fetched(to: String) -> void:
 		var p = JavaScriptBridge.eval("window.emberRoad ? window.emberRoad('%s') : ''" % to); l.text = "The road ahead is being drawn\n%s" % (p if p is String else ""); await get_tree().create_timer(0.25, true, false, true).timeout
 	c.queue_free()
 
-func fresh_start() -> void: leap = false; ember = false; max_hp = 10; hp = 10; done = {}; rest = null; entry = ""; seen = {}
+func fresh_start() -> void: leap = false; ember = false; max_hp = 10; hp = 10; done = {}; fuel = 0.0; cinders = 0; gifts = {}; rest = null; entry = ""; seen = {}

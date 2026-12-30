@@ -43,14 +43,16 @@ func snap(tag: String) -> void:
 	for i in 3: await RenderingServer.frame_post_draw
 	get_viewport().get_texture().get_image().save_png("%s_%s.png" % [shots, tag]); RenderingServer.render_loop_enabled = false
 func done(ok: bool) -> void:
-	set_physics_process(false); print("AREABOT ", "PASS" if ok else "FAIL", " step=", n, "/", plan.size(), " ", plan[mini(n, plan.size() - 1)], " time=%.1f" % clock, " hp=", hero.hp, " downs=", downs, " falls=", falls, " leaps=", hero.leaps, " turned=", Shot.turned, " at=", hero.global_position, " fight=", area.fight, " left=", area.left, " done=", Game.done.keys(), " near=", get_tree().get_nodes_in_group("beasts").filter(func(x): return x.global_position.distance_to(hero.global_position) < 7.0).map(func(x): return [x.get_script().get_global_name(), x.global_position, x.get("state")]), " state=", hero.state, " warden=", area.warden.seen.keys() if "warden" in area and is_instance_valid(area.warden) else [], " wheat=", Wheat.cut_ever, " pumpkins=", Pumpkins.smashed, " bursts=", Gourd.burst_count, " worst_ground=%.2f" % worst); get_tree().quit(0 if ok else 1)
+	set_physics_process(false); print("AREABOT ", "PASS" if ok else "FAIL", " step=", n, "/", plan.size(), " ", plan[mini(n, plan.size() - 1)], " time=%.1f" % clock, " hp=", hero.hp, " downs=", downs, " falls=", falls, " leaps=", hero.leaps, " cinders=", Game.cinders, " slips=", hero.perfects, " parries=", hero.parries, " turned=", Shot.turned, " at=", hero.global_position, " fight=", area.fight, " left=", area.left, " done=", Game.done.keys(), " near=", get_tree().get_nodes_in_group("beasts").filter(func(x): return x.global_position.distance_to(hero.global_position) < 7.0).map(func(x): return [x.get_script().get_global_name(), x.global_position, x.get("state")]), " state=", hero.state, " warden=", area.warden.seen.keys() if "warden" in area and is_instance_valid(area.warden) else [], " wheat=", Wheat.cut_ever, " pumpkins=", Pumpkins.smashed, " bursts=", Gourd.burst_count, " worst_ground=%.2f" % worst); get_tree().quit(0 if ok else 1)
 func next() -> void: n += 1; step_t = 0.0
 
 func fighting(p: Vector3) -> bool:
 	for s in get_tree().get_nodes_in_group("shots"):        # embers: face them and raise the shield
 		if s.hostile and s.global_position.distance_to(p) < 1.7 and s.vel.dot(p - s.global_position) > 0: Input.action_press("block"); steer((s.global_position - p) * 0.3); seen.shield = 1; snap("shots"); return true
+	for r in get_tree().get_nodes_in_group("beasts"):
+		if r is Raven and r.state in [Raven.S.AIM, Raven.S.DIVE] and r.danger(p) and randf() < 0.3: hero.press("dodge"); steer(Vector3(-r.way.z, 0, r.way.x)); return true
 	var foe: Node3D = null
-	for x in get_tree().get_nodes_in_group("beasts"): if not x.dead and area.clear(p, x.global_position) and (foe == null or p.distance_to(x.global_position) < p.distance_to(foe.global_position)): foe = x
+	for x in get_tree().get_nodes_in_group("beasts"): if not x.dead and not x.get("aloft") and not (x is Bloom and area.ground(x.global_position) < 0.2) and area.clear(p, x.global_position) and (foe == null or p.distance_to(x.global_position) < p.distance_to(foe.global_position)): foe = x
 	if foe == null or (foe.global_position.distance_to(p) > 6.0 and area.fight == ""): return false
 	var v := foe.global_position - p; v.y = 0; var l := v.length()
 	if foe is Warden:
@@ -63,9 +65,9 @@ func fighting(p: Vector3) -> bool:
 		return true
 	if foe is Gourd and shots != "": snap("gourd_%s" % Gourd.S.keys()[foe.state].to_lower()); if foe.state == Gourd.S.ROLL: steer(-v); return true
 	if foe is Guard: snap("guard_%s" % Guard.S.keys()[foe.state].to_lower())
-	if foe is Guard and (foe.state == Guard.S.THRUST and foe.t < 0.8 or foe.state == Guard.S.BASH and foe.t < 0.55): Input.action_press("block"); steer(v * 0.2); return true
+	if foe is Guard and (foe.state == Guard.S.THRUST and foe.t < 0.8 or foe.state == Guard.S.BASH and foe.t < 0.55 or foe.state == Guard.S.RUSH): Input.action_press("block"); steer(v * 0.2); return true
 	if foe is Straw and foe.state == Straw.S.AIM and foe.t > 0.7: Input.action_press("block"); steer(v * 0.2); snap("aim"); return true
-	if foe is Beast and (foe.state == Beast.S.LUNGE or foe.state == Beast.S.TELL and foe.t > 0.42) and l < 4.0: Input.action_press("block"); steer(Vector3.ZERO)
+	if foe is Beast and foe.danger(p): Input.action_press("block"); steer(Vector3.ZERO)
 	else:
 		Input.action_release("block"); steer(v if l > 1.4 else Vector3.ZERO)
 		if l < 2.1 and cd < 0: hero.press("attack"); cd = 0.2
@@ -88,7 +90,11 @@ func _physics_process(d: float) -> void:
 	Input.action_release("block"); var s: Array = plan[n]
 	match s[0]:
 		"go":
-			var g := Vector3(s[1], 0, s[2]) - p; steer(g)
+			var g := Vector3(s[1], 0, s[2]) - p
+			if int(clock * 2.0) != int((clock - d) * 2.0):      # twice a second: am I getting anywhere?
+				if p.distance_to(seen.get("spot", Vector3.INF)) < 0.25: seen.round = clock + 0.9; seen.side = -seen.get("side", 1.0)
+				seen.spot = p
+			steer(g.rotated(Vector3.UP, 1.75 * seen.side) if seen.get("round", 0.0) > clock else g)
 			if g.length() < 0.3: if walk: snap("go%d" % n)
 			if g.length() < 0.3: next()
 		"leap":

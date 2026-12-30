@@ -46,4 +46,4 @@ func _physics_process(d: float) -> void:
 	else:
 		for b in get_tree().get_nodes_in_group("beasts"):
 			var v: Vector3 = b.global_position - global_position; v.y = 0
-			if not b.dead and v.length() < 0.6 + b.girth: b.take_hit(vel.normalized(), 2, false); Fx.shake(0.2); pop(); return
+			if not b.dead and not b.get("aloft") and v.length() < 0.6 + b.girth: b.take_hit(vel.normalized(), 2, false); Fx.shake(0.2); pop(); return

@@ -7,6 +7,7 @@ func open_up() -> void:
 	hud.banner("The Broken Viaduct", "" if Game.done.has("arrived") else "Something tolls, far off in the mist.", 2.6); Game.done.arrived = true
 	for p in M.beasts: spawn(flat(p))
 	for p in M.guards: guard(flat(p), p[2])
+	for p in M.ravens: raven(flat(p)).perch(p[2])
 	for i in M.blooms.size(): if not Game.done.has("bloom%d" % i): bloom(flat(M.blooms[i])).slain.connect(func(): Game.done["bloom%d" % i] = true)
 	prop("Shrine", flat(M.shrine)); solid(flat(M.shrine), Vector3(1.6, 2, 1.5))
 	if not Game.leap: thing("leap", flat(M.shrine) + Vector3(0, 1.75, 0))

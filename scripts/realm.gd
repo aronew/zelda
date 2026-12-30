@@ -21,8 +21,9 @@ func solid(at: Vector3, size: Vector3, yaw := 0.0) -> StaticBody3D:
 	var b := StaticBody3D.new(); var c := CollisionShape3D.new(); var s := BoxShape3D.new(); s.size = size; c.shape = s; b.add_child(c); b.position = at + Vector3.UP * size.y / 2; b.rotation.y = yaw; add_child(b); return b
 
 
-func spawn(at: Vector3) -> Beast:
-	var b: Beast = beast.instantiate(); b.position = at; b.facing = Vector3(randf() - 0.5, 0, randf() - 0.5).normalized(); add_child(b); b.slain.connect(dropped.bind(b)); return b
+func raven(at: Vector3) -> Raven: var r := Raven.new(); r.position = at; add_child(r); r.slain.connect(dropped.bind(r)); return r
+func spawn(at: Vector3, alpha := false) -> Beast:
+	var b: Beast = beast.instantiate(); b.alpha = alpha; b.position = at; b.facing = Vector3(randf() - 0.5, 0, randf() - 0.5).normalized(); add_child(b); b.slain.connect(dropped.bind(b)); return b
 func bloom(at: Vector3) -> Bloom: var b := Bloom.new(); b.setup(props.get_node("Bloom").duplicate()); b.position = at; add_child(b); b.slain.connect(dropped.bind(b)); return b
 func foe(b: Foe, model: Node3D, at: Vector3, radius: float) -> Foe: b.setup(model, radius); b.position = at; b.facing = Vector3(randf() - 0.5, 0, 1).normalized(); add_child(b); b.slain.connect(dropped.bind(b)); return b
 func guard(at: Vector3, look_at := 0.0) -> Guard: var g: Guard = foe(Guard.new(), load("res://assets/models/guard.glb").instantiate(), at, 0.34); g.turn_to(deg_to_rad(look_at)); return g
@@ -30,10 +31,12 @@ func guard(at: Vector3, look_at := 0.0) -> Guard: var g: Guard = foe(Guard.new()
 func arrive(kind: String, at: Vector3) -> Node3D:
 	if kind == "bloom": Sfx.play("thorns", -6); var o := bloom(at); o.reach = 14.0; return o
 	if kind == "guard": var g := guard(at); g.wake(); return g
+	if kind == "raven": Sfx.play("caw", -4, 0.1); var r := raven(at); r.h = 5.0; return r
+	if kind == "alpha": var a := spawn(at, true); a.go(Beast.S.HOWL); return a
 	var b := spawn(at); b.model.scale = Vector3(1.3, 0.3, 1.3); b.go(Beast.S.STALK); return b
 func bounty(p: Vector3) -> void: if ground(p) > 0.3 and hero.hp < Game.max_hp: thing("sip", Vector3(p.x, 0.5, p.z))
 func dropped(b: Node3D) -> void:          # the hurt are helped more often
-	var p := b.global_position; if randf() < (0.55 if hero.hp <= 4 else 0.2) and hero.hp < Game.max_hp and ground(p) > 0.3: get_tree().create_timer(0.6).timeout.connect(func(): thing("sip", p + Vector3(0, 0.5, 0)))
+	var p := b.global_position; if randf() < (0.30 if hero.hp <= 3 else 0.07) and hero.hp < Game.max_hp and ground(p) > 0.3: get_tree().create_timer(0.6).timeout.connect(func(): thing("sip", p + Vector3(0, 0.5, 0)))
 func found(_n: String) -> void: pass
 
 # ------------------------------------------------------------------ things to pick up
@@ -63,7 +66,12 @@ func light(f: Dictionary) -> void:
 	for o in fires: if o.lit: o.lit = false; o.flame.queue_free(); o.lamp.queue_free()
 	f.lit = true; f.flame = flame(f.at + Vector3(0, 0.98, 0), 0.8); f.lamp = lamp(f.at + Vector3(0, 1.7, 0.3), Color("#ff9a3c"), 3.8, 0.6)
 
+func kindled() -> bool: return fight == "" and fires.any(func(f): return f.lit and hero.global_position.distance_to(f.at) < 2.3)
+func feed() -> void: if hero.state == Hero.S.MOVE and not leaving: hud.add_child(Feed.new())
 func resting() -> void:
+	if kindled() and Game.cinders >= 30 and Game.gifts.size() < Feed.GIFTS.size(): hint("feed", "The fire is hungry. %s: feed it." % ("Tap LANTERN" if hud.touch else "L"))
+	if Game.fuel >= 1.0 and hero.hp <= Game.max_hp - 3: hint("drink", "Your lantern drank from them. Hold %s to heal." % ("LANTERN" if hud.touch else "L"))
+	if Game.fuel >= Game.deep() - 0.01: hint("full", "A full lantern sets a held swing on fire.")
 	for f in fires:
 		if hero.global_position.distance_to(f.at) > 1.5 or fight: continue
 		if not f.lit: light(f); Sfx.play("burn", -8); Game.rest = keep(f.at + Vector3(0, 0, 1.0), 0.5); hud.say("The fire will remember you.", 2.4); hud.chart_mark(f.at); heal(99); Sfx.play("heal", -8)
@@ -79,21 +87,23 @@ func seal(g: String, shut: bool) -> void:
 	var a: Array = M[g]; pen = Vector4(a[0], a[1], a[2], a[3]) if shut else Vector4.ZERO; zoom = 22.5 if shut else DIST; drums = Sfx.loop("fight", -60); create_tween().tween_property(drums, "volume_db", -11.0 if shut else -60.0, 1.0 if shut else 2.5)
 
 
-func battle(g: String, list: Array) -> void: fight = g; wave = 0; waves = list; seal(g, true); next_wave()
+var coming := false
+func battle(g: String, list: Array) -> void: fight = g; wave = 0; left = 0; waves = list; seal(g, true); next_wave()
 func next_wave() -> void:
-	var list: Array = waves[wave]; wave += 1; left = list.size()
+	var list: Array = waves[wave]; wave += 1; left += list.size(); coming = false
 	for i in list.size():
-		var kind: String = list[i][0]; var at := Vector3(list[i][1], 0, list[i][2]); get_tree().create_timer(0.4 + 0.35 * i, false).timeout.connect(func():
-			Fx.mark(at, 0.9, 0.9); await get_tree().create_timer(0.9, false).timeout
+		var kind: String = list[i][0]; var at := Vector3(list[i][1], 0, list[i][2]); get_tree().create_timer(0.3 + 0.28 * i, false).timeout.connect(func():
+			Fx.mark(at, 0.9, 0.7); await get_tree().create_timer(0.7, false).timeout
 			Fx.dust(at, 14, 3.0); Fx.shake(0.25); Sfx.play("land", -2); Air.shock(at, 0.7); arrive(kind, at).slain.connect(one_down))
 
 func one_down() -> void:
 	left -= 1
-	if left > 0 or waves.is_empty(): return
-	if wave < waves.size(): get_tree().create_timer(0.9, false).timeout.connect(next_wave)
-	else:
+	if waves.is_empty(): return
+	if wave < waves.size():             # the next ones do not wait for the last of these
+		if not coming and left <= (1 if waves[wave - 1].size() > 2 else 0): coming = true; get_tree().create_timer(0.35, false).timeout.connect(next_wave)
+	elif left <= 0:
 		var g := fight; fight = ""; waves = []; Game.done[g] = true; var a: Array = M[g]
-		get_tree().create_timer(1.0, false).timeout.connect(func(): seal(g, false); Sfx.play("rune", -2); hud.say("The thorns draw back.", 2.4); thing("sip", Vector3(a[0], 0.5, a[1])); won(g))
+		get_tree().create_timer(1.0, false).timeout.connect(func(): seal(g, false); Sfx.play("rune", -2); hud.say("The thorns draw back.", 2.4); thing("sip", Vector3(a[0], 0.5, a[1])); Fray.spill(Vector3(a[0], 0, a[1]), 12); won(g))
 func won(_g: String) -> void: pass
 
 func hint(k: String, msg: String) -> void: if not told.has(k): told[k] = true; hud.say(msg, 3.6)

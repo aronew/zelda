@@ -14,6 +14,23 @@ Fighting and moving come first. Puzzles are a change of pace, not the point.
 - **Something to find** in most rooms: a hidden court, a shortcut, a heart.
 - **Fair drops.** Walking and rolling stop at an edge. Only a hard hit throws you off, and that costs half a heart. Enemies can be knocked off too.
 
+## The loop
+1. **Explore** a big, connected ruin.
+2. **Fight** what is in the way. Good play fills the lantern, and the fallen leave cinders.
+3. **Grow:** cinders buy new tricks at the fires, sealed fights and guardians give gifts, secrets give hearts.
+4. **Go back and on:** a gift opens places you had to walk past, and a trick makes the next fight feel different.
+
+## The fight
+- **Nothing holds you.** A roll or the shield gets you out of any swing. An early press waits for its turn (0.3 s), and the combo is remembered for a second.
+- **One warning for everybody:** a red spark. Hit them in that first moment and they reel. A little later they have made up their mind, and only a heavy blow stops them.
+- **Hammering works badly, answering works well.** Roll through a blow or raise the shield just in time: time leans back for a blink, and the next slash is four times as strong.
+- **The held slash** hits everyone around you and breaks shields. With a full lantern it burns.
+- **Bodies are weapons.** Throw one into the others. Let a guard run off the edge.
+- **The lantern** fills as you strike, answer and win. Hold it to turn a flame into a heart, if you can find the moment.
+- **They take turns, but not politely:** two at once from a few, three from a crowd. The next wave does not wait for the last one to be over.
+
+**What the fires sell:** Whetted Edge (30, a deeper third blow), Burning Step (45, rolling through a blow sets fire around you), Deep Lantern (45, a fourth flame), Grave Weight (60, thrown bodies burst), Thorned Shield (70, a caught blow throws everyone near), Last Light (80, double harm on the last heart).
+
 ## What happened here
 Every evening the lamplighters carried fire from the mountain over the crossing, lamp by lamp. One night the fire on the mountain fell. The lamps went out from the far end, the mist rose, and it hollows whoever breathes it. The Warden shut the door, broke the bridge, and rang the bell so that people could find the way home. He still rings it. The hero is the last lamplighter, and has forgotten their name.
 
@@ -38,11 +55,11 @@ The ink, the light and the hero stay the same. Each place changes the ground, th
 | Gift | Where (doors from the start) | How it is earned | Opens | In a fight |
 |---|---|---|---|---|
 | **Gale Leap** (built) | about 11, after three sealed fights | the third sealed court, in front of the shrine | drops up to about 4 units | crosses to another court; nothing hits you in the air |
-| **Ember** (built, for two ivy walls) | about 17 | the Bell Warden | ivy walls | planned: burns enemies |
+| **Ember** (built, for two ivy walls) | about 17 | the Bell Warden | ivy walls | the third blow burns: one more harm |
 | **Wind vane** (planned) | a later area | the second boss | longer drops, downwind | planned: turns fire |
 | **Tether** (planned) | a later area | sealed waves | the longest drops, by a hook | planned: pulls enemies |
 
-You start with roll, three-hit slash, shield and lantern. Those have to carry the first ten doors, so new enemies, lamps and secrets do the work there.
+You start with roll, three-hit slash, held slash, shield and lantern. Those have to carry the first ten doors, so new enemies, lamps and secrets do the work there.
 
 ### How a gift is given
 1. **Earn** it in a fight. Never lying in a corridor.
@@ -63,11 +80,13 @@ In about half the rooms. Nobody needs one to finish.
 ## Enemies
 | Enemy | Job | From |
 |---|---|---|
-| **Thornback** (built) | circles, then lunges | start |
-| **Bloom** (built) | fires from where you cannot reach | start |
+| **Thornback** (built) | runs you down, circles, bites up close, pounces from afar, jumps clear when it has had enough | start |
+| **Old Thornback** (built) | leads a pack: howls, ignores light blows, pounces three times | the wind's court |
+| **Gallows Raven** (built) | wheels out of reach, then dives along the line it draws. One cut stops the dive | viaduct; sits on pillars and scarecrows |
+| **Bloom** (built) | holds ground: a fan of embers, a stream along one line, a ring when you stand close | start |
 | **Cinder Gourd** (built) | a pumpkin until you are near; waddles up and bursts. Hit it and it rolls away lit: aim it at the others, it hurts them more than you | harvest |
 | **Hollow Archer** (built) | a scarecrow until you are near; a thin line shows where the arrow goes. Block it, or slash it back | harvest |
-| **Hollow Guard** (built) | stands like a statue until you are near. Its tall shield turns light blows from the front: get behind it, break it with four hits or a heavy one, or catch the spear on your own shield just in time | viaduct |
+| **Hollow Guard** (built) | stands like a statue until you are near. Its tall shield turns light blows from the front: get behind it, break it with a full combo or one held slash, or catch the spear on your own shield. From afar it runs at you, and can be led into a wall or off an edge | viaduct |
 | **Bellhopper** | rings of force on landing | area 2 |
 | **Mistcrawler, Millstone, Ravenmonger, Gravewarden** | ambush, charge, blink, one big one per fight | after the leap |
 
@@ -95,7 +114,7 @@ Off the road: the shut door in the west, a heart on the ledge by the first step,
 2. The pumpkin patch: two of them get up. An island with a heart is one leap away.
 3. The wheat field: beasts give themselves away by the furrow they leave, and one scarecrow is not empty. A silo with a brazier to the south.
 4. East, a path runs into a wall of leaves: a hidden orchard with a heart.
-5. The mill yard seals: three waves under the turning sails.
+5. The mill yard seals: four waves under the turning sails.
 6. The hill, and smoke on the road ahead. **The game ends here for now.**
 
 ## Next to build
@@ -107,8 +126,8 @@ Off the road: the shut door in the west, a heart on the ledge by the first step,
 `tools/world/` still generates the earlier world of 31 small, one-screen rooms with nine kinds of lock ([map](world.png), [locks](rooms.png)). Its proof that gifts and gates always work out is worth keeping; its rooms and most of its locks are not. It has not been changed yet.
 
 ## Not decided or not tested
-- Everything has been played by a bot, which knows the way and parries well. Difficulty, pace and the length of the walk need a person.
+- Everything has been played by bots. One only hammers the button and loses about three of its five hearts in a sealed fight; they never tire or panic. Difficulty, pace and the length of the walk need a person.
 - Frame rate on a real graphics card or phone is not measured.
 - Nothing is saved between sittings.
 - The browser downloads about 19 MB before you can play and about 23 MB more while you do.
-- Five enemy types and one guardian so far.
+- Seven kinds of enemy and one guardian so far.

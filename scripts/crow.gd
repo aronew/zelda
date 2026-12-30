@@ -37,8 +37,9 @@ static func wing(root: Vector2, angle: float, length: float, back: float) -> Pac
 		p.append(root + (along * a[0] + chord * a[1] * 0.62) * length)
 	return p
 
-static func draw_frames() -> void:
-	var coat := Color("#121212"); var near := Color("#1a1a1a"); var far := Color("#101010"); var beak := Color("#2f2c2c"); var eye := Color("#d9c08c")
+static func draw_frames(eye := Color("#d9c08c")) -> Array[ArrayMesh]:
+	var out: Array[ArrayMesh] = []
+	var coat := Color("#121212"); var near := Color("#1a1a1a"); var far := Color("#101010"); var beak := Color("#2f2c2c")
 	for f in 6:
 		var st := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES); var look := Vector2(0.196, 0.336)
 		if f < 2:
@@ -50,11 +51,12 @@ static func draw_frames() -> void:
 			var b: Array = BEAT[f - 2]; look = Vector2(0.212, 0.036); shape(st, wing(Vector2(0.10, 0.03), b[2], b[3], 1.0), far, -0.03)
 			shape(st, pts([0.250, 0.046, 0.310, 0.040, 0.384, -0.004, 0.360, -0.014, 0.246, -0.002]), beak, -0.02); shape(st, pts(FLY), coat, 0.0); shape(st, wing(Vector2(0.07, 0.02), b[0], b[1], 1.0), near, 0.02)
 		shape(st, PackedVector2Array([look + Vector2(-0.012, 0), look + Vector2(0, 0.012), look + Vector2(0.012, 0), look + Vector2(0, -0.012)]), eye, 0.04, 0.006)
-		frames.append(st.commit())
+		out.append(st.commit())
+	return out
 
 func setup(p: Vector3) -> void:
 	add_to_group("birds")
-	if frames.is_empty(): draw_frames()
+	if frames.is_empty(): frames = draw_frames()
 	home = p; position = p; face = 1.0 if randf() < 0.5 else -1.0; t = randf_range(0, 3); var m := ShaderMaterial.new(); m.shader = preload("res://shaders/ink_bit.gdshader")
 	body.material_override = m; body.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON; add_child(body); show_frame(0)
 

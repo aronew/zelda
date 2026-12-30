@@ -3,7 +3,7 @@ class_name Warden extends CharacterBody3D
 signal slain
 signal woke
 enum S { SLEEP, WAKE, WALK, SLAM, SWEEP, TOLL, STOMP, REST, STAGGER, DEAD }
-const FULL := 70
+const FULL := 150
 var hp := FULL; var dead := false; var girth := 0.75; var state := S.SLEEP; var t := 0.0; var facing := Vector3(1, 0, 0); var home := Vector3.ZERO; var last := S.SLEEP; var beat := 0; var struck := false; var rest_for := 1.0
 var knock := Vector3.ZERO; var flash := 0.0; var stride := 0.0; var up := 0.0; var from := Vector3.ZERO; var aim := Vector3.ZERO; var second := false; var asleep := false; var seen := {}
 var joints := {}; var want := {}; var rest := {}; var mats: Array[ShaderMaterial] = []; var hero: Hero; var ring: MeshInstance3D
@@ -25,7 +25,7 @@ func choose(dist: float) -> void:
 	opts = opts.filter(func(o): return o != last); last = opts[randi() % opts.size()]; go(last)
 	if last == S.SLAM: aim = keep_in(global_position + facing * 2.5); ring = Fx.mark(aim, 1.9, 0.86 * quick())
 	if last == S.SWEEP: Fx.mark(global_position, 3.3, 0.66 * quick())
-	if last in [S.SLAM, S.SWEEP, S.STOMP]: Sfx.play("growl", 1, 0.0)
+	if last in [S.SLAM, S.SWEEP, S.STOMP]: Sfx.play("growl", 1, 0.0); Fx.warn(global_position + Vector3.UP * 2.9)
 
 func keep_in(p: Vector3) -> Vector3: return Fx.world.keep(p, 1.3)
 
@@ -83,7 +83,12 @@ func _physics_process(d: float) -> void:
 	facing.y = 0
 	if state != S.STOMP or beat != 1: velocity = velocity.move_toward(move, 14.0 * d); var kept := velocity; velocity += knock; velocity.y = 0; move_and_slide(); velocity = kept; global_position = keep_in(global_position); global_position.y = 0
 
-func rest_now(s: float) -> void: rest_for = s; go(S.REST)
+## It opens up after an attack. Once it is angry it sometimes strikes a second time first.
+func rest_now(s: float) -> void:
+	if second and not chained and randf() < 0.45: chained = true; facing = Fx.turn(facing, hero.global_position - global_position, 0.8); choose(hero.global_position.distance_to(global_position)); return
+	chained = false; rest_for = s * 0.85; go(S.REST)
+var chained := false
+func danger(p: Vector3) -> bool: return state in [S.SLAM, S.STOMP] and t > 0.6 * quick() and p.distance_to(aim) < 2.4 or state == S.SWEEP and t > 0.45 * quick() and t < 0.75 and p.distance_to(global_position) < 3.6
 
 func take_hit(dir: Vector3, dmg: int, heavy: bool) -> void:
 	if state in [S.SLEEP, S.WAKE]: Sfx.play("block", -6); return
@@ -94,7 +99,7 @@ func take_hit(dir: Vector3, dmg: int, heavy: bool) -> void:
 	elif not second and hp <= FULL / 2: second = true; go(S.STAGGER); Sfx.play("bell"); Fx.hitstop(160); Fx.shake(0.8); Air.shock(global_position)
 
 func die() -> void:
-	dead = true; go(S.DEAD); collision_layer = 0; Fx.hitstop(260); Fx.shake(1.0); Sfx.play("kill", 2); Sfx.play("bell", 2, 0.0); slain.emit(); get_tree().call_group("shots", "pop")
+	dead = true; go(S.DEAD); collision_layer = 0; Fx.hitstop(200); Fx.slow(0.25, 0.9); Fray.spill(global_position, 40); Fx.shake(1.0); Sfx.play("kill", 2); Sfx.play("bell", 2, 0.0); slain.emit(); get_tree().call_group("shots", "pop")
 	var w := create_tween(); w.tween_interval(1.5); w.tween_callback(func(): boom(global_position, 0, 0.0); Fx.burst(global_position + Vector3.UP * 0.8, Color("#786e59"), 40, 8.0, 0.14, Vector3.UP, 80.0, 14.0, 1.1); Fx.burst(global_position + Vector3.UP * 0.8, Color("#ff9a3c"), 26, 5.0, 0.04, Vector3.UP, 80.0, -2.0, 1.3))
 	w.tween_property(model, "scale", Vector3(1.25, 0.03, 1.25), 0.16); w.tween_callback(queue_free)
 

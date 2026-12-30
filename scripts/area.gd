@@ -51,7 +51,6 @@ func walled(a: Vector3, b: Vector3) -> bool:
 	for w in barriers: if (a.z - w[1]) * (b.z - w[1]) < 0.0 and absf(lerpf(a.x, b.x, (w[1] - a.z) / (b.z - a.z)) - w[0]) < 8.0: return true
 	return false
 
-var pen := Vector4.ZERO      # while a court is sealed: middle x, z and radii
 func inside(p: Vector3) -> bool: return pen == Vector4.ZERO or Vector2((p.x - pen.x) / pen.z, (p.z - pen.y) / pen.w).length() < 1.0
 
 var ball := SphereShape3D.new()
@@ -63,14 +62,16 @@ func clear(a: Vector3, b: Vector3) -> bool:
 	return true
 
 func _ready() -> void:
-	hud.hero = hero; hud.use_map(Game.place, data); hero.hp_changed.connect(func(h): hud.set_hp(h); hud.hurt = 1.0); hero.died.connect(on_died); hud.set_hp(hero.hp)
+	hud.hero = hero; hud.use_map(Game.place, data); hero.hp_changed.connect(func(h): hud.set_hp(h); hud.hurt = 0.62); hero.died.connect(on_died); hud.set_hp(hero.hp)
 	hero.collision_mask = 5; dress(); focus = hero.global_position; track(1.0)
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--fx="): add_child(load("res://scripts/dev_fx.gd").new())
 		if a.begins_with("--view"): still = true; add_child(load("res://scripts/dev_view.gd").new())
 	for g in ["leap", "ember"]: if Game.get(g): hud.add_gift(g)
 	if not still: begin(); hud.fade_to(0.0, 1.2)
-	for a in OS.get_cmdline_user_args(): if a.begins_with("--bot"): add_child(load("res://scripts/dev_bot_area.gd").new())
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--bot"): add_child(load("res://scripts/dev_bot_area.gd").new())
+		if a.begins_with("--duel"): add_child(load("res://scripts/dev_duel.gd").new())
 
 func begin() -> void: pass         # what happens here
 

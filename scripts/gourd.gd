@@ -18,9 +18,9 @@ func think(d: float, to: Vector3, dist: float) -> Vector3:
 		S.WAKE: if t > 0.55: go(S.WALK)
 		S.WALK:
 			facing = Fx.turn(facing, to, 1.0 - exp(-6.0 * d))
-			if dist < 1.75 and hero.hp > 0: light(0.80); return Vector3.ZERO
+			if dist < 1.75 and hero.hp > 0: light(0.80); Fx.warn(global_position + Vector3.UP * 1.3); return Vector3.ZERO
 			if hero.hp <= 0 or dist > 11.0: return Vector3.ZERO
-			return facing * (2.3 if Fx.world.clear(global_position, global_position + facing * 0.9) else 0.0)
+			return (facing * 3.3 + Fray.room(self) * 1.4) * (1.0 if Fx.world.clear(global_position, global_position + facing * 0.9) else 0.0)
 		S.FUSE: if t > 0.80: burst()
 		S.ROLL:
 			roll = roll.move_toward(roll.normalized() * 5.0, 9.0 * d); spin += roll.length() * d * 2.2
@@ -29,6 +29,7 @@ func think(d: float, to: Vector3, dist: float) -> Vector3:
 			return roll
 	return Vector3.ZERO
 
+func danger(p: Vector3) -> bool: return state == S.FUSE and p.distance_to(global_position) < R + 0.3
 func light(time: float) -> void: go(S.FUSE); fuse.visible = true; ring = Fx.mark(global_position, R, time); if not hiss: hiss = true; Sfx.play("fuse", -4, 0.05)
 
 func take_hit(dir: Vector3, _dmg: int, heavy: bool) -> void:
@@ -40,7 +41,7 @@ func take_hit(dir: Vector3, _dmg: int, heavy: bool) -> void:
 
 func burst() -> void:
 	if dead: return
-	dead = true; collision_layer = 0; burst_count += 1; slain.emit(); var at := global_position; Sfx.play("burst", 0, 0.08); Sfx.play("smash", -6); Fx.hitstop(70); Fx.shake(0.62); Air.shock(at, 1.2); get_tree().call_group("cuttable", "cut", at, Vector3.FORWARD, R, true); if is_instance_valid(ring): ring.queue_free()
+	dead = true; collision_layer = 0; burst_count += 1; slain.emit(); var at := global_position; Sfx.play("burst", 0, 0.08); Sfx.play("smash", -6); Fx.hitstop(45); Fray.spill(at, 2); Fx.shake(0.62); Air.shock(at, 1.2); get_tree().call_group("cuttable", "cut", at, Vector3.FORWARD, R, true); if is_instance_valid(ring): ring.queue_free()
 	for k in [[Color("#ff9a3c"), 26, 9.0, 0.075, 0.5], [Color("#b0602a"), 20, 7.5, 0.10, 0.75], [Color("#4a2c1c"), 12, 6.0, 0.09, 0.8], [Color("#ffe0a0"), 14, 11.0, 0.03, 0.3]]: Fx.burst(at + Vector3.UP * 0.4, k[0], k[1], k[2], k[3], Vector3.UP, 85.0, 9.0, k[4])
 	Fx.blast(at, R)
 	for i in 4:                                # what is left burns out on its own

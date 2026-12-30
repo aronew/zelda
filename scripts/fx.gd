@@ -1,7 +1,9 @@
 extends Node
 ## Impact language: hit-stop, camera trauma, slashes, sparks, ink splats.
 var trauma := 0.0
-var stop_until := 0
+var stop := 0.0                # seconds of standing still that are left, counted in frames so that tests see what players see
+var slow_left := 0.0; var slow_to := 1.0
+var kicked := Vector3.ZERO    # the camera flinches along with a blow
 var world: Node3D
 var blood: Blood
 var _slash := preload("res://shaders/slash.gdshader")
@@ -11,10 +13,23 @@ func _ready() -> void: process_mode = PROCESS_MODE_ALWAYS
 func _process(d: float) -> void:
 	var real := d / maxf(Engine.time_scale, 0.001)
 	trauma = maxf(0.0, trauma - real * 1.9)
-	Engine.time_scale = 0.04 if Time.get_ticks_msec() < stop_until else 1.0
+	stop -= real; slow_left -= real; kicked = kicked.lerp(Vector3.ZERO, 1.0 - exp(-13.0 * real))
+	if stop > 0.0: Engine.time_scale = 0.04
+	elif slow_left > 0.0: Engine.time_scale = slow_to
+	else: Engine.time_scale = 1.0 if slow_to >= 1.0 else minf(1.0, maxf(Engine.time_scale, slow_to) + real * 5.0)
+	if Engine.time_scale >= 1.0: slow_to = 1.0
 
-func hitstop(ms: int) -> void: stop_until = maxi(stop_until, Time.get_ticks_msec() + ms)
+func hitstop(ms: int) -> void: stop = maxf(stop, ms * 0.001)
 func shake(a: float) -> void: trauma = minf(1.0, trauma + a)
+## The world holds its breath. Kept for the few moments that earn it: a blow slipped, caught or broken.
+func slow(to: float, time: float) -> void: slow_to = to; slow_left = maxf(slow_left, time)
+func kick(way: Vector3, far: float) -> void: kicked = (kicked + way * far).limit_length(0.5)
+
+## A blow that landed, drawn as a star at the place it hit. Red ones are warnings: whoever wears one is about to strike.
+func strike(p: Vector3, way: Vector3, size := 1.0, tint := Color("#ffe2ad"), time := 0.17) -> void:
+	var m := MeshInstance3D.new(); var q := QuadMesh.new(); q.size = Vector2.ONE * size * 2.0; m.mesh = q; var s := ShaderMaterial.new(); s.shader = preload("res://shaders/strike.gdshader"); s.set_shader_parameter("seed", randf() * 60.0); s.set_shader_parameter("tint", Vector3(tint.r, tint.g, tint.b)); s.render_priority = 20; m.material_override = s; m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	world.add_child(m); m.global_transform = Transform3D(Basis(Vector3.RIGHT, -Stage.CAM_PITCH) * Basis(Vector3.BACK, atan2(-way.z * 0.73, way.x) + randf_range(-0.25, 0.25)), p); var t := m.create_tween(); t.tween_method(func(v: float): s.set_shader_parameter("life", v), 0.0, 1.0, time); t.tween_callback(m.queue_free)
+func warn(p: Vector3) -> void: strike(p, Vector3.RIGHT, 0.62, Color(1.25, 0.24, 0.16), 0.26)
 
 func slash(parent: Node3D, radius: float, a0: float, a1: float, tint: Color, time := 0.24, y := 0.75, width := 0.62, tilt := 0.0) -> MeshInstance3D:
 	var st := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES)

@@ -13,10 +13,11 @@ Open the folder in **Godot 4.7** and press F5.
 | Action | Keyboard / mouse | Gamepad |
 |---|---|---|
 | Move | WASD, arrows | Left stick |
-| Slash (3-hit combo) | J, X, left click | X |
+| Slash (3-hit combo); in a roll, a cut out of it | J, X, left click | X |
+| Hold the slash, let go: hits all around, breaks shields | the same, held | X, held |
 | Block (raise it just in time to parry) | K, C, Shift, right click | RB |
 | Roll; at a drop, leap (once found) | Space | A |
-| Lantern; held up to a dead lamp, light it | L, 3 | Y |
+| Lantern: tap to raise it (lights dead lamps), hold to heal; at a lit fire, spend cinders | L, 3 | Y |
 | Map | M, Tab, or tap the small one | Back |
 
 ## How the look works
@@ -67,6 +68,8 @@ python art/blender/build_props.py           # gate, bloom, shrine, brazier, lamp
 python art/paint/paint_fore.py              # the black shapes nearest the camera
 ```
 
+Foes, waves, lamps and finds can be changed without rebuilding the stone: edit `MARK` in the plan and run `python art/levels/mark.py`.
+
 `art/levels/prove.py` walks the plan like the hero does: what must be reachable on foot, what must not be yet, what the
 leap opens, and that nowhere is a trap. What happens in a place is in `scripts/viaduct.gd` and `scripts/harvest.gd`; what they share is in `scripts/realm.gd`.
 Each place sets its own air, shadows and leaf colours in `mood()`.
@@ -82,9 +85,18 @@ godot --fixed-fps 60 -- --area=viaduct --bot=third --gifts=leap --at=79,26      
 godot --fixed-fps 60 -- --area=harvest --bot=east         # both fields, both leaf secrets
 godot --fixed-fps 60 -- --area=harvest --bot=north --at=43,37   # the mill yard and the road on
 godot --fixed-fps 60 -- --life        # every door there and back, what is remembered, leaves that open and close
-godot --fixed-fps 60 -- --life --edges   # falls, braziers, shields, death
+godot --fixed-fps 60 -- --life --edges   # falls, braziers, death
+godot --fixed-fps 60 -- --life --blows   # the rules of the fight, one by one
+godot --fixed-fps 60 -- --area=viaduct --duel=bells,mash   # one sealed fight (toll, bells, wind, garden, ring; harvest: yard) played by a rule (mash, fair, flair, still), and what it was like
 godot --fixed-fps 60 -- --area=viaduct "--view=/tmp/v,81,46;18,18,26" --sheet   # stills: x,z[,distance], and the whole map
 ```
+
+## The fight
+
+- `scripts/hero.gd`: `BLOWS` is the table of every swing. Nothing holds the hero: roll and shield get out of any swing, a press is remembered for 0.3 s, the combo for a second.
+- `scripts/fray.gd`: who may strike when (one alone, two from a few, three from a crowd, never from off screen), and bodies that knock others over.
+- `scripts/fx.gd`: only heavy blows stop the world for a moment. Light ones hold the hero and the one struck for three frames. `warn()` is the red spark every foe shows before it strikes.
+- `scripts/feed.gd`: what fires sell. Each foe is one file: `beast.gd`, `raven.gd`, `guard.gd`, `bloom.gd`, `straw.gd`, `gourd.gd`, `warden.gd`.
 
 ## The foreground
 

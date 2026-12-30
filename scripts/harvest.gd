@@ -23,6 +23,7 @@ func arrive(kind: String, at: Vector3) -> Node3D:
 func open_up() -> void:
 	hud.banner("The Hollow Harvest", "" if Game.done.has("harvest") else "Nobody came back for the crop.", 2.6); Game.done.harvest = true
 	for p in M.beasts: spawn(flat(p))
+	for p in M.ravens: raven(flat(p)).perch(p[2])
 	for p in M.straws: straw(flat(p))
 	for p in M.gourds: gourd(flat(p))
 	for k in ["heart_isle", "heart_orchard"]: if not Game.done.has(k): thing(k, flat(M[k]) + Vector3(0, 0.75, 0))

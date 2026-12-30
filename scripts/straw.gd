@@ -4,7 +4,7 @@ enum S { SLEEP, WAKE, REST, AIM, HOP, STAGGER, DEAD }
 var state := S.SLEEP; var joints := {}; var want := {}; var aim := Vector3(0, 0, 1); var line: MeshInstance3D; var loosed := false; var wait := 0.8; var from := Vector3.ZERO; var to_ := Vector3.ZERO; var hop := 0.0; var bent := 0.0; var reach := 11.5
 
 func ready_up() -> void:
-	hp = 4; girth = 0.1; margin = 0.4
+	hp = 3; purse = 4; girth = 0.1; margin = 0.4
 	for n in ["StrawBody", "StrawHead", "SArmR", "SArmL", "SForeR", "SForeL"]: joints[n] = model.find_child(n, true, false); want[n] = Vector3.ZERO
 	model.find_child("Bow", true, false).visible = false; model.scale = Vector3.ONE * 1.12; model.rotation.y = atan2(facing.x, facing.z)
 	line = MeshInstance3D.new(); var b := BoxMesh.new(); b.size = Vector3.ONE; line.mesh = b; var m := StandardMaterial3D.new(); m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; m.albedo_color = Color(0.95, 0.30, 0.20); line.material_override = m; line.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; line.visible = false; line.top_level = true; add_child(line)
@@ -17,7 +17,7 @@ func think(d: float, to: Vector3, dist: float) -> Vector3:
 	match state:
 		S.SLEEP: if not never and dist < 7.0 and hero.hp > 0 and not hero.frozen: wake()
 		S.WAKE:
-			facing = Fx.turn(facing, to, 1.0 - exp(-3.0 * d)); if t > 0.95: go(S.AIM)
+			facing = Fx.turn(facing, to, 1.0 - exp(-3.0 * d)); if t > 0.75: go(S.AIM)
 		S.REST:
 			facing = Fx.turn(facing, to, 1.0 - exp(-5.0 * d))
 			if hero.hp <= 0 or dist > reach + 3.0: return Vector3.ZERO
@@ -41,6 +41,7 @@ func leap_from(away: Vector3) -> void:
 		var p := global_position - away.rotated(Vector3.UP, a) * 2.1
 		if Fx.world.ground(p) > 0.55 and Fx.world.clear(global_position, p) and open_to(p) and Fx.world.inside(p): from = global_position; to_ = p; go(S.HOP); Sfx.play("creak", -9, 0.25); return
 
+func danger(p: Vector3) -> bool: return state == S.AIM and t > 0.86 and absf((p - global_position).dot(Vector3(-aim.z, 0, aim.x))) < 0.9
 func draw_line() -> void:
 	var a := global_position + aim * 0.6 + Vector3.UP * 0.75; var q := PhysicsRayQueryParameters3D.create(a, a + aim * 13.0, 1); var hit := get_world_3d().direct_space_state.intersect_ray(q); var l := 13.0 if hit.is_empty() else a.distance_to(hit.position); var hot := t > 0.82
 	line.visible = t > 0.12; l *= minf(1.0, (t - 0.12) * 4.0); line.global_transform = Transform3D(Basis(Vector3.UP, atan2(aim.x, aim.z)).scaled_local(Vector3(0.055 if hot else 0.022, 0.012, maxf(l, 0.01))), a + aim * l * 0.5)
@@ -49,9 +50,9 @@ func draw_line() -> void:
 func take_hit(dir: Vector3, dmg: int, heavy: bool) -> void:
 	if dead: return
 	if asleep: wake()
-	hp -= dmg; flash = 1.0; knock = dir * (9.0 if heavy else 5.0); hop = 0.0; var p := global_position + Vector3.UP * 1.1; Fx.burst(p, Color("#c4a255"), 16, 6.0, 0.035, dir + Vector3.UP * 0.3, 60.0, 6.0, 0.7); Fx.burst(p, Color("#443a28"), 6, 4.0, 0.06, dir, 60.0, 8.0, 0.6)
+	hp -= dmg; flash = 1.0; hold = 0.05; knock = dir * (11.0 if heavy else 5.0); hop = 0.0; var p := global_position + Vector3.UP * 1.1; Fx.burst(p, Color("#c4a255"), 16, 6.0, 0.035, dir + Vector3.UP * 0.3, 60.0, 6.0, 0.7); Fx.burst(p, Color("#443a28"), 6, 4.0, 0.06, dir, 60.0, 8.0, 0.6)
 	if hp > 0: Sfx.play("hit"); Sfx.play("rustle", -8, 0.2); go(S.STAGGER); return
-	dead = true; collision_layer = 0; go(S.DEAD); slain.emit(); Sfx.play("kill", -4); Sfx.play("creak", -3); Fx.hitstop(120); Fx.shake(0.45); Air.shock(global_position); Fx.burst(p, Color("#a98a45"), 40, 7.0, 0.035, Vector3.UP, 85.0, 5.0, 1.2); Fx.burst(p, Color("#5f5136"), 14, 5.0, 0.09, Vector3.UP, 85.0, 7.0, 0.9)
+	dead = true; collision_layer = 0; go(S.DEAD); slain.emit(); Sfx.play("kill", -4); Sfx.play("creak", -3); Fx.hitstop(55); Fray.spill(global_position, purse); Fx.shake(0.4); Air.shock(global_position); Fx.burst(p, Color("#a98a45"), 40, 7.0, 0.035, Vector3.UP, 85.0, 5.0, 1.2); Fx.burst(p, Color("#5f5136"), 14, 5.0, 0.09, Vector3.UP, 85.0, 7.0, 0.9)
 	var w := create_tween(); w.tween_property(model, "rotation:x", 1.45, 0.30).set_ease(Tween.EASE_IN); w.tween_callback(func(): Fx.dust(global_position, 10, 2.4); Sfx.play("land", -8)); w.tween_interval(0.35); w.tween_property(model, "scale", Vector3.ONE * 0.02, 0.16); w.tween_callback(queue_free)
 
 func J(n: String, x: float, y := 0.0, z := 0.0) -> void: want[n] = Vector3(deg_to_rad(x), deg_to_rad(y), deg_to_rad(z))

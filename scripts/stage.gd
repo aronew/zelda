@@ -22,6 +22,11 @@ func ground(_p: Vector3) -> float: return 99.0
 func keep(p: Vector3, _r: float) -> Vector3: return p
 func clear(_a: Vector3, _b: Vector3) -> bool: return true
 func landing(_from: Vector3, _dir: Vector3) -> Variant: return null
+## Is the hero at a burning fire? Then the lantern key feeds it instead.
+func kindled() -> bool: return false
+func feed() -> void: pass
+func inside(_p: Vector3) -> bool: return true
+var pen := Vector4.ZERO        # a sealed court: middle and half widths
 
 func bind_keys() -> void:
 	var keys := {"left": [KEY_A, KEY_LEFT], "right": [KEY_D, KEY_RIGHT], "up": [KEY_W, KEY_UP], "down": [KEY_S, KEY_DOWN], "attack": [KEY_J, KEY_X], "block": [KEY_K, KEY_C, KEY_SHIFT], "dodge": [KEY_SPACE], "lantern": [KEY_L, KEY_3], "map": [KEY_M, KEY_TAB]}
@@ -97,7 +102,7 @@ func breathe() -> void:
 
 func aim_camera(want: Vector3, dist: float, d: float, speed := 4.0) -> void:
 	focus = focus.lerp(want, 1.0 - exp(-speed * d)); Air.middle = focus; var k := Fx.trauma * Fx.trauma; var now := Time.get_ticks_msec() * 0.001; var j := Vector3(sin(now * 71.0) + sin(now * 43.0), sin(now * 83.0 + 1.0) + sin(now * 37.0), 0) * 0.11 * k
-	cam.rotation = Vector3(-CAM_PITCH, 0, 0.012 * k * sin(now * 61.0)); cam.position = focus + Vector3(0, sin(CAM_PITCH), cos(CAM_PITCH)) * dist + cam.basis * j
+	cam.rotation = Vector3(-CAM_PITCH, 0, 0.012 * k * sin(now * 61.0)); cam.position = focus + Vector3(0, sin(CAM_PITCH), cos(CAM_PITCH)) * dist + cam.basis * j + Fx.kicked
 
 func on_died() -> void:
 	hud.title.text = "The lantern gutters out."; var t := hud.fade_to(1.0, 1.8); t.tween_property(hud.title, "modulate:a", 1.0, 0.5); t.tween_interval(1.4); t.tween_callback(func(): if not has_meta("bot"): Game.hp = Game.max_hp; Engine.time_scale = 1.0; get_tree().reload_current_scene())

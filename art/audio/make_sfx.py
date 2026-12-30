@@ -76,3 +76,7 @@ y = x[:int(b*16*R)].copy(); y[:len(x)-len(y)] += x[len(y):]; save("fight", y, .7
 # a lamp remembers: glass, breath and a far voice without words. And iron on iron, for the guards
 d = 3.2; T = t(d); save("echo", sum(a*np.sin(2*np.pi*f*T*(1+.0012*np.sin(5*T+f)))*np.minimum(1, T/.25)*np.exp(-T*k) for f, a, k in ((440, .5, 1.3), (554.4, .35, 1.5), (659.3, .4, 1.2), (987.8, .22, 1.9), (1318.5, .10, 2.4)))+.5*bp(n(d), 500, 1500)*np.sin(np.pi*T/d)**2*(.6+.4*np.sin(2*np.pi*3.1*T)), .42)
 d = .55; T = t(d); save("clank", sum(a*np.sin(2*np.pi*f*T)*np.exp(-T*k) for f, a, k in ((523, .6, 13), (1187, .8, 17), (1903, .55, 22), (2711, .35, 30)))+.9*bp(n(d), 900, 5000)*env(d, .001, 40)+.6*sweep(d, 170, 60, 22)*env(d, .001, 18), .6)
+# the fight, second round: a blade that is ready, a cinder picked up, and a blow that breaks something
+d = .75; T = t(d); save("ready", sum(a*np.sin(2*np.pi*f*T)*np.exp(-T*k) for f, a, k in ((1318.5, .7, 6), (1975.5, .55, 7), (2637, .35, 9), (3951, .18, 14)))*np.minimum(1, T/.004)+.35*sw(d, 3000, 9000, .06)*np.exp(-T*18), .4)
+d = .16; T = t(d); save("cinder", (np.sin(2*np.pi*(1150+900*T/d)*T)+.4*np.sin(2*np.pi*2900*T))*env(d, .002, 26)+.25*bp(n(d), 3000, 9000)*env(d, .001, 60), .35)
+d = .42; T = t(d); save("crunch", 1.5*sweep(d, 240, 45, 24)*env(d, .001, 14)+1.0*bp(n(d), 500, 2600)*env(d, .001, 26)*(.5+.5*np.sign(np.sin(2*np.pi*46*T)))+.5*bp(n(d), 2500, 8000)*env(d, .001, 55), .9)

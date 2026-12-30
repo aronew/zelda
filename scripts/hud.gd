@@ -27,16 +27,16 @@ func text(size: int, y: float) -> Label:
 func _ready() -> void:
 	process_mode = PROCESS_MODE_ALWAYS
 	var v := ColorRect.new(); v.set_anchors_preset(Control.PRESET_FULL_RECT); v.mouse_filter = Control.MOUSE_FILTER_IGNORE; post = ShaderMaterial.new(); post.shader = load("res://shaders/post.gdshader"); v.material = post; add_child(v)
-	add_hearts()
+	add_hearts(); flask = Control.new(); flask.mouse_filter = Control.MOUSE_FILTER_IGNORE; flask.draw.connect(draw_flask); add_child(flask)
 	var i := 0
 	for n in ["sword", "shield", "lantern"]:
 		var s := pic("slot", Vector2(78, 78), self); var ic := pic("icon_" + n, Vector2(66, 66), s); ic.position = Vector2(6, 6); slots[n] = [s, i, 0.0]; i += 1
 	map = pic("minimap", Vector2(200, 200), self); player = pic("map_player", Vector2(30, 30), map)
 	fade = ColorRect.new(); fade.color = Color(0.03, 0.03, 0.03, 1); fade.set_anchors_preset(Control.PRESET_FULL_RECT); fade.mouse_filter = Control.MOUSE_FILTER_IGNORE; add_child(fade)
 	title = text(44, 380); hint = text(24, 96); title.modulate.a = 0; hint.modulate.a = 0
-	touch = DisplayServer.is_touchscreen_available() and OS.has_feature("web")
+	touch = DisplayServer.is_touchscreen_available() and OS.has_feature("web") or "--touch" in OS.get_cmdline_user_args()
 	if touch:
-		for p in [["attack", Vector2(-170, -330), 66.0], ["dodge", Vector2(-320, -250), 52.0], ["block", Vector2(-310, -390), 52.0]]: pads[p[0]] = {"at": p[1], "r": p[2], "id": -1}
+		for p in [["attack", Vector2(-170, -330), 66.0], ["dodge", Vector2(-320, -250), 52.0], ["block", Vector2(-310, -390), 52.0], ["lantern", Vector2(-150, -478), 46.0]]: pads[p[0]] = {"at": p[1], "r": p[2], "id": -1}
 		var o := Control.new(); o.set_anchors_preset(Control.PRESET_FULL_RECT); o.mouse_filter = Control.MOUSE_FILTER_IGNORE; o.draw.connect(draw_touch.bind(o)); add_child(o); set_meta("pad", o)
 	get_viewport().size_changed.connect(layout); layout()
 
@@ -67,6 +67,23 @@ func show_boss(b: Node, n: String) -> void:
 func hide_boss() -> void:
 	if bar: var b := bar; bar = null; var t := create_tween(); t.tween_interval(1.0); t.tween_property(b, "modulate:a", 0.0, 1.0); t.tween_callback(b.queue_free)
 
+## What the lantern has drunk: one flame for each heart it can give back. Beside it, the cinders you carry.
+var flask: Control; var level := 0.0; var brim := 0.0; var coins := 0.0
+func flame_shape(at: Vector2, s: float) -> PackedVector2Array:
+	var p := PackedVector2Array()
+	for q in [[0, -15], [4, -8], [8, -2], [8.5, 5], [5, 10.5], [0, 12.5], [-5, 10.5], [-8.5, 5], [-7, -2], [-3, -6]]: p.append(at + Vector2(q[0], q[1]) * s)
+	return p
+func draw_flask() -> void:
+	var n := Game.deep()
+	for i in n:
+		var at := Vector2(50 + i * 31, 93); var k := clampf(level - i, 0.0, 1.0); flask.draw_colored_polygon(flame_shape(at, 1.30), Color("#0d0b0a")); flask.draw_colored_polygon(flame_shape(at, 1.0), Color("#3a2f28"))
+		if k > 0.02:
+			var y := at.y + 13.0 - 28.0 * k; var cut := Geometry2D.intersect_polygons(flame_shape(at, 1.0), PackedVector2Array([Vector2(at.x - 12, y), Vector2(at.x + 12, y), Vector2(at.x + 12, at.y + 14), Vector2(at.x - 12, at.y + 14)])); var c := Color("#c9742f") if k < 1.0 else Color("#ffb04a").lerp(Color("#fff0c8"), 0.35 * brim)
+			for p in cut: flask.draw_colored_polygon(p, c)
+			if k >= 1.0: flask.draw_colored_polygon(flame_shape(at + Vector2(0, 4), 0.48), Color("#ffe9b8"))
+	if coins > 0.0:
+		var p := Vector2(66 + n * 31, 93); flask.draw_colored_polygon(PackedVector2Array([p + Vector2(0, -15), p + Vector2(11, 0), p + Vector2(0, 15), p + Vector2(-11, 0)]), Color("#0d0b0a")); flask.draw_colored_polygon(PackedVector2Array([p + Vector2(0, -9), p + Vector2(6, 0), p + Vector2(0, 9), p + Vector2(-6, 0)]), Color("#ff9a3c")); var f: Font = load("res://assets/fonts/title.woff2"); flask.draw_string_outline(f, p + Vector2(18, 10), str(roundi(coins)), HORIZONTAL_ALIGNMENT_LEFT, -1, 27, 8, Color("#0d0b0a")); flask.draw_string(f, p + Vector2(18, 10), str(roundi(coins)), HORIZONTAL_ALIGNMENT_LEFT, -1, 27, Color("#e9dcc0"))
+
 func layout() -> void:
 	var s := screen()
 	for n in slots: slots[n][0].position = Vector2(s.x * 0.5 - 41 * slots.size() + 1 + slots[n][1] * 82, s.y - 104)
@@ -86,10 +103,14 @@ var chart: Chart; var sheet: Chart; var lore: Label; var lore_back: ColorRect; v
 func use_map(place: String, data: Dictionary) -> void:
 	map.texture = null; chart = Chart.new(); map.add_child(chart); map.move_child(chart, 0); chart.setup(place, data, 58.0, Vector2(200, 200)); player.z_index = 1
 func chart_mark(_p: Vector3) -> void: if chart: chart.queue_redraw()
+## A paused game does not hear fingers lift, so nothing may stay held when a menu opens.
+func let_go() -> void:
+	stick_id = -1; if hero: hero.stick = Vector2.ZERO
+	for n in pads: if pads[n].id >= 0: pads[n].id = -1; Input.action_release(n)
 func open_sheet() -> void:
 	if not chart or get_tree().paused and not sheet: return
 	if sheet: sheet.get_parent().queue_free(); sheet = null; map.visible = true; get_tree().paused = false; Sfx.play("rustle", -10); return
-	var s := screen(); var back := ColorRect.new(); back.color = Color(0.045, 0.040, 0.038, 0.94); back.set_anchors_preset(Control.PRESET_FULL_RECT); add_child(back); sheet = Chart.new(); back.add_child(sheet); map.visible = false; get_tree().paused = true; Sfx.play("rustle", -8)
+	var s := screen(); var back := ColorRect.new(); back.color = Color(0.045, 0.040, 0.038, 0.94); back.set_anchors_preset(Control.PRESET_FULL_RECT); add_child(back); sheet = Chart.new(); back.add_child(sheet); map.visible = false; let_go(); get_tree().paused = true; Sfx.play("rustle", -8)
 	var k := minf((s.x - 120.0) / chart.size_.x, (s.y - 250.0) / chart.size_.y); sheet.setup(chart.place, chart.data, 0.0, chart.size_ * k); sheet.position = Vector2((s.x - chart.size_.x * k) / 2, 130 + (s.y - 250.0 - chart.size_.y * k) / 2); sheet.hero = hero
 	for l in [[text(52, 34), {"viaduct": "The Broken Viaduct", "harvest": "The Hollow Harvest"}.get(chart.place, "")], [text(24, s.y - 82), "%s        %s" % [chart.count(), "Tap to close" if touch else "M to close"]]]: l[0].text = l[1]; l[0].reparent(back, false)
 
@@ -108,6 +129,7 @@ func on_map(p: Vector3) -> Vector2:
 func _process(d: float) -> void:
 	hurt = maxf(0.0, hurt - d * 1.6); post.set_shader_parameter("hurt", hurt)
 	if not hero: return
+	level = lerpf(level, Game.fuel, 1.0 - exp(-12.0 * d)); brim = 0.5 + 0.5 * sin(Air.t * 7.0) if hero.burning() else 0.0; coins = move_toward(coins, Game.cinders, d * maxf(30.0, absf(Game.cinders - coins) * 4.0)); flask.queue_redraw()
 	if chart: chart.hero = hero
 	player.position = on_map(hero.global_position) - Vector2(15, 15)
 	for b in get_tree().get_nodes_in_group("beasts"):
@@ -125,7 +147,7 @@ func draw_touch(o: Control) -> void:
 	var s := screen(); var ink := Color(0.05, 0.04, 0.04, 0.45); var c := Color(0.85, 0.74, 0.54, 0.6)
 	var b := stick_at if stick_id >= 0 else Vector2(190, s.y - 210)
 	o.draw_circle(b, 84, ink); o.draw_arc(b, 84, 0, TAU, 48, c, 4, true); o.draw_circle(b + (hero.stick if hero else Vector2.ZERO) * 58, 34, c)
-	for n in pads: var p: Dictionary = pads[n]; var at: Vector2 = s + p.at; o.draw_circle(at, p.r, Color(c, 0.35) if p.id >= 0 else ink); o.draw_arc(at, p.r, 0, TAU, 40, c, 4, true); o.draw_string(ThemeDB.fallback_font, at + Vector2(-50, 7), {"attack": "SLASH", "dodge": "ROLL", "block": "BLOCK"}[n], HORIZONTAL_ALIGNMENT_CENTER, 100, 20, Color("#efe3c8"))
+	for n in pads: var p: Dictionary = pads[n]; var at: Vector2 = s + p.at; o.draw_circle(at, p.r, Color(c, 0.35) if p.id >= 0 else ink); o.draw_arc(at, p.r, 0, TAU, 40, c, 4, true); o.draw_string(ThemeDB.fallback_font, at + Vector2(-50, 7), {"attack": "SLASH", "dodge": "ROLL", "block": "BLOCK", "lantern": "LANTERN"}[n], HORIZONTAL_ALIGNMENT_CENTER, 100, 20, Color("#efe3c8"))
 
 func _input(e: InputEvent) -> void:
 	if chart and (e.is_action_pressed("map") and not e.is_echo() or sheet and e.is_action_pressed("ui_cancel") or e is InputEventScreenTouch and e.pressed and (sheet or map.get_global_rect().has_point(e.position))): get_viewport().set_input_as_handled(); open_sheet(); return
@@ -133,16 +155,14 @@ func _input(e: InputEvent) -> void:
 	if e is InputEventScreenTouch:
 		if e.pressed:
 			var s := screen()
-			if slots.lantern[0].get_global_rect().has_point(e.position): hero.press("lantern"); return
 			for n in pads:
 				if e.position.distance_to(s + pads[n].at) < pads[n].r * 1.15:
 					pads[n].id = e.index
-					if n == "block": Input.action_press("block")
-					else: hero.press(n)
+					Input.action_press(n); if n != "lantern": hero.press(n)
 					return
 			if e.position.x < s.x * 0.5 and stick_id < 0: stick_id = e.index; stick_at = e.position
 		else:
 			if e.index == stick_id: stick_id = -1; hero.stick = Vector2.ZERO
 			for n in pads:
-				if pads[n].id == e.index: pads[n].id = -1; if n == "block": Input.action_release("block")
+				if pads[n].id == e.index: pads[n].id = -1; Input.action_release(n)
 	elif e is InputEventScreenDrag and e.index == stick_id: hero.stick = ((e.position - stick_at) / 70.0).limit_length(1.0)
