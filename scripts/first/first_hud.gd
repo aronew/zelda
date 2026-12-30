@@ -9,7 +9,8 @@ var panel_a := 0.0
 var beat := 0.0                 # the aim mark flinches when a shot lands
 var beat_hard := false
 var hp_now := 3
-var lost := [0.0, 0.0, 0.0]
+var most := 3                   # flames you have in all
+var lost := [0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
 var dash_id := -1
 var used := {"walk": 0.0, "light": 0.0, "dash": 0.0}
 var intro := 0.0
@@ -29,14 +30,15 @@ func use_map(_p: String, _d: Dictionary) -> void: pass
 func add_gift(_n: String) -> void: pass
 func let_go() -> void: stick_id = -1; dash_id = -1; if hero: hero.stick = Vector2.ZERO
 func set_hp(h: int) -> void:
-	for i in 3: if i >= h and i < hp_now: lost[i] = 1.0
+	if hero is Kindler: most = (hero as Kindler).flames
+	for i in most: if i >= h and i < hp_now: lost[i] = 1.0
 	hp_now = h
 func mark(hard: bool) -> void: beat = 1.0; beat_hard = hard
 func flash_panel() -> void: panel_a = 1.0
 
 func _process(d: float) -> void:
 	hurt = maxf(0.0, hurt - d * 1.6); held = maxf(0.0, held - d * (1.0 if Engine.time_scale < 0.5 else 5.0)); beat = maxf(0.0, beat - d * 7.0); panel_a = maxf(0.0, panel_a - d / maxf(Engine.time_scale, 0.2) * 8.5); end_a = move_toward(end_a, 1.0 if ending > 0 else 0.0, d * 2.2); intro += d
-	for i in 3: lost[i] = maxf(0.0, lost[i] - d * 1.6)
+	for i in most: lost[i] = maxf(0.0, lost[i] - d * 1.6)
 	if ending > 0: last_end = ending
 	var low := 1.0 if hp_now == 1 and ending == 0 else 0.0
 	post.set_shader_parameter("hurt", hurt); post.set_shader_parameter("panel", smoothstep(0.0, 0.35, panel_a)); post.set_shader_parameter("hush", smoothstep(0.0, 0.4, held)); post.set_shader_parameter("low", low * (0.75 + 0.25 * sin(Air.t * 5.0))); o.queue_redraw()
@@ -55,7 +57,7 @@ func line(s: String, y: float, size: int, f: Font, a: float, x := 0.0, w := 0.0)
 
 func paint() -> void:
 	var s := screen(); var gold := Color(0.93, 0.80, 0.56)
-	for i in 3:                    # your three flames
+	for i in most:                 # your flames
 		var at := Vector2(58 + i * 46, 66); var on := i < hp_now; var wob := 1.0 + 0.05 * sin(Air.t * 9.0 + i * 2.0); o.draw_colored_polygon(flame_shape(at, 1.75), Color("#0d0b0a"))
 		if on: o.draw_colored_polygon(flame_shape(at, 1.38 * wob), Color("#f08a2c")); o.draw_colored_polygon(flame_shape(at + Vector2(0, 5), 0.80 * wob), Color("#ffe2a0"))
 		else:
@@ -65,13 +67,13 @@ func paint() -> void:
 	if hero is Kindler and end_a < 0.5: sights(hero as Kindler)
 	if touch and ending == 0: thumbs(s, gold)
 	elif not touch and ending == 0: keys(s)
-	if ending == 0 and shown < 6.0 and hero is Kindler and (Fx.world as First).small and (Fx.world as First).someone_down(): line("It is down. Walk up to it and it flies at the others" if touch else "It is down. Get close and strike: it flies where you aim", s.y - 118.0, 25, font, 1.0)
+	if ending == 0 and shown < 6.0 and hero is Kindler and (Fx.world as Field).someone_down(): line("It is down. Walk up to it and it flies at the others" if touch else "It is down. Get close and strike: it flies where you aim", s.y - 118.0, 25, font, 1.0)
 	if end_a > 0.0: card(s)
 
 ## Where you aim: a broken ring of ink and gold that snaps shut on a hit and burns while the cut is waiting.
 func sights(k: Kindler) -> void:
 	if touch: return
-	var cam := get_viewport().get_camera_3d(); var m := get_viewport().get_mouse_position() if not k.auto else cam.unproject_position(k.global_position + k.aim * 5.0 + Vector3.UP * 0.7); var ready_ := k.ready_cut > 0.0 or k.mode == Kindler.M.RUN and (Fx.world as First).within_reach(k.global_position, k.aim, k.auto) != null; var r := 17.0 - 7.0 * beat + (5.0 * sin(Air.t * 40.0) if ready_ else 0.0); var c := Color("#ffb04a") if ready_ else Color(1.0, 0.95, 0.84) if beat > 0.2 else Color(0.93, 0.80, 0.56)
+	var cam := get_viewport().get_camera_3d(); var m := get_viewport().get_mouse_position() if not k.auto else cam.unproject_position(k.global_position + k.aim * 5.0 + Vector3.UP * 0.7); var ready_ := k.ready_cut > 0.0 or k.mode == Kindler.M.RUN and (Fx.world as Field).within_reach(k.global_position, k.aim, k.auto) != null; var r := 17.0 - 7.0 * beat + (5.0 * sin(Air.t * 40.0) if ready_ else 0.0); var c := Color("#ffb04a") if ready_ else Color(1.0, 0.95, 0.84) if beat > 0.2 else Color(0.93, 0.80, 0.56)
 	for q in 2:
 		for i in 4: var a := i * TAU / 4.0 + PI / 4.0 + 0.5 * beat; o.draw_arc(m, r, a - 0.52, a + 0.52, 12, Color("#0d0b0a") if q == 0 else c, 9.0 if q == 0 else 4.0, true)
 	o.draw_circle(m, 5.0, Color("#0d0b0a")); o.draw_circle(m, 2.6, c)

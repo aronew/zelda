@@ -130,4 +130,5 @@ def hermit():
         b = empty(f"Bit{k}", root, (x, y, z+sz*.5)); I = Ink(40+k); I.chunk((0, 0, -sz*.5), (sx, sy, sz), c if k % 2 else k_, 90+k, 6, .10, .34, r.uniform(-.5, .5), .034, .022, 1, .8); I.build(f"BitMesh{k}", b)
     export(os.path.join(OUT, "hermit.glb")); print("OK hermit")
 
-for n in (sys.argv[1:] or ["burr", "mock", "hermit"]): {"burr": burr, "mock": mock, "hermit": hermit}[n]()
+if __name__ == "__main__":
+    for n in (sys.argv[1:] or ["burr", "mock", "hermit"]): {"burr": burr, "mock": mock, "hermit": hermit}[n]()

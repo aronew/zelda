@@ -27,6 +27,10 @@ func _physics_process(d: float) -> void:
 		var next: Small = null; for q in w.alive(): if not next or road(p, q.global_position) < road(p, next.global_position): next = q
 		if next: me.bot_move = steer(p, next.global_position)
 		return
+	engage(foe, d)
+
+func engage(foe: Creature, d: float) -> void:
+	var p := me.global_position
 	var down: Small = null                        # one that is down is worth a few steps: that is what the sword is for
 	if kind != "walk": for q in w.pack: if q.up() and q.open() and q.stands() and q.global_position.distance_to(p) < (7.0 if kind == "sharp" else 5.0) and w.clear(p, q.global_position) and (not down or q.global_position.distance_to(p) < down.global_position.distance_to(p)): down = q
 	if down: foe = down
@@ -77,7 +81,7 @@ func bolts_dodge() -> void:
 	var sharp := kind == "sharp"; var p := me.global_position; if me.mode != Kindler.M.RUN or me.cool > 0.0: return
 	for b in w.bolts.all:
 		if b.kind != Bolts.ITS or b.seen: continue
-		var q := p - b.p; var along: float = q.dot(b.v.normalized())
+		var q: Vector3 = p - b.p; var along: float = q.dot(b.v.normalized())
 		if along < 0.0 or along > b.v.length() * (0.24 if sharp else 0.30) or (q - b.v.normalized() * along).length() > 0.50: continue
 		if not sharp and seen.has(b): continue
 		seen[b] = true

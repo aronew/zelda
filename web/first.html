@@ -2,8 +2,8 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Emberfall: First Fight</title>
-<meta name="claude:search" content="The fresh start of Emberfall: two fights in an inked comic style, seen from above. Throw sparks from a lantern, dash through cold light, and cut with the sword in the moment that earns. Wicks hide under heaps of leaves, Burrs pass for thorn bushes, Mocks for ravens and the Hermit for a statue; the first boss is the Hart, a stag that passes for a dead tree.">
+<title>Emberfall: Lowlight</title>
+<meta name="claude:search" content="The first area of Emberfall, a dark place in an inked comic style, seen from above. The dark creatures stole the light; carry it home to the hearth. Throw sparks from a lantern, dash through cold light, and cut with the sword in the moment that earns. Wicks hide under heaps of leaves, Burrs pass for thorn bushes, Mocks for ravens and the Hermit for a statue; the first boss is the Hart, a stag that passes for a dead tree.">
 <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Grenze+Gotisch:wght@600&family=Alegreya+Sans:wght@400;700&display=swap">
 <style>
@@ -14,22 +14,24 @@ main>:first-child{margin-top:auto}
 h1{font:600 clamp(36px,7vw,52px)/1.05 "Grenze Gotisch",serif;margin:0}
 p{margin:0;max-width:44ch;text-wrap:pretty}.thumbs{display:none}@media(hover:none) and (pointer:coarse){.thumbs{display:block}.keys{display:none}}
 button{align-self:flex-start;min-height:52px;padding:0 34px;font:700 20px "Alegreya Sans",sans-serif;color:#1b1410;background:#f0b848;border:3px solid #0d0b0a;border-radius:6px;cursor:pointer}
-div{display:flex;flex-wrap:wrap;gap:12px}#boss{background:#121110;color:#e9dcc0;border-color:#8fdcf2}#boss[hidden]{display:none}button:disabled{background:#6e6353;cursor:default}button:focus-visible{outline:3px solid #a4ece4;outline-offset:3px}
+div{display:flex;flex-wrap:wrap;gap:12px}.more{background:#121110;color:#e9dcc0;border-color:#8fdcf2;padding:0 20px;font-size:17px}.more[hidden]{display:none}button:disabled{background:#6e6353;cursor:default}button:focus-visible{outline:3px solid #a4ece4;outline-offset:3px}
+@media(max-height:430px){main{gap:9px;padding:12px 26px;font-size:15px;line-height:1.35}h1{font-size:30px}button{min-height:44px;padding:0 22px;font-size:17px}.more{padding:0 14px;font-size:15px}p{max-width:52ch}}
 </style>
 </head>
 <body>
 <canvas id="canvas" tabindex="0"></canvas>
 <main id="cover">
-<h1>Emberfall: First Fight</h1>
-<p>Your lantern throws sparks. Dash straight into what is thrown at you and your sword gets one great cut. When one of them is down, get close and strike: it flies into the others. Four lights brought home mend one of your flames.</p>
-<p class="keys">WASD to move, mouse to aim, hold the left button to fire, Space to dash. Without a mouse, hold J and it aims for you. A gamepad works too.</p>
-<p class="thumbs">Walk with your left thumb, dash with your right. The lantern aims and fires by itself.</p>
-<div><button id="play" disabled>Loading</button><button id="boss" disabled hidden>The Hart (boss)</button></div>
+<h1>Emberfall: Lowlight</h1>
+<p>They took the light. Bring it home. Clear a place and its lamps burn again; two great lights wait in cages, and the hearth wants them back.</p>
+<p>Your lantern throws sparks. Dash straight into what is thrown at you and your sword gets one great cut. When one of them is down, get close and strike: it flies into the others.</p>
+<p class="keys">WASD to move, mouse to aim, hold the left button to fire, Space to dash, M for the map. Without a mouse, hold J and it aims for you. A gamepad works too.</p>
+<p class="thumbs">Walk with your left thumb, dash with your right. The lantern aims and fires by itself. Tap the small map to open it.</p>
+<div><button id="play" disabled>Loading</button><button class="more" value="small" hidden>Practice: the small ones</button><button class="more" value="hart" hidden>Practice: the Hart</button></div>
 </main>
 <script src="$GODOT_URL"></script>
 <script>
 {
-const cfg = $GODOT_CONFIG, btn = document.getElementById('play'), boss = document.getElementById('boss'), cover = document.getElementById('cover');
+const cfg = $GODOT_CONFIG, btn = document.getElementById('play'), more = [...document.querySelectorAll('.more')], cover = document.getElementById('cover');
 const fail = e => { btn.textContent = 'Could not start'; const p = document.createElement('p'); p.textContent = String(e && e.message || e); cover.append(p); };
 // The engine is stored gzipped (39 MB down to 10 MB); unpack it here and hand it to Godot's loader.
 let got = 0;
@@ -46,10 +48,10 @@ if (miss.length) fail('This browser is missing: ' + miss.join(', '));
 else engine().then(buf => {
   const real = window.fetch;
   window.fetch = (u, o) => String(u && u.url || u).endsWith('index.wasm') ? Promise.resolve(new Response(buf, { headers: { 'Content-Type': 'application/wasm' } })) : real(u, o);
-  btn.disabled = boss.disabled = boss.hidden = false; btn.textContent = 'The small ones'; btn.focus();
-  const start = which => { btn.disabled = true; boss.hidden = true; btn.textContent = 'Lighting the lantern'; cfg.args = ['--', '--fight=' + which];
+  btn.disabled = false; for (const b of more) b.hidden = false; btn.textContent = 'Enter Lowlight'; btn.focus();
+  const start = which => { btn.disabled = true; for (const b of more) b.hidden = true; btn.textContent = 'Lighting the lantern'; cfg.args = which ? ['--', '--fight=' + which] : [];
     const game = new Engine(cfg); game.startGame().then(() => { cover.remove(); document.getElementById('canvas').focus(); }, fail); };
-  btn.onclick = () => start('small'); boss.onclick = () => start('hart');
+  btn.onclick = () => start(''); for (const b of more) b.onclick = () => start(b.value);
 }).catch(fail);
 addEventListener('contextmenu', e => e.preventDefault());
 }

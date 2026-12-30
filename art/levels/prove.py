@@ -35,6 +35,7 @@ def check(P, edge, Q, solids):
     walk, leap, last = rw(start), rl(P.SPOTS.get("gift", start)), re(start); at = lambda lab, seen, k: seen[lab[cell(P.SPOTS[k])]]
     bad += [f"{k}: cannot be walked to" for k in P.PROMISE["walk"] if not at(lw, walk, k)]+[f"{k}: can be walked to too early" for k in P.PROMISE["not_yet"] if at(lw, walk, k)]
     bad += [f"{k}: cannot be reached with the leap" for k in P.PROMISE["leap"] if not at(ll, leap, k)]+[f"{k}: can be reached without fire" for k in P.PROMISE.get("fire", []) if at(ll, leap, k)]+[f"{k}: cannot be reached with fire" for k in P.PROMISE.get("fire", []) if not at(le, last, k)]
+    bad += [f"{a} - {b}: not on foot" for a, b in P.PROMISE.get("feet", []) if lw[cell(P.SPOTS[a])] != lw[cell(P.SPOTS[b])] or not lw[cell(P.SPOTS[a])]]
     for k, p in P.SPOTS.items():                  # and nowhere is a trap
         if not re(p)[le[cell(start)]]: bad.append(f"{k}: no way back")
     q = Q*Q; lost = ((edge > .42) & burnt & ~last[le])

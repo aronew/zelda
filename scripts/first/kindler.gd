@@ -7,6 +7,7 @@ const CURVE := [1.0, 0.26, 0.1, 0.666]           # speed at the start, at the be
 const RELOAD := 0.21
 const SPARK_SPEED := 19.0
 const FULL := 3
+var flames := FULL                                # flames you have; there are more to be found
 const SAFE := 2.4                                 # after a hit nothing can hurt you for this long
 const EDGE := 1.1                                 # how long the cut waits for you
 const CUT := 15                                   # one of its eight lights, exactly
@@ -39,7 +40,7 @@ var paper: Array[ShaderMaterial] = []
 var world_: Node3D
 
 func _ready() -> void:
-	super(); hp = FULL; world_ = Fx.world
+	super(); hp = flames; world_ = Fx.world
 	joints.Shield.visible = false; lan = joints.Lantern; lan.reparent(joints.HandL, false); lan.position = Vector3(0, -0.05, 0); lan.scale = Vector3.ONE * 1.2
 	paper.assign(mats.filter(func(m): return m.resource_name == "glow"))
 	glow.shadow_enabled = not (OS.has_feature("web") and DisplayServer.is_touchscreen_available()); glow.shadow_bias = 0.08; glow.omni_attenuation = 0.9; glow.omni_range = 6.4
@@ -108,7 +109,7 @@ func _physics_process(d: float) -> void:
 			var u0 := clampf((t - d) / DASH.time, 0.0, 1.0); var u1 := clampf(t / DASH.time, 0.0, 1.0); velocity = way * DASH.dist * (covered(u1) - covered(u0)) / d
 			if t < 0.34: for f: Creature in world_.foes: if f.near(global_position, global_position, 0.34): f.bumped(way)
 			if ready_cut > 0.0 and t > 0.14 and want_fire(): start_cut()
-			elif t >= DASH.time or t >= DASH.free and (dir.length() > 0.3 or queued > 0.0): land()
+			elif t >= DASH.time or t >= DASH.free and (dir.length() > 0.3 or queued > 0.0) and not (world_.far_dash and world_.ground(global_position) < 0.30): land()       # over a drop it always goes its full length
 		M.CUT:
 			var k := clampf(t / 0.07, 0.0, 1.0); global_position = from.lerp(to, k); velocity = Vector3.ZERO
 			if k >= 0.5 and not struck.has("it"): struck.it = true; bite_it()
@@ -214,12 +215,12 @@ func take_hit(at: Vector3, dmg: int, push := 5.0) -> String:
 func gather() -> void: kickback = 1.6; glow.light_energy += 1.6; Sfx.play("whome", -4, 0.08); Fx.burst(lan.global_position, Color("#ffc46a"), 8, 2.4, 0.03, Vector3.UP, 80.0, -1.0, 0.5); warm_up()
 ## What comes home mends you: four lights, one flame. Not in the Hart's court.
 func warm_up() -> void:
-	if not world_.small or hp <= 0 or hp >= FULL: return
+	if not world_.mends() or hp <= 0 or hp >= flames: return
 	embers += 1; if embers < MEND: return
 	embers = 0; hp += 1; hp_changed.emit(hp); world_.hud.hurt = 0.0; Sfx.play("kindle", -3, 0.05); Fx.burst(lan.global_position, Color("#ffb45e"), 16, 3.4, 0.04, Vector3.UP, 85.0, -1.0, 0.7)
 
 func stand_up(p: Vector3) -> void:
-	global_position = p; firm = p; velocity = Vector3.ZERO; shove = Vector3.ZERO; slide = Vector3.ZERO; hp = FULL; embers = 0; guard = 0.0; ready_cut = 0.0; queued = 0.0; reload = 0.0; cool = 0.0; flash = 0.0; sink = 0.0; frozen = false; go_(M.RUN); hp_changed.emit(hp); cape.settle()
+	global_position = p; firm = p; velocity = Vector3.ZERO; shove = Vector3.ZERO; slide = Vector3.ZERO; hp = flames; embers = 0; guard = 0.0; ready_cut = 0.0; queued = 0.0; reload = 0.0; cool = 0.0; flash = 0.0; sink = 0.0; frozen = false; go_(M.RUN); hp_changed.emit(hp); cape.settle()
 	stats = {"hits": 0, "cuts": 0, "sparks": 0, "dashes": 0, "falls": 0, "swings": 0, "by": {}}
 
 # ------------------------------------------------------------------ the picture

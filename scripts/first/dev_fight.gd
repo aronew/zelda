@@ -1,7 +1,7 @@
 extends Node
 ## A test player. --play=still|walk|fair|sharp, --fights=n, --pics=prefix (needs a window), --seed=n, --limit=seconds.
 ## still stands there, walk circles and shoots but never dashes, fair sees late and is clumsy, sharp dashes into things and uses the room.
-var w: First
+var w: Node3D                    # First or Lowlight
 var me: Kindler
 var it: Hart
 var kind := "fair"
@@ -36,7 +36,7 @@ func _ready() -> void:
 
 func inward(p: Vector3) -> Vector3: var v := Vector3(18.5, 0, 18.0) - p; return v.normalized()
 func pic(n: String, who: Node3D = null) -> void:
-	if pics == "" or only != "" and not n in only.split(","): return
+	if pics == "" or only != "" and not Array(only.split(",")).any(func(k: String) -> bool: return n.begins_with(k)): return
 	shots[n] = shots.get(n, 0) + 1
 	if shots[n] > 2: return
 	var name_ := "%s_%s_%d.png" % [pics, n, shots[n]]; drawing += 1; RenderingServer.render_loop_enabled = true
@@ -94,7 +94,7 @@ func dodge(v: Vector3, l: float) -> void:
 	if it.state == Hart.S.ALOFT and it.t > (0.32 if sharp else 0.45) and p.distance_to(it.spot) < 2.4: me.bot_move = (p - it.spot).normalized() if p.distance_to(it.spot) > 0.2 else inward(p); if w.ground(p + me.bot_move * 1.5) < 0.5: me.bot_move = inward(p); if it.t > 0.6: me.press_dash(); return
 	for b in w.bolts.all:
 		if b.kind != Bolts.ITS or b.seen: continue
-		var q := p - b.p; var along: float = q.dot(b.v.normalized())
+		var q: Vector3 = p - b.p; var along: float = q.dot(b.v.normalized())
 		if along < 0.0 or along > b.v.length() * (0.24 if sharp else 0.30): continue
 		if (q - b.v.normalized() * along).length() > 0.50: continue
 		if not sharp and seen.has(b): continue

@@ -78,3 +78,13 @@ d = 1.25; T = t(d); q = np.repeat(np.random.default_rng(9).uniform(.2, 1, 40), i
 d = .7; T = t(d); save("hsit", 1.6*sweep(d, 120, 32, 14)*env(d, .001, 7)+.9*lp(n(d), 700)*env(d, .001, 13)+.5*bp(n(d), 300, 1600)*np.exp(-((T-.12)/.08)**2), .9)
 d = .8; T = t(d); save("hcrack", 1.5*sweep(d, 220, 46, 18)*env(d, .001, 8)+1.1*bp(n(d), 900, 5200)*env(d, .0006, 40)+.9*bp(n(d), 500, 2600)*np.exp(-T*6)*(n(d) > 1.2)*1.7, .95)
 print("OK the others")
+# ------------------------------------------------ Lowlight: fire that comes back, and the wood that kept it. Warm things are breath and crackle, never a note.
+def crackle(d, k, seed=1, a=.5): q = np.random.default_rng(seed); x = np.zeros(int(R*d)+R//8); [x.__setitem__(slice(m, m+len(s)), x[m:m+len(s)]+s*q.uniform(.2, 1)*a) for m, s in ((int(q.uniform(0, 1)*R*d), bp(q.standard_normal(int(R*.03)), 1200, 6500)*env(.03, .0004, 120)) for _ in range(k))]; return x
+def whoomp(d, lo=70, k=4.0): T = t(d); return 1.3*sweep(d, lo*2.1, lo*.6, 9)*np.minimum(1, T/.05)*np.exp(-T*k)+.9*lp(n(d), 900)*np.minimum(1, T/.07)*np.exp(-T*k*1.1)+.4*bp(n(d), 900, 3600)*np.exp(-((T-.09)/.07)**2)
+d = .9; x = crackle(d, 16, 51); y = whoomp(d); x[:len(y)] += y; save("catch", x, .62)
+d = 2.6; x = crackle(d, 70, 52, .55); y = whoomp(d, 58, 1.5); x[:len(y)] += 1.2*y; save("roar", hall(x, .4, 1.2, .8), .92)
+d = 1.5; T = t(d); x = sticks(d, 26, 260, 2600, 34, 53); y = np.tanh(2*voice(64+18*np.sin(2*np.pi*.9*T), 1.1, 8))*(bp(n(d), 6, 40)*6 > .1)*np.exp(-T*1.4); x[:len(y)] += .7*y+.8*bp(n(d), 200, 900)*np.exp(-((T-.25)/.2)**2); save("loosen", hall(x, .5, 1.1, .8), .85)
+d = 2.4; T = t(d); f = 52+16*np.sin(np.pi*T/d)**2; x = np.tanh(2.6*voice(f*(1+.03*np.sin(2*np.pi*13*T)), 1.0, 10))*np.sin(np.pi*T/d)**.7; s = sticks(1.6, 14, 220, 1800, 30, 54); x[int(.5*R):int(.5*R)+len(s)] += .8*s[:len(x)-int(.5*R)]; save("groan", hall(x, .8, 1.7, 1.4), .85)
+d = 1.7; T = t(d); x = sum(a*bp(n(d), 350*k, 700*k)*np.exp(-((T-c)/w)**2) for k, c, w, a in ((1.0, .35, .22, 1), (1.6, .75, .20, .8), (1.2, 1.15, .24, .7))); save("whisper", hall(x+.25*lp(n(d), 300)*np.sin(np.pi*T/d), 1.0, 1.5, 1.4), .42)
+d = 1.1; x = crackle(d, 12, 55, .4); y = whoomp(d, 95, 3.2); x[:len(y)] += y+.5*bp(n(d), 260, 1200)*np.exp(-((t(d)-.45)/.2)**2); save("keepsake", x, .7)
+print("OK Lowlight")
