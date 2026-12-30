@@ -13,6 +13,7 @@ var lost := [0.0, 0.0, 0.0]
 var dash_id := -1
 var used := {"walk": 0.0, "light": 0.0, "dash": 0.0}
 var intro := 0.0
+var shown := 0.0                # the one line about the sword, until you have done it three times
 var last_end := 1
 var font: Font = load("res://assets/fonts/body.woff2")
 var head: Font = load("res://assets/fonts/title.woff2")
@@ -44,6 +45,7 @@ func _process(d: float) -> void:
 		if k.velocity.length() > 1.0: used.walk += d
 		if k.stats.sparks > 0: used.light += d
 		if k.stats.dashes > 0: used.dash += d
+		if k.stats.swings > 2: shown = 9.0
 
 func cap(at: Vector2, w: float, s: String, a: float, down := false) -> void:
 	var r := Rect2(at - Vector2(w * 0.5, 21 - 3 * int(down)), Vector2(w, 42)); o.draw_rect(Rect2(r.position + Vector2(0, 6 - 4 * int(down)), r.size), Color(0.05, 0.04, 0.04, 0.9 * a)); o.draw_rect(r, Color(0.91, 0.86, 0.75, a)); o.draw_rect(r, Color(0.05, 0.04, 0.04, a), false, 4.0); o.draw_string(font, r.position + Vector2(0, 29), s, HORIZONTAL_ALIGNMENT_CENTER, w, 22, Color(0.07, 0.06, 0.06, a))
@@ -56,17 +58,20 @@ func paint() -> void:
 	for i in 3:                    # your three flames
 		var at := Vector2(58 + i * 46, 66); var on := i < hp_now; var wob := 1.0 + 0.05 * sin(Air.t * 9.0 + i * 2.0); o.draw_colored_polygon(flame_shape(at, 1.75), Color("#0d0b0a"))
 		if on: o.draw_colored_polygon(flame_shape(at, 1.38 * wob), Color("#f08a2c")); o.draw_colored_polygon(flame_shape(at + Vector2(0, 5), 0.80 * wob), Color("#ffe2a0"))
-		else: o.draw_colored_polygon(flame_shape(at, 1.38), Color("#2b2624"))
+		else:
+			o.draw_colored_polygon(flame_shape(at, 1.38), Color("#2b2624"))
+			if i == hp_now and hero is Kindler and (hero as Kindler).embers > 0: var k := 0.45 + 0.24 * (hero as Kindler).embers; o.draw_colored_polygon(flame_shape(at + Vector2(0, 14.0 * (1.38 - k)), k * wob), Color("#b8561f"))          # it is coming back
 		if lost[i] > 0.0: o.draw_arc(at, 18 + 46 * (1.0 - lost[i]), 0, TAU, 30, Color(0.95, 0.36, 0.22, lost[i]), 6 * lost[i], true)
 	if hero is Kindler and end_a < 0.5: sights(hero as Kindler)
 	if touch and ending == 0: thumbs(s, gold)
 	elif not touch and ending == 0: keys(s)
+	if ending == 0 and shown < 6.0 and hero is Kindler and (Fx.world as First).small and (Fx.world as First).someone_down(): line("It is down. Walk up to it and it flies at the others" if touch else "It is down. Get close and strike: it flies where you aim", s.y - 118.0, 25, font, 1.0)
 	if end_a > 0.0: card(s)
 
 ## Where you aim: a broken ring of ink and gold that snaps shut on a hit and burns while the cut is waiting.
 func sights(k: Kindler) -> void:
 	if touch: return
-	var cam := get_viewport().get_camera_3d(); var m := get_viewport().get_mouse_position() if not k.auto else cam.unproject_position(k.global_position + k.aim * 5.0 + Vector3.UP * 0.7); var ready_ := k.ready_cut > 0.0; var r := 17.0 - 7.0 * beat + (5.0 * sin(Air.t * 40.0) if ready_ else 0.0); var c := Color("#ffb04a") if ready_ else Color(1.0, 0.95, 0.84) if beat > 0.2 else Color(0.93, 0.80, 0.56)
+	var cam := get_viewport().get_camera_3d(); var m := get_viewport().get_mouse_position() if not k.auto else cam.unproject_position(k.global_position + k.aim * 5.0 + Vector3.UP * 0.7); var ready_ := k.ready_cut > 0.0 or k.mode == Kindler.M.RUN and (Fx.world as First).within_reach(k.global_position, k.aim, k.auto) != null; var r := 17.0 - 7.0 * beat + (5.0 * sin(Air.t * 40.0) if ready_ else 0.0); var c := Color("#ffb04a") if ready_ else Color(1.0, 0.95, 0.84) if beat > 0.2 else Color(0.93, 0.80, 0.56)
 	for q in 2:
 		for i in 4: var a := i * TAU / 4.0 + PI / 4.0 + 0.5 * beat; o.draw_arc(m, r, a - 0.52, a + 0.52, 12, Color("#0d0b0a") if q == 0 else c, 9.0 if q == 0 else 4.0, true)
 	o.draw_circle(m, 5.0, Color("#0d0b0a")); o.draw_circle(m, 2.6, c)

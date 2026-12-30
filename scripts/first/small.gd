@@ -1,5 +1,6 @@
 class_name Small extends Creature
 ## What the small ones share. Each lies about as something ordinary, wakes with its group, has one attack, and comes apart when it is beaten; then the light it took goes home.
+## Two beats: put it down (sparks, a dash through it, or its own mistake), then the sword. What the sword strikes flies, and whoever it meets goes down too.
 ## A new one: extend this, build it with settle(), and give it rise(), tick(), busy() and a picture. first.gd decides where it lies.
 signal fell(w: Small)
 var group := 0
@@ -25,6 +26,10 @@ var pool: MeshInstance3D
 var flare := 0.0
 var flash := 0.0
 var squash := 0.0
+var felled := false                 # down because of you, not by its own mistake: no double damage then
+var reeled := false                 # sparks have put it down once already
+var limp := 1.0                    # how long it stays down
+var husk := {}                     # struck by the sword: from here on it is a thing that flies
 var parts: Array = []              # what it falls into
 var scraps: Array[Dictionary] = []
 var crumbs := [Color("#5c2e2d"), Color("#74383a"), Color("#191517")]
@@ -43,11 +48,13 @@ func sign_() -> Array:
 
 func rise() -> void: pass
 func busy() -> bool: return false                         # it is attacking: the others wait their turn
+func open() -> bool: return false                         # it is down: the sword can have it
 func named() -> String: return ""                         # its state, for tests
 func up() -> bool: return not asleep and not dead
 func shows() -> bool: return stands() and not asleep
 func bowled(dir: Vector3, n: float) -> void:              # one of its own has rolled into it
-	if not stands() or asleep: return
+	if not stands(): return
+	if asleep: world.stir(self); return
 	flash = 1.0; Fx.blood.hit(global_position + Vector3.UP * 0.6, dir, 0.8); hurt(n, dir * 7.5)
 	if not dead: bumped(dir)
 func hurt(n: float, push: Vector3) -> void:
@@ -95,7 +102,59 @@ func chip(dir: Vector3, at: Vector3, hard: bool, push: float) -> void:
 func cut(dir: Vector3, n: int) -> void:
 	if not stands() or dead: return
 	if asleep: rise()
-	flash = 1.3; Fx.blood.hit(global_position + Vector3.UP * 0.8, dir, 1.2); Fx.blood.stain(global_position + dir * 0.6, 0.8, dir); Sfx.play("wet", -4); world.hud.mark(true); hurt(n, dir * 11.0)
+	flash = 1.3; Fx.blood.hit(global_position + Vector3.UP * 0.8, dir, 1.2); Fx.blood.stain(global_position + dir * 0.6, 0.8, dir); Sfx.play("wet", -4); world.hud.mark(true)
+	if n >= hp and not over_edge: fling(dir)
+	else: hurt(n, dir * 11.0)
+
+## Sparks take half its strength, and down it goes. Once.
+func reel(dir: Vector3, full: float) -> void:
+	if not dead and not reeled and hp <= full * 0.5 and topple(dir): reeled = true; Sfx.play("wknock", -2, 0.08); Fx.dust(global_position, 8, 2.6)
+func topple(_dir: Vector3) -> bool: return false
+
+# ------------------------------------------------------------------ a body in the air
+func flight() -> Array: return [11.0, 1]                  # how far, and how often stone turns it
+## The light is out and goes home at once; what is left of it flies on.
+func fling(dir: Vector3) -> void:
+	dead = true; hp = 0.0; collision_layer = 0; wisp.visible = false; pool.visible = false; velocity = Vector3.ZERO; ended()
+	husk = {"dir": dir, "left": flight()[0], "turns": flight()[1], "hit": [self], "puff": 0.0, "sink": 0.0, "t": 0.0, "yaw": model.rotation.y, "big": model.scale}; thrown()
+	Sfx.play("wknock", 1, 0.06); for i in 3: Fx.trail(global_position, global_position + dir * 4.6, i)
+	get_tree().call_group("litter", "gust", global_position, 2.4, 4.0); homing(global_position + Vector3.UP); fell.emit(self)
+func thrown() -> void: pass
+func comes_down() -> void: pass
+func tumble(_d: float) -> void:
+	var b: Basis = Basis(Vector3.UP.cross(husk.dir).normalized(), husk.t * 17.0) * Basis(Vector3.UP, husk.yaw) * Basis.from_scale(husk.big); model.transform = Transform3D(b, Vector3(0, 0.75 + 0.45 * sin(minf(husk.t * 5.0, PI)), 0) - b * Vector3(0, 0.62, 0))
+
+func fly(d: float) -> void:
+	husk.t += d; tumble(d)
+	if husk.sink > 0.0:                                      # out over the drop, turning, and gone
+		husk.sink += 21.0 * d; global_position += (husk.dir * 9.0 + Vector3.DOWN * husk.sink) * d
+		if global_position.y < -7.0: husk = {}; visible = false
+		return
+	var go := minf(husk.left, 23.0 * d); husk.left -= go; husk.puff -= go
+	if husk.puff < 0.0: husk.puff = 2.2; Fx.dust(global_position, 5, 1.8)
+	while go > 0.0:
+		var s := minf(0.2, go); go -= s; var was := global_position; var q: Vector3 = was + husk.dir * s
+		for f: Creature in world.foes:
+			if f in husk.hit or not f is Small or not f.near(q, was, 0.45): continue
+			husk.hit.append(f); strike(f as Small); if husk.is_empty(): return
+			break
+		q = was + husk.dir * s
+		if not world.empty(q):
+			if husk.turns < 1: crash(); return
+			husk.turns -= 1; husk.left *= 0.8; var bx: bool = not world.empty(Vector3(q.x, 0, was.z)); var bz: bool = not world.empty(Vector3(was.x, 0, q.z)); var v: Vector3 = husk.dir
+			if bx or not bz: v.x = -v.x
+			if bz or not bx: v.z = -v.z
+			husk.dir = v; Sfx.play("bbounce", 0, 0.1); Fx.shake(0.3); Fx.strike(was + Vector3.UP * 0.6, v, 0.9, Color("#ffe2ad"), 0.12); Fx.burst(was + Vector3.UP * 0.5, Color("#8f8468"), 8, 4.4, 0.06, v, 65.0, 10.0, 0.5); break
+		global_position = q
+		if world.ground(q) < -0.10: husk.sink = 0.5; Sfx.play("plunge", -9, 0.2); return
+	if husk.left <= 0.0: crash()
+func strike(f: Small) -> void:
+	Sfx.play("bbounce", 2, 0.08); Sfx.play("wet", -6, 0.1); Fx.hitstop(70); Fx.shake(0.5); Fx.kick(husk.dir, 0.16); Fx.strike(f.global_position + Vector3.UP * 0.7, husk.dir, 1.3, Color("#ffe2ad"), 0.16); world.bowls += 1; f.bowled(husk.dir, 5.0); rebound(f)
+func rebound(_f: Small) -> void: crash()
+func crash() -> void:
+	var v: Vector3 = husk.dir; shove = v * 5.0; husk = {}; comes_down(); Sfx.play("wbreak", 1, 0.08); Fx.shake(0.36); Fx.blood.stain(global_position, 0.8, v); get_tree().call_group("litter", "gust", global_position, 2.4, 3.6)
+	for i in 3: Fx.burst(global_position + Vector3.UP * 0.7, crumbs[i], 14, 5.5, 0.095, (Vector3.UP + v * 0.5).normalized(), 60.0, 6.0, 1.2)
+	fall_apart()
 
 ## It comes apart: that is all it was. The light it took goes back where it belongs.
 func finish() -> void:

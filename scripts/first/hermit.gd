@@ -85,7 +85,12 @@ func take(n: int, dir: Vector3, at: Vector3) -> void:
 func cut(dir: Vector3, n: int) -> void:
 	if dead: return
 	flash = 1.3; Fx.blood.hit(global_position + Vector3.UP * 1.2, dir, 1.2); Fx.blood.stain(global_position + dir * 0.8, 0.8, dir); Sfx.play("wet", -4); world.hud.mark(true); lose(n, dir)
-func bowled(dir: Vector3, _n: float) -> void: if not dead and not asleep: flash = 1.0; lose(15.0, dir)
+## A Burr on the roll knocks a light loose. A body thrown at it makes it sit down.
+func bowled(dir: Vector3, n: float) -> void:
+	if dead: return
+	if asleep: world.stir(self); return
+	flash = 1.0; lose(15.0 if n > 7.0 else n, dir)
+	if not dead and state in [S.WALK, S.RAISE, S.TURN]: go(S.SIT); squash = 0.8; Sfx.play("hsit", 1, 0.05)
 func lose(n: float, dir: Vector3) -> void:
 	hp -= n; var left := ceili(maxf(hp, 0.0) / 15.0)
 	if hp <= 0.0: shove = dir * 5.0; flames[0].visible = false; lights = 1; finish(); return

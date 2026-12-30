@@ -57,7 +57,7 @@ func tick(d: float) -> void:
 			if t > TUNE.coil: go(S.ROLL); omen.visible = false; ran = 0.0; bounces = 0; hit.clear(); slipped = false; Sfx.play("broll", -3, 0.06); Fx.dust(global_position, 10, 3.6)
 		S.ROLL: roll(d); return
 		S.DIZZY:
-			if t > TUNE.dizzy: go(S.HOLD); wait = 0.15; rest_t = randf_range(TUNE.again[0], TUNE.again[1])
+			if t > limp: felled = false; go(S.HOLD); wait = 0.15; rest_t = randf_range(TUNE.again[0], TUNE.again[1])
 		S.OVER: falling(d); return
 		S.DEAD: return
 	walk_on(walk, d)
@@ -100,7 +100,7 @@ func bounce(n: Vector3) -> void:
 	n.y = 0; n = n.normalized(); if n.length() < 0.5: return
 	road = road.bounce(n); road.y = 0; road = road.normalized(); bounces += 1; squash = 1.0; Sfx.play("bbounce", 1, 0.08); Fx.shake(0.28); var p := global_position - n * R; Fx.burst(p + Vector3.UP * 0.4, Color("#8f8468"), 9, 4.6, 0.06, n, 65.0, 10.0, 0.5); Fx.burst(p + Vector3.UP * 0.4, Color("#5b4639"), 8, 4.0, 0.05, n, 70.0, 9.0, 0.6); Fx.strike(p + Vector3.UP * 0.5, n, 0.9, Color("#ffe2ad"), 0.12)
 	hit.clear(); slipped = false; if bounces > TUNE.bounces: dizzy()
-func dizzy() -> void: go(S.DIZZY); uncurl(); shove = road * 3.0; pushed = road; nudged = 0.3; squash = 1.0; Sfx.play("wknock", -5, 0.1); Fx.dust(global_position, 10, 2.6)
+func dizzy() -> void: go(S.DIZZY); limp = TUNE.dizzy; felled = false; uncurl(); shove = road * 3.0; pushed = road; nudged = 0.3; squash = 1.0; Sfx.play("wknock", -5, 0.1); Fx.dust(global_position, 10, 2.6)
 
 ## The road ends where the first stone or the edge is.
 func show_road(k: float, locked: bool) -> void:
@@ -111,13 +111,27 @@ func show_road(k: float, locked: bool) -> void:
 
 func take(n: int, dir: Vector3, at: Vector3) -> void:
 	if state == S.BUSH: world.stir(self)
-	var hard := open(); var fast := state == S.ROLL; chip(dir, at, hard, 0.0 if fast else TUNE.push); if fast: road = (road + dir * TUNE.bend).normalized()
+	var hard := open() and not felled; var fast := state == S.ROLL; chip(dir, at, hard, 0.0 if fast else TUNE.push); if fast: road = (road + dir * TUNE.bend).normalized()
 	if state == S.RISE: shove *= 0.4
-	hurt(n * (2 if hard else 1), dir * 6.5)
+	hurt(n * (2 if hard else 1), dir * 6.5); reel(dir, FULL)
 ## Dashed through while it stands: on its back.
 func bumped(dir: Vector3) -> void:
 	if state in [S.BUSH, S.ROLL, S.DIZZY, S.OVER, S.DEAD] or state == S.RISE and t < 0.25: return
-	road = dir; dizzy(); shove = dir * 4.2; nudged = 0.6; flash = 0.8; Fx.hitstop(50); Fx.shake(0.18); Fx.strike(global_position + Vector3.UP * 0.5, dir, 0.9, Color("#ffe2ad"), 0.14); world.hud.mark(true); hurt(2.0, dir * 7.0)
+	topple(dir); flash = 0.8; Fx.hitstop(50); Fx.shake(0.18); Fx.strike(global_position + Vector3.UP * 0.5, dir, 0.9, Color("#ffe2ad"), 0.14); world.hud.mark(true); hurt(2.0, dir * 7.0)
+func topple(dir: Vector3) -> bool:
+	if state == S.ROLL: return false
+	road = dir; dizzy(); felled = true; limp = 2.2; shove = dir * 4.2; pushed = dir; nudged = 0.6; return true
+## Struck, it curls up out of habit: the best thing in the room to throw. It goes from one to the next.
+func flight() -> Array: return [19.0, 2]
+func thrown() -> void: j.Round.visible = true; j.Body.visible = false; j.Bush.visible = false; model.position = Vector3.ZERO
+func comes_down() -> void: j.Round.visible = false; j.Body.visible = true
+func tumble(d: float) -> void: spin += 46.0 * d; model.rotation = Vector3(0, atan2(husk.dir.x, husk.dir.z), 0); var w: Node3D = j.Round; w.rotation = Vector3(spin, 0, 0); w.scale = Vector3.ONE; w.position.y = 0.55 + 0.16 * absf(sin(husk.t * 13.0))
+func rebound(f: Small) -> void:
+	if husk.turns < 1 and husk.hit.size() > 3: crash(); return
+	var next: Small = null; var l := 7.5
+	for o: Creature in world.foes:
+		if o is Small and not o in husk.hit and o.stands() and (o as Small).up() and o.global_position.distance_to(global_position) < l and world.clear(global_position, o.global_position): l = o.global_position.distance_to(global_position); next = o as Small
+	var v: Vector3 = next.global_position - global_position if next else (husk.dir as Vector3).bounce((global_position - f.global_position).normalized()); v.y = 0; husk.dir = v.normalized(); husk.left = maxf(husk.left * 0.8, 5.0)
 func tip_over() -> void: go(S.OVER); uncurl(); super()
 func ended() -> void: uncurl(); go(S.DEAD)
 
@@ -141,7 +155,7 @@ func shape_(d: float) -> void:
 		S.RISE: var k := 1.0 - smoothstep(0.1, 0.6, t); tall = 0.46 + 0.10 * k; tip = Vector2(-16.0 * k, 9.0 * sin(t * 42.0) * k); gape = 34.0 * k; nod = Vector3(-24.0 * k, 0, 0)
 		S.TROT: tip = Vector2(6.0, 5.0 * s); nod = Vector3(6.0, 0, 0)
 		S.COIL: tall = 0.36; tip = Vector2(24.0, 0); nod = Vector3(40, 0, 0)
-		S.DIZZY: var k := 1.0 - smoothstep(0.80, 1.0, t / TUNE.dizzy); tall = 0.46 - 0.10 * k; tip = Vector2(0.0, 168.0 * k); nod = Vector3(-20.0 * k + 10.0 * sin(t * 6.0) * k, 24.0 * sin(t * 5.0) * k, 0); gape = 26.0 * k
+		S.DIZZY: var k := 1.0 - smoothstep(0.80, 1.0, t / limp); tall = 0.46 - 0.10 * k; tip = Vector2(0.0, 168.0 * k); nod = Vector3(-20.0 * k + 10.0 * sin(t * 6.0) * k, 24.0 * sin(t * 5.0) * k, 0); gape = 26.0 * k
 		S.OVER: tip = Vector2(-300.0 * t, 60.0 * t)
 	high = lerpf(high, tall, 1.0 - exp(-16.0 * d)); tilt = tilt.lerp(tip, 1.0 - exp(-14.0 * d)); b.position.y = high + 0.05 * absf(s) * go_; b.rotation = Vector3(deg_to_rad(tilt.x), 0, deg_to_rad(tilt.y)); b.scale = springy(); (j.Skull as Node3D).rotation = Vector3(deg_to_rad(nod.x), deg_to_rad(nod.y), 0); (j.Jaw as Node3D).rotation.x = deg_to_rad(gape)
 	var kick := float(state in [S.DIZZY, S.OVER]); for i in 4: var g: Node3D = j[["LegFR", "LegBL", "LegFL", "LegBR"][i]]; g.rotation.x = lerpf(0.75 * go_ * (s if i < 2 else -s), 0.8 * sin(t * 17.0 + i * 1.7), kick)

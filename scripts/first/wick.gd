@@ -8,7 +8,7 @@ const TUNE := {
 	"wake": 3.5, "rise": 0.75, "first": 0.40,
 	"hold": [0.18, 0.42], "far": 5.6, "pace": 6.4, "leg": 0.62, "shy": 2.1, "shy_rest": 2.6,
 	"swell": 0.66, "lock": 0.10, "shots": 3, "gap": 0.17, "speed": 7.8, "lead": [0.0, 0.55, 1.0], "spent": 0.95, "again": [0.45, 1.05],
-	"knocked": 1.35, "push": 3.1 }
+	"knocked": 2.2, "push": 3.1 }
 const BIG := 1.25                 # how much larger than it was modelled; heights below are the model's own
 const THIGH := 0.42
 const SHIN := 1.04
@@ -68,7 +68,7 @@ func tick(d: float) -> void:
 		S.SPENT:
 			if t > TUNE.spent: go(S.HOLD); wait = 0.1; rest_t = randf_range(TUNE.again[0], TUNE.again[1])
 		S.KNOCKED:
-			if t > TUNE.knocked: go(S.HOLD); wait = 0.1; rest_t = maxf(rest_t, 0.7); high_v = 5.0; plant(0.4)
+			if t > TUNE.knocked: felled = false; go(S.HOLD); wait = 0.1; rest_t = maxf(rest_t, 0.7); high_v = 5.0; plant(0.4)
 		S.OVER: falling(d); return
 		S.DEAD: return
 	walk_on(walk, d)
@@ -95,14 +95,15 @@ func spit(lead: float) -> void:
 # ------------------------------------------------------------------ what is done to it
 func take(n: int, dir: Vector3, at: Vector3) -> void:
 	if state == S.HEAP: world.stir(self)
-	var hard := open(); lean += Vector2(-9.0, randf_range(-7, 7)); chip(dir, at, hard, TUNE.push); if state == S.RISE: shove *= 0.4
-	hurt(n * (2 if hard else 1), dir * 6.5)
+	var hard := open() and not felled; lean += Vector2(-9.0, randf_range(-7, 7)); chip(dir, at, hard, TUNE.push); if state == S.RISE: shove *= 0.4
+	hurt(n * (2 if hard else 1), dir * 6.5); reel(dir, FULL)
 
 ## Stilts. You went right through it.
 func bumped(dir: Vector3) -> void:
 	if state in [S.HEAP, S.KNOCKED, S.OVER, S.DEAD] or state == S.RISE and t < 0.25: return
-	go(S.KNOCKED); shove = dir * 4.2; nudged = 0.6; pushed = dir; flash = 0.8; squash = 1.0; Sfx.play("wknock", 0, 0.08); Fx.dust(global_position, 10, 3.0); Fx.hitstop(50); Fx.shake(0.18); Fx.strike(global_position + Vector3.UP * 0.6, dir, 0.9, Color("#ffe2ad"), 0.14); world.hud.mark(true); hurt(2.0, dir * 7.0)
+	topple(dir); flash = 0.8; squash = 1.0; Sfx.play("wknock", 0, 0.08); Fx.dust(global_position, 10, 3.0); Fx.hitstop(50); Fx.shake(0.18); Fx.strike(global_position + Vector3.UP * 0.6, dir, 0.9, Color("#ffe2ad"), 0.14); world.hud.mark(true); hurt(2.0, dir * 7.0)
 
+func topple(dir: Vector3) -> bool: felled = true; go(S.KNOCKED); shove = dir * 4.2; nudged = 0.6; pushed = dir; squash = 1.0; return true
 func tip_over() -> void: go(S.OVER); super()
 func ended() -> void: go(S.DEAD)
 

@@ -10,6 +10,7 @@ const FULL := 3
 const SAFE := 2.4                                 # after a hit nothing can hurt you for this long
 const EDGE := 1.1                                 # how long the cut waits for you
 const CUT := 15                                   # one of its eight lights, exactly
+const MEND := 4                                   # so many lights brought home make one of your flames
 enum M { RUN, DASH, CUT, FALL, DOWN }
 signal cut_landed
 
@@ -21,13 +22,14 @@ var cool := 0.0
 var queued := 0.0                                 # a dash pressed a little early is kept
 var guard := 0.0                                  # safe after a hit or a fall
 var ready_cut := 0.0
+var embers := 0
 var firm := Vector3.ZERO                          # last good footing
 var slide := Vector3.ZERO                         # where the picture still is, when the feet were set somewhere better
 var shove := Vector3.ZERO
 var kickback := 0.0
 var shooting := 0.0
 var auto := false                                 # aim by itself: keys only, or a phone
-var stats := {"hits": 0, "cuts": 0, "sparks": 0, "dashes": 0, "falls": 0, "by": {}}
+var stats := {"hits": 0, "cuts": 0, "sparks": 0, "dashes": 0, "falls": 0, "swings": 0, "by": {}}
 var bot: Object = null                            # a test player writes these instead of the keys
 var bot_move := Vector3.ZERO
 var bot_aim := Vector3.ZERO
@@ -98,7 +100,10 @@ func _physics_process(d: float) -> void:
 			if dir.length() > 0.1: facing = dir.normalized()
 			if queued > 0.0 and cool <= 0.0 and not frozen: start_dash(dir)
 			elif ready_cut > 0.0 and want_fire(): start_cut()
-			elif want_fire() and reload <= 0.0: spark()
+			elif want_fire():
+				var down: Small = world_.within_reach(global_position, aim, by_hand())
+				if down: swing(down)
+				elif reload <= 0.0: spark()
 		M.DASH:
 			var u0 := clampf((t - d) / DASH.time, 0.0, 1.0); var u1 := clampf(t / DASH.time, 0.0, 1.0); velocity = way * DASH.dist * (covered(u1) - covered(u0)) / d
 			if t < 0.34: for f: Creature in world_.foes: if f.near(global_position, global_position, 0.34): f.bumped(way)
@@ -168,8 +173,20 @@ func start_cut() -> void:
 	Sfx.play("stroke", 1, 0.04); Air.shock(from.lerp(to, 0.5), 0.8); get_tree().call_group("litter", "gust", from.lerp(to, 0.5), 3.4, 5.0)
 	brush(from - dir * 0.6, from + dir * maxf(from.distance_to(to) + 1.4, v.length() + 1.8 if on else 0.0), 0.95)
 
+func by_hand() -> bool: return auto or bool(world_.hud.touch)          # the hand aims by itself
+
+## It is down and you are beside it: the same press is the sword, and the body goes where you look, or to whoever stands about there.
+func swing(it: Small) -> void:
+	var v := it.global_position - global_position; v.y = 0; var dir := flat_to(it); from = global_position; to = from
+	for far in [v.length() - it.girth - 0.75, v.length() * 0.4]:
+		var at: Vector3 = from + dir * far
+		if far > 0.05 and world_.ground(at) > 0.42 and world_.empty(at): to = at; break
+	var on: Vector3 = world_.way_on(it, dir if by_hand() or v.length() < 0.5 else aim, by_hand()); facing = dir; struck = {"dir": on, "on": true, "foe": it, "swing": true}; guard = maxf(guard, 0.38); stats.swings += 1; reload = 0.30; go_(M.CUT); model.rotation.y = atan2(dir.x, dir.z)
+	Sfx.play("stroke", -5, 0.10); var x := dir.cross(Vector3.UP); var p := it.global_position; brush(p + x * 1.5 - dir * 0.7, p - x * 1.5 + dir * 0.2, 0.55)
+
 func bite_it() -> void:
 	if not struck.on: return
+	if struck.has("swing"): (struck.foe as Small).cut(struck.dir, CUT); rumble(0.6, 0.4, 0.12); Fx.hitstop(80); Fx.shake(0.45); Fx.kick(struck.dir, 0.30); return
 	var dir: Vector3 = struck.dir; var first: Creature = struck.foe; first.cut(dir, CUT)
 	for f: Creature in world_.foes:                 # and whatever else stood in the way of the brush
 		if f != first and f.near(to + dir * 0.8, from, 0.55): f.cut(dir, CUT)
@@ -194,11 +211,16 @@ func take_hit(at: Vector3, dmg: int, push := 5.0) -> String:
 	return "hit"
 
 ## A light that was taken comes home.
-func gather() -> void: kickback = 1.6; glow.light_energy += 1.6; Sfx.play("whome", -4, 0.08); Fx.burst(lan.global_position, Color("#ffc46a"), 8, 2.4, 0.03, Vector3.UP, 80.0, -1.0, 0.5)
+func gather() -> void: kickback = 1.6; glow.light_energy += 1.6; Sfx.play("whome", -4, 0.08); Fx.burst(lan.global_position, Color("#ffc46a"), 8, 2.4, 0.03, Vector3.UP, 80.0, -1.0, 0.5); warm_up()
+## What comes home mends you: four lights, one flame. Not in the Hart's court.
+func warm_up() -> void:
+	if not world_.small or hp <= 0 or hp >= FULL: return
+	embers += 1; if embers < MEND: return
+	embers = 0; hp += 1; hp_changed.emit(hp); world_.hud.hurt = 0.0; Sfx.play("kindle", -3, 0.05); Fx.burst(lan.global_position, Color("#ffb45e"), 16, 3.4, 0.04, Vector3.UP, 85.0, -1.0, 0.7)
 
 func stand_up(p: Vector3) -> void:
-	global_position = p; firm = p; velocity = Vector3.ZERO; shove = Vector3.ZERO; slide = Vector3.ZERO; hp = FULL; guard = 0.0; ready_cut = 0.0; queued = 0.0; reload = 0.0; cool = 0.0; flash = 0.0; sink = 0.0; frozen = false; go_(M.RUN); hp_changed.emit(hp); cape.settle()
-	stats = {"hits": 0, "cuts": 0, "sparks": 0, "dashes": 0, "falls": 0, "by": {}}
+	global_position = p; firm = p; velocity = Vector3.ZERO; shove = Vector3.ZERO; slide = Vector3.ZERO; hp = FULL; embers = 0; guard = 0.0; ready_cut = 0.0; queued = 0.0; reload = 0.0; cool = 0.0; flash = 0.0; sink = 0.0; frozen = false; go_(M.RUN); hp_changed.emit(hp); cape.settle()
+	stats = {"hits": 0, "cuts": 0, "sparks": 0, "dashes": 0, "falls": 0, "swings": 0, "by": {}}
 
 # ------------------------------------------------------------------ the picture
 func _process(d: float) -> void:

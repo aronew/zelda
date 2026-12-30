@@ -42,6 +42,7 @@ func pic(n: String, who: Node3D = null) -> void:
 	var name_ := "%s_%s_%d.png" % [pics, n, shots[n]]; drawing += 1; RenderingServer.render_loop_enabled = true
 	for i in 3: await RenderingServer.frame_post_draw
 	get_viewport().get_texture().get_image().save_png(name_); drawing -= 1; if is_instance_valid(who): print("AT %s %s" % [name_, get_viewport().get_camera_3d().unproject_position(who.global_position + Vector3.UP).round()])
+	print("DRAW %s calls %d triangles %dk" % [n, RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME), RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME) / 1000])
 	if drawing == 0: RenderingServer.render_loop_enabled = false
 var was := -1; var was_me := -1
 

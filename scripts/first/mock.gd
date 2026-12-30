@@ -53,7 +53,7 @@ func tick(d: float) -> void:
 			return
 		S.STUCK:
 			high = 0.0
-			if t > TUNE.stuck: go(S.HOP); goal = better(3.6, 1.0, 2.2); squash = 0.8; Fx.dust(global_position, 6, 2.0); Sfx.play("mflap", -10, 0.1)
+			if t > limp: felled = false; go(S.HOP); goal = better(3.6, 1.0, 2.2); squash = 0.8; Fx.dust(global_position, 6, 2.0); Sfx.play("mflap", -10, 0.1)
 		S.HOP:
 			var w := goal - global_position; w.y = 0; turn_to(v, 7.0, d); walk = w.limit_length(1.0) * 3.4
 			if t > TUNE.hop: go(S.RISE); rest_t = randf_range(TUNE.again[0], TUNE.again[1]); Sfx.play("mflap", -4, 0.08); Fx.dust(global_position, 8, 3.0); feathers(4)
@@ -74,18 +74,21 @@ func safe_spot(p: Vector3) -> Vector3:
 	return global_position
 
 func land() -> void:
-	high = 0.0; global_position = Vector3(spot.x, 0, spot.z); omen.visible = false; go(S.STUCK); squash = 1.0; Sfx.play("mstick", 0, 0.05); Fx.shake(0.34); Fx.dust(global_position, 14, 4.0); feathers(6); Air.ring = Vector4(spot.x, spot.z, 0.0, 0.5); get_tree().call_group("litter", "gust", spot, 2.4, 3.6); Fx.burst(spot + Vector3.UP * 0.1, Color("#8f8468"), 10, 4.4, 0.06, Vector3.UP, 70.0, 11.0, 0.5)
+	high = 0.0; global_position = Vector3(spot.x, 0, spot.z); omen.visible = false; go(S.STUCK); limp = TUNE.stuck; felled = false; squash = 1.0; Sfx.play("mstick", 0, 0.05); Fx.shake(0.34); Fx.dust(global_position, 14, 4.0); feathers(6); Air.ring = Vector4(spot.x, spot.z, 0.0, 0.5); get_tree().call_group("litter", "gust", spot, 2.4, 3.6); Fx.burst(spot + Vector3.UP * 0.1, Color("#8f8468"), 10, 4.4, 0.06, Vector3.UP, 70.0, 11.0, 0.5)
 	var l := to_me().length(); var me: Kindler = world.me
 	if l < 1.7 and me.mode == Kindler.M.DASH and me.t < 0.30: me.slip()
 	elif l < TUNE.wide: world.hits_me(self, global_position, 6.5)
 
 func take(n: int, dir: Vector3, at: Vector3) -> void:
 	if state == S.PERCH: world.stir(self)
-	var hard := open(); chip(dir, at, hard, 0.6 if hard else TUNE.push); if randf() < 0.5: feathers(1)
-	hurt(n * (2 if hard else 1), dir * 6.5)
+	var hard := open() and not felled; chip(dir, at, hard, 0.6 if hard else TUNE.push); if randf() < 0.5: feathers(1)
+	hurt(n * (2 if hard else 1), dir * 6.5); reel(dir, FULL)
 func bumped(dir: Vector3) -> void:
-	if state != S.HOP or t < 0.12: return
-	go(S.STUCK); t = 0.35; shove = dir * 4.0; flash = 0.8; squash = 1.0; feathers(6); Sfx.play("wknock", -3, 0.1); Fx.hitstop(50); Fx.shake(0.18); world.hud.mark(true); hurt(2.0, dir * 7.0)
+	if not topple(dir): return
+	flash = 0.8; squash = 1.0; feathers(6); Sfx.play("wknock", -3, 0.1); Fx.hitstop(50); Fx.shake(0.18); world.hud.mark(true); hurt(2.0, dir * 7.0)
+func topple(dir: Vector3) -> bool:
+	if state != S.HOP or t < 0.12: return false
+	go(S.STUCK); limp = 1.8; felled = true; shove = dir * 4.0; return true
 func ended() -> void: omen.visible = false; feathers(14); go(S.DEAD)
 
 # ------------------------------------------------------------------ the picture
@@ -98,7 +101,7 @@ func _process(d: float) -> void:
 		S.HANG: open_ = 1.0; flap = 30.0 * b + 8.0; bend = 22.0 * cos(beat); tip = -14.0; neck = Vector2(48.0, 0)
 		S.DROP:
 			var k := smoothstep(0.0, 0.30, t); var f := smoothstep(TUNE.drop - TUNE.fall - 0.05, TUNE.drop - 0.04, t); open_ = 1.0 - f; flap = lerpf(20.0, 62.0, k); bend = 10.0; tip = lerpf(-24.0, 78.0, f); neck = Vector2(lerpf(50.0, 12.0, f), 0); gape = 34.0 * (1.0 - f)
-		S.STUCK: var k := 1.0 - smoothstep(0.85, 1.0, t / TUNE.stuck); open_ = 1.0; flap = 34.0 + 26.0 * b * (0.4 + 0.6 * absf(sin(t * 3.0))); bend = 20.0 * cos(beat); tip = 62.0 * k + 4.0 * sin(t * 31.0) * k; neck = Vector2(16.0, 7.0 * sin(t * 27.0)); gape = 0.0
+		S.STUCK: var k := 1.0 - smoothstep(0.85, 1.0, t / limp); open_ = 1.0; flap = 34.0 + 26.0 * b * (0.4 + 0.6 * absf(sin(t * 3.0))); bend = 20.0 * cos(beat); tip = 62.0 * k + 4.0 * sin(t * 31.0) * k; neck = Vector2(16.0, 7.0 * sin(t * 27.0)); gape = 0.0
 		S.HOP: open_ = 0.25; flap = 20.0 * b; tip = -6.0; neck = Vector2(6.0, 20.0 * sin(t * 9.0)); gape = 18.0
 	dive = lerpf(dive, tip, 1.0 - exp(-(40.0 if state == S.DROP or state == S.STUCK else 12.0) * d)); fold = lerpf(fold, 1.0 - open_, 1.0 - exp(-20.0 * d)); model.rotation.y = lerp_angle(model.rotation.y, atan2(facing.x, facing.z), 1.0 - exp(-12.0 * d)); var hop := 0.20 * absf(sin(t * 9.0)) if state == S.HOP else 0.0
 	model.position.y = high + hop; var body: Node3D = j.Body; body.rotation.x = deg_to_rad(dive); body.position.y = 0.52 + 0.06 * b * float(fly); body.scale = springy(); (j.Neck as Node3D).rotation = Vector3(deg_to_rad(neck.x * 0.5), deg_to_rad(neck.y), 0); (j.Skull as Node3D).rotation.x = deg_to_rad(neck.x * 0.5); (j.Jaw as Node3D).rotation.x = deg_to_rad(gape); (j.Tail as Node3D).rotation = Vector3(deg_to_rad(-8.0 + 10.0 * b * float(fly)), 0, 0)
