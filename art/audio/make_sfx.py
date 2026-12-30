@@ -73,3 +73,6 @@ for f, a in ((55, .5), (82.4, .32), (110, .2)):
     q = np.where((T // (b*8)).astype(int) % 2 == 0, 1.0, 1.0595); x += .5*a*np.tanh(1.8*np.sin(2*np.pi*np.cumsum(f*q)/R))*(.55+.45*np.sin(2*np.pi*T/(b*4)-1.2))
 for k in (0, 8): put(k*b, sum(a*np.sin(2*np.pi*f*t(3))*np.exp(-t(3)*q) for f, a, q in ((196, 1, 1.3), (235, .6, 1.8), (392, .4, 2.6))), .16)
 y = x[:int(b*16*R)].copy(); y[:len(x)-len(y)] += x[len(y):]; save("fight", y, .75)
+# a lamp remembers: glass, breath and a far voice without words. And iron on iron, for the guards
+d = 3.2; T = t(d); save("echo", sum(a*np.sin(2*np.pi*f*T*(1+.0012*np.sin(5*T+f)))*np.minimum(1, T/.25)*np.exp(-T*k) for f, a, k in ((440, .5, 1.3), (554.4, .35, 1.5), (659.3, .4, 1.2), (987.8, .22, 1.9), (1318.5, .10, 2.4)))+.5*bp(n(d), 500, 1500)*np.sin(np.pi*T/d)**2*(.6+.4*np.sin(2*np.pi*3.1*T)), .42)
+d = .55; T = t(d); save("clank", sum(a*np.sin(2*np.pi*f*T)*np.exp(-T*k) for f, a, k in ((523, .6, 13), (1187, .8, 17), (1903, .55, 22), (2711, .35, 30)))+.9*bp(n(d), 900, 5000)*env(d, .001, 40)+.6*sweep(d, 170, 60, 22)*env(d, .001, 18), .6)

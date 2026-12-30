@@ -81,22 +81,40 @@ func set_hp(hp: int) -> void:
 		var n := "heart_full" if hp >= i * 2 + 2 else ("heart_half" if hp == i * 2 + 1 else "heart_empty"); var tex: Texture2D = load(T + n + ".png")
 		if hearts[i].texture != tex: hearts[i].texture = tex; hearts[i].pivot_offset = Vector2(19, 19); hearts[i].scale = Vector2.ONE * 1.6; create_tween().tween_property(hearts[i], "scale", Vector2.ONE, 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
-var map_size: Array = []
-func use_map(n: String, size: Array) -> void: map.texture = load(T + n + ".png"); map_size = size
+## Big places have a chart that fills in as you go: a round window beside you, and the whole sheet when you ask for it.
+var chart: Chart; var sheet: Chart; var lore: Label; var lore_back: ColorRect; var lore_tween: Tween
+func use_map(place: String, data: Dictionary) -> void:
+	map.texture = null; chart = Chart.new(); map.add_child(chart); map.move_child(chart, 0); chart.setup(place, data, 58.0, Vector2(200, 200)); player.z_index = 1
+func chart_mark(_p: Vector3) -> void: if chart: chart.queue_redraw()
+func open_sheet() -> void:
+	if not chart or get_tree().paused and not sheet: return
+	if sheet: sheet.get_parent().queue_free(); sheet = null; map.visible = true; get_tree().paused = false; Sfx.play("rustle", -10); return
+	var s := screen(); var back := ColorRect.new(); back.color = Color(0.045, 0.040, 0.038, 0.94); back.set_anchors_preset(Control.PRESET_FULL_RECT); add_child(back); sheet = Chart.new(); back.add_child(sheet); map.visible = false; get_tree().paused = true; Sfx.play("rustle", -8)
+	var k := minf((s.x - 120.0) / chart.size_.x, (s.y - 250.0) / chart.size_.y); sheet.setup(chart.place, chart.data, 0.0, chart.size_ * k); sheet.position = Vector2((s.x - chart.size_.x * k) / 2, 130 + (s.y - 250.0 - chart.size_.y * k) / 2); sheet.hero = hero
+	for l in [[text(52, 34), {"viaduct": "The Broken Viaduct", "harvest": "The Hollow Harvest"}.get(chart.place, "")], [text(24, s.y - 82), "%s        %s" % [chart.count(), "Tap to close" if touch else "M to close"]]]: l[0].text = l[1]; l[0].reparent(back, false)
+
+## Something said, or read, or remembered. Stays low on the screen, out of the way of the eyes.
+func tell(msg: String, time := 0.0) -> void:
+	if not lore:
+		lore_back = ColorRect.new(); lore_back.mouse_filter = Control.MOUSE_FILTER_IGNORE; var m := ShaderMaterial.new(); m.shader = load("res://shaders/wash.gdshader"); lore_back.material = m; add_child(lore_back); move_child(lore_back, 1); lore = text(29, 0); lore.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; lore.vertical_alignment = VERTICAL_ALIGNMENT_CENTER; move_child(lore, 2)
+	var s := screen(); var w := minf(860.0, s.x - 80.0); lore.set_anchors_preset(Control.PRESET_TOP_LEFT); lore.position = Vector2((s.x - w) / 2, s.y - 226); lore.size = Vector2(w, 96); lore_back.position = Vector2((s.x - w) / 2 - 160, s.y - 246); lore_back.size = Vector2(w + 320, 136); lore.text = msg
+	if lore_tween: lore_tween.kill()
+	lore_tween = create_tween().set_parallel(); lore_tween.tween_property(lore, "modulate:a", 1.0, 0.5).from(0.0); lore_tween.tween_property(lore_back, "modulate:a", 1.0, 0.5); lore_tween.chain().tween_interval(time if time > 0.0 else 2.4 + msg.length() * 0.055); lore_tween.chain().tween_property(lore, "modulate:a", 0.0, 0.9); lore_tween.tween_property(lore_back, "modulate:a", 0.0, 0.9)
 
 func on_map(p: Vector3) -> Vector2:
-	if map_size: var k: float = 190.0 / maxf(map_size[0], map_size[1]); return Vector2(100, 100) + Vector2(p.x - map_size[0] / 2, p.z - map_size[1] / 2) * k
+	if chart: return chart.at(p)
 	return Vector2(103 + clampf(p.x * 6.6, -34, 54), 103 + clampf((p.z - 1.2) * 7.0, -38, 30))
 
 func _process(d: float) -> void:
 	hurt = maxf(0.0, hurt - d * 1.6); post.set_shader_parameter("hurt", hurt)
 	if not hero: return
+	if chart: chart.hero = hero
 	player.position = on_map(hero.global_position) - Vector2(15, 15)
 	for b in get_tree().get_nodes_in_group("beasts"):
 		if not marks.has(b) and not b.dead: marks[b] = pic("map_beast", Vector2(22, 22), map)
 	for b in marks.keys():
 		if not is_instance_valid(b) or b.dead: marks[b].queue_free(); marks.erase(b)
-		else: marks[b].position = on_map(b.global_position) - Vector2(11, 11)
+		else: var q := on_map(b.global_position); marks[b].position = q - Vector2(11, 11); marks[b].visible = not chart or q.distance_to(Vector2(100, 100)) < 88.0 and not b.get("asleep") and chart.known(b.global_position)
 	if bar: boss_lag = move_toward(boss_lag, clampf(boss.hp / boss_full, 0, 1) if is_instance_valid(boss) else 0.0, d * 0.25); bar.queue_redraw()
 	var on := {"leap": hero.state == Hero.S.LEAP, "ember": false, "sword": hero.state != Hero.S.BLOCK, "shield": hero.state == Hero.S.BLOCK, "lantern": hero.lantern_up}
 	for n in slots:
@@ -110,6 +128,7 @@ func draw_touch(o: Control) -> void:
 	for n in pads: var p: Dictionary = pads[n]; var at: Vector2 = s + p.at; o.draw_circle(at, p.r, Color(c, 0.35) if p.id >= 0 else ink); o.draw_arc(at, p.r, 0, TAU, 40, c, 4, true); o.draw_string(ThemeDB.fallback_font, at + Vector2(-50, 7), {"attack": "SLASH", "dodge": "ROLL", "block": "BLOCK"}[n], HORIZONTAL_ALIGNMENT_CENTER, 100, 20, Color("#efe3c8"))
 
 func _input(e: InputEvent) -> void:
+	if chart and (e.is_action_pressed("map") and not e.is_echo() or sheet and e.is_action_pressed("ui_cancel") or e is InputEventScreenTouch and e.pressed and (sheet or map.get_global_rect().has_point(e.position))): get_viewport().set_input_as_handled(); open_sheet(); return
 	if not touch or not hero: return
 	if e is InputEventScreenTouch:
 		if e.pressed:

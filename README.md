@@ -1,12 +1,12 @@
 # Emberfall
 
 A 3/4-view action-adventure prototype that looks like an inked comic. Three places, joined both ways: the courtyard (fight two
-thornbacks, push the stone onto the plate, leave through the rune door), the Hollow Harvest (farm terraces at dusk, wheat you can
-cut, pumpkins that get up, scarecrows that shoot, secrets under the leaves) and the Broken Viaduct (bridges over mist, the Gale
-Leap, a sealed fight, two hidden hearts, the Bell Warden).
+thornbacks, push the stone onto the plate, leave through the rune door), the Broken Viaduct (about twenty courts and islets over
+mist, dead lamps that remember who stood by them, five sealed fights, the Gale Leap half way, the Bell Warden at the end) and the
+Hollow Harvest (farm terraces at dusk, wheat you can cut, pumpkins that get up, scarecrows that shoot, secrets under the leaves).
 
-![The Hollow Harvest](docs/harvest.jpg)
 ![The viaduct](docs/viaduct.jpg)
+![The Hollow Harvest](docs/harvest.jpg)
 
 Open the folder in **Godot 4.7** and press F5.
 
@@ -16,7 +16,8 @@ Open the folder in **Godot 4.7** and press F5.
 | Slash (3-hit combo) | J, X, left click | X |
 | Block (raise it just in time to parry) | K, C, Shift, right click | RB |
 | Roll; at a drop, leap (once found) | Space | A |
-| Lantern | L, 3 | Y |
+| Lantern; held up to a dead lamp, light it | L, 3 | Y |
+| Map | M, Tab, or tap the small one | Back |
 
 ## How the look works
 
@@ -50,16 +51,19 @@ godot --fixed-fps 60 -- --shot=/tmp/still.png,ref   # stages the reference pictu
 ./web/build.sh                       # browser build, needs the Web export template
 ```
 
+In the browser the viaduct and the harvest are files of their own (`viaduct.pck`, `harvest.pck`). The page fetches them while you play the
+courtyard; a door waits if its place has not arrived yet.
+
 ## Making a big area
 
 `art/levels/viaduct.py` and `harvest.py` are floor plans: courts, bridges, pillars, walls, ivy, exits, and marks for what happens where.
-`build_area.py` dresses them: in stone like the courtyard (paving, chipped rims, cliff faces, arches, piers in the mist, ivy), or, with
+`build_area.py` dresses them: in stone like the courtyard (paving, chipped rims, cliff faces, arches, piers in the mist, ivy; `stonework.py` has the stalls, bell, hearth, walls and banners), or, with
 `THEME = "field"`, in earth and timber (`field.py`: paths, tilled beds, fences, hay, a silo, a mill, drowned barns). It writes the model, the minimap and an edge map, which tells the game how far every point is from a drop.
 
 ```bash
 pip install bpy==5.3.1 numpy scipy pillow shapely
-python art/blender/build_area.py viaduct    # or harvest; about 15 s; ends with PROVED or a list of what is wrong
-python art/blender/build_props.py           # gate, bloom, shrine, brazier, heart, Bell Warden, pumpkins, scarecrow, sails
+python art/blender/build_area.py viaduct    # or harvest; about 20 s; ends with PROVED or a list of what is wrong
+python art/blender/build_props.py           # gate, bloom, shrine, brazier, lamp, the people by the lamps, Hollow Guard, Bell Warden, pumpkins, scarecrow
 python art/paint/paint_fore.py              # the black shapes nearest the camera
 ```
 
@@ -67,15 +71,19 @@ python art/paint/paint_fore.py              # the black shapes nearest the camer
 leap opens, and that nowhere is a trap. What happens in a place is in `scripts/viaduct.gd` and `scripts/harvest.gd`; what they share is in `scripts/realm.gd`.
 Each place sets its own air, shadows and leaf colours in `mood()`.
 
+The lamps are lines in the plan (`LAMPS`: where, who, what they say); `scripts/waylamp.gd` does the rest. `scripts/chart.gd` draws the map and
+keeps what has been walked past.
+
 ```bash
-godot --fixed-fps 60 -- --area=viaduct --bot=first        # gate to gallery
-godot --fixed-fps 60 -- --area=viaduct --bot=second --gifts=leap --done=bridge,sealed,heart2 --at=34,9   # to the end
-godot --fixed-fps 60 -- --area=viaduct --bot=third --gifts=leap        # the secret court
+godot --fixed-fps 60 -- --area=viaduct --bot=first                                       # gate to the bell yard
+godot --fixed-fps 60 -- --area=viaduct --bot=second --at=99,45 --done=toll,bells         # to the shrine, and the leap
+godot --fixed-fps 60 -- --area=viaduct --bot=third --gifts=leap --at=79,26               # over the islets to the Bell Warden and out
+# what lies off the road (fourth, old, cairn, loft, secret, west): see the top of scripts/dev_bot_area.gd
 godot --fixed-fps 60 -- --area=harvest --bot=east         # both fields, both leaf secrets
-godot --fixed-fps 60 -- --area=harvest --bot=north --at=41.4,46.4   # the mill yard and the way out
+godot --fixed-fps 60 -- --area=harvest --bot=north --at=43,37   # the mill yard and the road on
 godot --fixed-fps 60 -- --life        # every door there and back, what is remembered, leaves that open and close
-godot --fixed-fps 60 -- --life --edges   # falls, braziers, death
-godot --fixed-fps 60 -- --area=viaduct "--view=/tmp/v,34,24;10,24,26"        # stills: x,z[,distance]
+godot --fixed-fps 60 -- --life --edges   # falls, braziers, shields, death
+godot --fixed-fps 60 -- --area=viaduct "--view=/tmp/v,81,46;18,18,26" --sheet   # stills: x,z[,distance], and the whole map
 ```
 
 ## The foreground

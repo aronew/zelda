@@ -24,8 +24,8 @@ func clear(_a: Vector3, _b: Vector3) -> bool: return true
 func landing(_from: Vector3, _dir: Vector3) -> Variant: return null
 
 func bind_keys() -> void:
-	var keys := {"left": [KEY_A, KEY_LEFT], "right": [KEY_D, KEY_RIGHT], "up": [KEY_W, KEY_UP], "down": [KEY_S, KEY_DOWN], "attack": [KEY_J, KEY_X], "block": [KEY_K, KEY_C, KEY_SHIFT], "dodge": [KEY_SPACE], "lantern": [KEY_L, KEY_3]}
-	var btn := {"attack": JOY_BUTTON_X, "dodge": JOY_BUTTON_A, "block": JOY_BUTTON_RIGHT_SHOULDER, "lantern": JOY_BUTTON_Y}; var axes := {"left": [0, -1.0], "right": [0, 1.0], "up": [1, -1.0], "down": [1, 1.0]}
+	var keys := {"left": [KEY_A, KEY_LEFT], "right": [KEY_D, KEY_RIGHT], "up": [KEY_W, KEY_UP], "down": [KEY_S, KEY_DOWN], "attack": [KEY_J, KEY_X], "block": [KEY_K, KEY_C, KEY_SHIFT], "dodge": [KEY_SPACE], "lantern": [KEY_L, KEY_3], "map": [KEY_M, KEY_TAB]}
+	var btn := {"attack": JOY_BUTTON_X, "dodge": JOY_BUTTON_A, "block": JOY_BUTTON_RIGHT_SHOULDER, "lantern": JOY_BUTTON_Y, "map": JOY_BUTTON_BACK}; var axes := {"left": [0, -1.0], "right": [0, 1.0], "up": [1, -1.0], "down": [1, 1.0]}
 	for a in keys:
 		if InputMap.has_action(a): continue
 		InputMap.add_action(a, 0.25)

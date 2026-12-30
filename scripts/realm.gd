@@ -1,7 +1,7 @@
 class_name Realm extends Area
 ## What big places share: braziers, things to pick up, foes and waves, sealed courts, secrets, and ways out. What happens where is up to each place.
 var props: Node3D; var beast := preload("res://scenes/beast.tscn"); var gates := {}; var fires: Array = []; var things: Array = []; var M: Dictionary
-var fight := ""; var wave := 0; var left := 0; var waves: Array = []; var leaving := false; var drums: AudioStreamPlayer; var told := {}; var quiet := 0.0
+var fight := ""; var wave := 0; var left := 0; var waves: Array = []; var leaving := false; var drums: AudioStreamPlayer; var told := {}; var quiet := 0.0; var lamps: Array = []
 
 func begin() -> void:
 	Sfx.loop("fight", -60).volume_db = -60.0; M = data.mark; props = load("res://assets/models/props.glb").instantiate(); seed(Time.get_ticks_usec() if not OS.get_cmdline_user_args().has("--bot") else 7)
@@ -12,6 +12,7 @@ func begin() -> void:
 		if not k.begins_with("gates_"): continue
 		var g: String = k.substr(6); gates[g] = []
 		for a in M[k]: var n := prop("Gate", flat(a)); n.rotation.y = deg_to_rad(a[2]); n.position.y = -2.4; var s := solid(flat(a), Vector3(4.6, 3, 0.5), deg_to_rad(a[2])); s.collision_layer = 0; gates[g].append([n, s])
+	for l in M.get("lamps", []): var w := Waylamp.new(); add_child(w); w.setup(self, l); lamps.append(w)
 	open_up()
 func open_up() -> void: pass
 
@@ -24,9 +25,11 @@ func spawn(at: Vector3) -> Beast:
 	var b: Beast = beast.instantiate(); b.position = at; b.facing = Vector3(randf() - 0.5, 0, randf() - 0.5).normalized(); add_child(b); b.slain.connect(dropped.bind(b)); return b
 func bloom(at: Vector3) -> Bloom: var b := Bloom.new(); b.setup(props.get_node("Bloom").duplicate()); b.position = at; add_child(b); b.slain.connect(dropped.bind(b)); return b
 func foe(b: Foe, model: Node3D, at: Vector3, radius: float) -> Foe: b.setup(model, radius); b.position = at; b.facing = Vector3(randf() - 0.5, 0, 1).normalized(); add_child(b); b.slain.connect(dropped.bind(b)); return b
+func guard(at: Vector3, look_at := 0.0) -> Guard: var g: Guard = foe(Guard.new(), load("res://assets/models/guard.glb").instantiate(), at, 0.34); g.turn_to(deg_to_rad(look_at)); return g
 ## One of a wave: it lands, and it is awake.
 func arrive(kind: String, at: Vector3) -> Node3D:
 	if kind == "bloom": Sfx.play("thorns", -6); var o := bloom(at); o.reach = 14.0; return o
+	if kind == "guard": var g := guard(at); g.wake(); return g
 	var b := spawn(at); b.model.scale = Vector3(1.3, 0.3, 1.3); b.go(Beast.S.STALK); return b
 func bounty(p: Vector3) -> void: if ground(p) > 0.3 and hero.hp < Game.max_hp: thing("sip", Vector3(p.x, 0.5, p.z))
 func dropped(b: Node3D) -> void:          # the hurt are helped more often
@@ -63,7 +66,7 @@ func light(f: Dictionary) -> void:
 func resting() -> void:
 	for f in fires:
 		if hero.global_position.distance_to(f.at) > 1.5 or fight: continue
-		if not f.lit: light(f); Sfx.play("burn", -8); Game.rest = keep(f.at + Vector3(0, 0, 1.0), 0.5); hud.say("The fire will remember you.", 2.4); heal(99); Sfx.play("heal", -8)
+		if not f.lit: light(f); Sfx.play("burn", -8); Game.rest = keep(f.at + Vector3(0, 0, 1.0), 0.5); hud.say("The fire will remember you.", 2.4); hud.chart_mark(f.at); heal(99); Sfx.play("heal", -8)
 		elif hero.hp < Game.max_hp and quiet > 2.5: heal(99); Sfx.play("heal", -8)
 
 # ------------------------------------------------------------------ sealed courts
@@ -95,6 +98,11 @@ func won(_g: String) -> void: pass
 
 func hint(k: String, msg: String) -> void: if not told.has(k): told[k] = true; hud.say(msg, 3.6)
 
+func note(msg: String) -> void: if not told.has(msg): told[msg] = true; hud.tell(msg, 4.5)
+## A lamp caught. How many of this place burn now?
+func lamp_lit(_w: Waylamp) -> void: pass
+func lamps_burning() -> int: return lamps.filter(func(w): return w.lit).size()
+
 func go_out(e: Dictionary) -> void:
 	leaving = true; hero.frozen = true; hero.invuln = 99.0; Game.hp = hero.hp; var t := hud.fade_to(1.0, 0.7); t.tween_interval(0.25); t.tween_callback(func(): if not has_meta("bot"): Game.travel(e.to, e.entry))
 
@@ -104,9 +112,10 @@ func _physics_process(d: float) -> void:
 	if hero.state in [Hero.S.HURT, Hero.S.ATTACK]: quiet = 0.0
 	for x in things.duplicate():
 		x.node.position.y = x.at.y + 0.09 * sin(Air.t * 2.4); if x.kind != "ember": x.node.rotation.y += d * 1.6
-		if Vector2(p.x - x.at.x, p.z - x.at.z).length() < (2.0 if x.kind == "leap" else 0.8) and hero.state != Hero.S.DEAD: take(x)
+		if Vector2(p.x - x.at.x, p.z - x.at.z).length() < (2.4 if x.kind == "leap" else 0.8) and hero.state != Hero.S.DEAD: take(x)
 	if hero.hp <= 0: return
 	resting(); happen(p)
+	for n in M.get("notes", []): if fight == "" and Vector2(p.x - n[0], p.z - n[1]).length() < n[2]: note(n[3])
 	if fight == "" and not leaving:
 		for k in data.exits: var b: Array = data.exits[k].box; if p.x > b[0] and p.x < b[2] and p.z > b[1] and p.z < b[3]: go_out(data.exits[k]); return
 func happen(_p: Vector3) -> void: pass

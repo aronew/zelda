@@ -1,13 +1,22 @@
 extends Node
 ## godot -- --area=viaduct --bot=first|second [--frames=prefix] : plays the viaduct through the real input actions.
-## first: gate to gallery. second: back over the gaps, the guardian, the ivy, the way out. "downs" counts the times it would have died.
-const FIRST := [["go", 34, 36], ["go", 34, 27], ["go", 39.5, 24], ["go", 50, 24], ["go", 55, 24], ["until", "sealed"], ["go", 58.5, 20], ["go", 58.5, 14], ["go", 58.5, 7.6], ["until", "bridge"], ["free"], ["leap", 58.5, 9.95, 0, 1], ["leap", 58.5, 16.0, 0, -1], ["go", 55.2, 7], ["leap", 54.0, 7, -1, 0], ["go", 45, 7.4], ["leap", 44.4, 7.4, -1, 0], ["go", 34, 8.2], ["until", "heart2"]]
-## the secret court, from the terrace and back
-const THIRD := [["go", 28.4, 39.4], ["leap", 28.0, 39.4, -1, 0], ["go", 22.2, 39.4], ["until", "heart"], ["go", 23.6, 39.4], ["leap", 24.0, 39.4, 1, 0], ["go", 33, 39]]
-const SECOND := [["go", 34, 10.8], ["leap", 34, 11.4, 0, 1], ["go", 34, 20], ["go", 28.4, 23.6], ["leap", 27.2, 24, -1, 0], ["go", 21.4, 24.6], ["go", 14, 24], ["until", "warden"], ["ember"], ["go", 10.3, 18.2], ["burn"], ["go", 10.3, 16.5], ["go", 10.3, 13], ["end"]]
-## the harvest: the leaves and both fields to the orchard; the mill yard (start with --at=41.4,46.4) and out at the top
+## The viaduct in legs, each a route of its own. "downs" counts the times it would have died.
+## first: gate to the bell yard. second (--at=99,45 --done=toll,bells): hearth, names, watch, the wind's shrine and the leap.
+## third (--gifts=leap --at=79,26): the islets, the keeper, the Bell Warden, the ivy and out. fourth (--gifts=leap --at=34,64): gallery and garden.
+## old (--gifts=leap,ember --at=58.5,50), cairn (--at=78.2,75 --done=toll), loft (--at=108,46.5 --done=bells), secret (--gifts=leap), west (--gifts=leap --at=30.5,66.4): what lies off the road.
+const FIRST := [["go", 32.0, 80.8], ["lamp", "step"], ["go", 34, 78], ["go", 34, 69], ["go", 37.6, 64.4], ["lamp", "toll"], ["go", 39.5, 66], ["go", 50, 66], ["go", 55, 66], ["until", "toll"], ["go", 64, 66], ["go", 70, 66], ["go", 75, 64.9], ["lamp", "gate"], ["go", 77, 66.4], ["go", 81.5, 66.2], ["go", 96, 66.2], ["go", 101, 66.4], ["go", 106.4, 68.8], ["lamp", "market"], ["go", 105, 65], ["go", 105, 57], ["go", 105, 48.4], ["until", "bells"]]
+const SECOND := [["go", 90, 45], ["go", 85.2, 46.8], ["lamp", "hearth"], ["go", 85.4, 42.6], ["go", 81, 40], ["go", 81, 28], ["go", 78.6, 25.2], ["lamp", "names"], ["go", 86, 25.4], ["go", 96, 25.3], ["go", 102.6, 23.4], ["lamp", "watch"], ["go", 108, 25], ["go", 118, 24.9], ["go", 123, 25], ["until", "wind"], ["go", 125, 21], ["go", 125, 14], ["go", 125, 8.5], ["until", "bridge"], ["free"], ["go", 125, 10.4], ["leap", 125, 12.4, 0, 1], ["go", 125, 19]]
+const THIRD := [["go", 75.4, 23.6], ["leap", 74.3, 23.2, -1, -0.1], ["leap", 67.2, 22.1, -1, -0.5], ["leap", 60.4, 19.6, -1, 0.42], ["leap", 53.3, 21.8, -1, -0.1], ["go", 46, 20.6], ["go", 42.2, 19.8], ["lamp", "keeper"], ["go", 38, 18.6], ["leap", 31.1, 18.6, -1, 0], ["go", 22, 18.8], ["until", "warden"], ["ember"], ["go", 18.1, 13.0], ["burn", "north"], ["go", 18.1, 11.4], ["go", 18, 6], ["out", 18, 0.5]]
+const FOURTH := [["go", 34, 60], ["leap", 34, 57.4, 0, -1], ["go", 34, 50.6], ["until", "heart2"], ["leap", 34, 48.4, 0, -1], ["go", 34.4, 40], ["go", 36.4, 37], ["until", "garden"], ["go", 39.8, 32], ["go", 39.8, 26], ["go", 43, 21.4]]
+const OLD := [["go", 58.5, 46.2], ["burn", "watch"], ["go", 58.5, 42], ["go", 58.5, 35.6], ["go", 57.2, 34.5], ["until", "heart_old"], ["go", 59.4, 33.4], ["lamp", "you"]]
+const CAIRN := [["go", 78.2, 79], ["lamp", "graves"], ["go", 81.4, 80.8], ["go", 84.6, 81.6], ["go", 90, 81.5], ["until", "heart_cairn"], ["go", 84.6, 81.6]]
+const LOFT := [["go", 112.6, 45.4], ["go", 118, 45.2], ["until", "loft"], ["go", 112.6, 45.4]]
+const SECRET := [["go", 28.4, 81.4], ["leap", 28.0, 81.4, -1, 0], ["go", 22.2, 81.4], ["until", "heart"], ["go", 23.6, 81.4], ["leap", 24.0, 81.4, 1, 0], ["go", 33, 81]]
+const WEST := [["leap", 27.2, 66.4, -1, 0], ["go", 21.6, 66], ["go", 14, 66], ["go", 10.4, 64.6], ["lamp", "door"], ["go", 22, 65.8], ["leap", 23.0, 65.8, 1, 0]]
+## the harvest. east: the leaves and both fields to the orchard. north (start with --at=43,37): the mill yard, the hill and its lamp, the road on. isle (--gifts=leap): the heart you saw early
 const EAST := [["go", 16, 52], ["go", 9.6, 52.6], ["go", 6.0, 52.4], ["until", "cover_nook"], ["go", 11.6, 52.6], ["go", 16, 49.4], ["go", 16, 41], ["go", 14.6, 36.2], ["go", 24, 36], ["go", 32.4, 36], ["go", 38, 36.4], ["go", 47, 36.8], ["go", 52.6, 38.6], ["go", 58, 38.6], ["go", 64.6, 38.4], ["until", "heart_orchard"]]
-const NORTH := [["go", 43, 36.2], ["go", 42.8, 29.6], ["go", 42.8, 22], ["go", 43.2, 16.6], ["until", "yard"], ["go", 50, 13.8], ["go", 57.4, 13.4], ["go", 60.8, 11], ["go", 61, 5], ["out", 61, 2]]
+const NORTH := [["go", 43, 36.2], ["go", 42.8, 29.6], ["go", 42.8, 22], ["go", 43.2, 16.6], ["until", "yard"], ["go", 50, 13.4], ["go", 57.4, 13.4], ["go", 60.8, 11], ["go", 61.9, 9.4], ["lamp", "hill"], ["go", 61, 7.8], ["out", 61, 2.8]]
+const ISLE := [["go", 16, 42], ["go", 16.2, 36], ["go", 15.6, 30], ["leap", 15.5, 29.3, 0, -1], ["go", 15.5, 23.6], ["until", "heart_isle"], ["go", 15.5, 24.4], ["leap", 15.5, 24.9, 0, 1], ["go", 16.2, 31], ["go", 16, 41], ["go", 16, 58], ["out", 16, 61.5]]
 var area; var hero: Hero; var clock := 0.0; var cd := 0.0; var n := 0; var plan: Array = []; var shots := ""; var seen := {}; var downs := 0; var falls := 0; var was := 0; var step_t := 0.0; var worst := 9.0; var walk := false; var blasts := 0; var blast_t := 0.0; var began := Time.get_ticks_msec()
 func _ready() -> void:
 	area = get_parent(); area.set_meta("bot", true); hero = area.hero; plan = FIRST; RenderingServer.render_loop_enabled = false   # undrawn frames; needs --fixed-fps 60, remove if GPU particles are added
@@ -16,8 +25,11 @@ func _ready() -> void:
 		if a == "--walk": walk = true
 		if a == "--bot=second": plan = SECOND
 		if a == "--bot=third": plan = THIRD
+		var more := {"fourth": FOURTH, "old": OLD, "cairn": CAIRN, "loft": LOFT, "secret": SECRET, "west": WEST}
+		for k in more: if a == "--bot=" + k: plan = more[k]
 		if a == "--bot=east": plan = EAST
 		if a == "--bot=north": plan = NORTH
+		if a == "--bot=isle": plan = ISLE
 func steer(v: Vector3) -> void:
 	for a in ["left", "right", "up", "down"]: Input.action_release(a)
 	v.y = 0
@@ -31,7 +43,7 @@ func snap(tag: String) -> void:
 	for i in 3: await RenderingServer.frame_post_draw
 	get_viewport().get_texture().get_image().save_png("%s_%s.png" % [shots, tag]); RenderingServer.render_loop_enabled = false
 func done(ok: bool) -> void:
-	set_physics_process(false); print("AREABOT ", "PASS" if ok else "FAIL", " step=", n, "/", plan.size(), " ", plan[mini(n, plan.size() - 1)], " time=%.1f" % clock, " hp=", hero.hp, " downs=", downs, " falls=", falls, " leaps=", hero.leaps, " turned=", Shot.turned, " at=", hero.global_position, " fight=", area.fight, " left=", area.left, " done=", Game.done.keys(), " warden=", area.warden.seen.keys() if "warden" in area and is_instance_valid(area.warden) else [], " wheat=", Wheat.cut_ever, " pumpkins=", Pumpkins.smashed, " bursts=", Gourd.burst_count, " worst_ground=%.2f" % worst); get_tree().quit(0 if ok else 1)
+	set_physics_process(false); print("AREABOT ", "PASS" if ok else "FAIL", " step=", n, "/", plan.size(), " ", plan[mini(n, plan.size() - 1)], " time=%.1f" % clock, " hp=", hero.hp, " downs=", downs, " falls=", falls, " leaps=", hero.leaps, " turned=", Shot.turned, " at=", hero.global_position, " fight=", area.fight, " left=", area.left, " done=", Game.done.keys(), " near=", get_tree().get_nodes_in_group("beasts").filter(func(x): return x.global_position.distance_to(hero.global_position) < 7.0).map(func(x): return [x.get_script().get_global_name(), x.global_position, x.get("state")]), " state=", hero.state, " warden=", area.warden.seen.keys() if "warden" in area and is_instance_valid(area.warden) else [], " wheat=", Wheat.cut_ever, " pumpkins=", Pumpkins.smashed, " bursts=", Gourd.burst_count, " worst_ground=%.2f" % worst); get_tree().quit(0 if ok else 1)
 func next() -> void: n += 1; step_t = 0.0
 
 func fighting(p: Vector3) -> bool:
@@ -50,6 +62,8 @@ func fighting(p: Vector3) -> bool:
 		if l < 2.7 and cd < 0: hero.press("attack"); cd = 0.2
 		return true
 	if foe is Gourd and shots != "": snap("gourd_%s" % Gourd.S.keys()[foe.state].to_lower()); if foe.state == Gourd.S.ROLL: steer(-v); return true
+	if foe is Guard: snap("guard_%s" % Guard.S.keys()[foe.state].to_lower())
+	if foe is Guard and (foe.state == Guard.S.THRUST and foe.t < 0.8 or foe.state == Guard.S.BASH and foe.t < 0.55): Input.action_press("block"); steer(v * 0.2); return true
 	if foe is Straw and foe.state == Straw.S.AIM and foe.t > 0.7: Input.action_press("block"); steer(v * 0.2); snap("aim"); return true
 	if foe is Beast and (foe.state == Beast.S.LUNGE or foe.state == Beast.S.TELL and foe.t > 0.42) and l < 4.0: Input.action_press("block"); steer(Vector3.ZERO)
 	else:
@@ -79,15 +93,20 @@ func _physics_process(d: float) -> void:
 			if g.length() < 0.3: next()
 		"leap":
 			var g := Vector3(s[1], 0, s[2]) - p; g.y = 0; var before: int = seen.get("leapt%d" % n, -1)
-			if before >= 0 and hero.leaps > before: next(); return
+			if before >= 0 and hero.leaps > before:
+				next()
+				if n >= plan.size(): done(true)
+				return
 			if g.length() > 0.25 and step_t < 6.0: steer(g)
 			else: seen["leapt%d" % n] = hero.leaps; steer(Vector3(s[3], 0, s[4])); hero.press("dodge")
 		"until":
 			steer(Vector3.ZERO)
 			if Game.done.has(s[1]): print("BEAT ", s[1], " at %.1f s, hits " % clock, seen.get("hurt", 0)); next()
-			elif s[1] == "warden" and area.fight == "": steer(Vector3(10, 0, 23.6) - p)
+			elif s[1] == "warden" and area.fight == "": steer(Vector3(18, 0, 18.5) - p)
 			elif s[1] == "heart_orchard": steer(Vector3(66.6, 0, 36.8) - p)
-			elif s[1] == "heart2": steer(Vector3(34, 0, 8.2) - p)
+			elif s[1] == "heart_isle": steer(Vector3(15.5, 0, 22.6) - p)
+			elif area.M.has(s[1]) and s[1].begins_with("heart"): steer(area.flat(area.M[s[1]]) - p)
+			elif s[1] == "loft": steer(area.flat(area.M.loft_gift) - p)
 		"free":
 			steer(Vector3.ZERO); snap("gift")
 			if not hero.frozen: next()
@@ -95,8 +114,14 @@ func _physics_process(d: float) -> void:
 			steer(Vector3.ZERO)
 			for t in area.things: if t.kind == "ember": snap("ember"); steer(t.at - p)
 			if Game.ember: next()
+		"lamp":
+			steer(Vector3.ZERO)
+			if Game.done.has("lamp_" + s[1]):
+				if hero.lantern_up: hero.lantern_up = false
+				if step_t > 2.8: snap("lamp_" + s[1]); next()
+			elif step_t > 0.3 and not hero.lantern_up: hero.press("lantern"); step_t = 0.0
 		"burn":
-			if Game.done.has("burnt"):
+			if Game.done.has("burnt_" + s[1]):
 				steer(Vector3.ZERO)
 				if step_t > 0.9: snap("burn")
 				if step_t > 2.6: next()

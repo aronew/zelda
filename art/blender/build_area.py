@@ -10,7 +10,9 @@ from scipy.spatial import ConvexHull
 import inkkit; from inkkit import *
 from mathutils.bvhtree import BVHTree
 NAME = sys.argv[1] if len(sys.argv) > 1 else "viaduct"; P = importlib.import_module(NAME); OUT = os.path.join(HERE, "../../assets"); T0 = time.time()
-THEME = getattr(P, "THEME", "stone"); inkkit.MATS += ["floor", "earth"]; reset(); R = random.Random(5)
+inkkit.CAM = Vector((0, .68, -.73)); THEME = getattr(P, "THEME", "stone"); inkkit.MATS += ["floor", "earth"]; reset(); R = random.Random(5)
+if THEME == "field": import field
+else: import stonework
 STONE, DARK, FLOOR, EARTH = hexc("#786e59"), hexc("#565148"), hexc("#7b7056"), hexc("#554b3d")
 CELL = 14.0; inks = {}; solid = [[], []]; colliders = []
 def ink(x, y, kind="Stone"):
@@ -19,7 +21,9 @@ def ink(x, y, kind="Stone"):
     return inks[k]
 def remember(V, F): b = len(solid[0]); solid[0].extend(tuple(v) for v in V); solid[1].extend([b+k for k in f] for f in F)
 def block(x, y, z, size, col=STONE, coll=False, ivy=True, kind="Stone", **kw):
-    V, F, foot = ink(x, y, kind).chunk((x, y, z), size, col, R.randrange(10**6), **kw)
+    top = z+size[2]; inkkit.STEP[0] = .24 if top > -1 else .6
+    if top < -1.1: kw.update(hatch=0 if top < -1.8 else min(1, kw.get("hatch", 2)), cracks=0, chops=min(4, kw.get("chops", 5)))       # half lost in the mist
+    V, F, foot = ink(x, y, kind).chunk((x, y, z), size, col, R.randrange(10**6), **kw); inkkit.STEP[0] = .16
     if ivy: remember(V, F)
     if coll: colliders.append(foot)
 
@@ -38,6 +42,9 @@ def split(q, d=0):
     if w > h*1.15: m, n = L(a, b, t), L(e, c, u); split((a, m, n, e), d+1); split((m, b, c, n), d+1)
     else: m, n = L(a, e, t), L(b, c, u); split((a, b, n, m), d+1); split((m, n, c, e), d+1)
 split([(-1, 1), (P.SIZE[0], 1), (P.SIZE[0], -P.SIZE[1]), (-1, -P.SIZE[1])])
+for lo, hi in ((1, 99), (-999, -P.SIZE[1])):                              # roads that leave the plan at the top or the bottom
+    g = floor.intersection(shapely.box(-99, lo, 999, hi))
+    if not g.is_empty: a, b, c, t = g.bounds; split([(a-.5, t+.5), (c+.5, t+.5), (c+.5, b-.5 if lo < 0 else 1), (a-.5, b-.5 if lo < 0 else 1)])
 inner = floor.buffer(-.22); Z = .012
 def draw(pts, w, gap=.1, wob=.012, taper=.12):
     """One brush line on the paving, only where there is paving."""
@@ -121,8 +128,8 @@ if fall:
     for i in range(n):
         for j in range(2):
             cx, cy = x0+(j+.5)*(x1-x0)/2, y0+(i+.5)*(y1-y0)/n; F_ = Ink(900+i*2+j); F_.chunk((0, 0, -.62), ((x1-x0)/2*.99, (y1-y0)/n*1.0, .635), shade(FLOOR, R.uniform(.92, 1.02)), 950+i*2+j, chops=2, chop=.07, tilt=.012, hatch=2, ink=.02); F_.build(f"Fall{i}{j}", None, (cx, cy, 0))
-if getattr(P, "RUIN", None):
-    u = P.RUIN; arcade(u["x"][0], u["x"][1], -u["z"], 1.2, u["top"], u["span"], .4, STONE, 1.15, -9, .86, (1,))
+for u in getattr(P, "RUINS", []):
+    arcade(u["x"][0], u["x"][1], -u["z"], 1.2, u["top"], u["span"], .4, STONE, 1.15, -9, .86, (1,))
     n = max(1, round((u["x"][1]-u["x"][0])/u["span"])); s = (u["x"][1]-u["x"][0])/n
     for i in range(n+1):
         for k in range(R.randint(1, 3)): block(u["x"][0]+i*s+R.uniform(-.1, .1), -u["z"]+.6, .4+k*.85, (1.15, 1.2, .86), shade(STONE, .84), chops=4, chop=.2, tilt=.04, hatch=1)
@@ -155,16 +162,16 @@ def tree(x, y, h, r0, seed, depth=3):
     for k in range(6): a = k*1.05+r.uniform(-.2, .2); d = Vector((math.cos(a), math.sin(a), 0)); T.tube([b+Vector((0, 0, .4))+d*r0*.7, b+d*r0*1.9+Vector((0, 0, .12)), b+d*r0*r.uniform(2.6, 3.4)+Vector((0, 0, -.03))], [r0*.42, r0*.27, .02], black, 5, .02, True, cols=[bark, black, black, black, black])
     colliders.append([(x+math.cos(a)*r0*1.4, y+math.sin(a)*r0*1.4) for a in [k*math.pi/4 for k in range(8)]])
 for i, (x, z, h, r0) in enumerate(P.TREES): tree(x, -z, h, r0, 40+i)
-import field
 if THEME == "field": field.build(sys.modules[__name__])
+else: stonework.build(sys.modules[__name__])
 rubble = 0
-while rubble < (46 if THEME == "stone" else 26):                        # loose stones near the rims
+while rubble < (floor.area*.055 if THEME == "stone" else 26):                        # loose stones near the rims
     part = R.choice(parts); p = part.exterior.interpolate(R.uniform(0, part.exterior.length)); x, y = p.x+R.uniform(-.9, .9), p.y+R.uniform(-.9, .9)
     if not floor.buffer(-.35).contains(Point(x, y)) or deck.contains(Point(x, y)): rubble += .2; continue
     s = R.uniform(.14, .36); block(x, y, 0, (s, s*.8, s*.55), shade(STONE, R.uniform(.85, 1)), chops=4, chop=.3, tilt=.1, yaw=R.uniform(0, 3), hatch=0, cracks=0, ivy=False, ink=.016); rubble += 1
 # stumps of other piers, far below: they give the drop its depth
 stumps = 0; whole = floor.union(fall) if fall else floor
-for _ in range(900):
+for _ in range(int(P.SIZE[0]*P.SIZE[1]*.2)):
     x, y = R.uniform(-6, P.SIZE[0]+6), -R.uniform(-4, P.SIZE[1]+5); d = whole.distance(Point(x, y))
     if d < 2.2 or any(math.hypot(x-a, y-b) < 5.4 for a, b in [c[:2] for c in colliders if len(c) == 2]): continue
     colliders.append((x, y)); top = -R.uniform(2.0, 4.6); w = R.uniform(1.2, 2.4)
@@ -203,11 +210,11 @@ d = shapely.distance(floor.boundary, pts)*np.where(shapely.contains(floor, pts),
 json.dump({"size": P.SIZE, "q": Q, "edge": base64.b64encode(enc.tobytes()).decode(), "fall": [round(v, 3) for v in (fall.bounds[0], -fall.bounds[3], fall.bounds[2], -fall.bounds[1])] if fall else [], "mark": P.MARK, "ivy": ivy, "grass": P.GRASS, "perches": P.PERCHES,
     "exits": P.EXITS, "fore": P.FORE, "covers": getattr(P, "COVERS", []), **(field.data(sys.modules[__name__]) if THEME == "field" else {})}, open(os.path.join(OUT, "models", NAME+".json"), "w"))
 import prove; prove.check(P, enc.reshape(h, w)/32.0-4.0, Q, [[(x, -y) for x, y in c] for c in colliders])
-from PIL import Image, ImageDraw
-k = 4; s = 190/max(P.SIZE)*k; im = Image.new("RGBA", (200*k, 200*k)); D = ImageDraw.Draw(im); ox, oy = (200*k-P.SIZE[0]*s)/2, (200*k-P.SIZE[1]*s)/2
+from PIL import Image, ImageDraw          # the chart, 5 pixels to a unit
+k = 3; s = 5*k; im = Image.new("RGBA", (P.SIZE[0]*s, P.SIZE[1]*s)); D = ImageDraw.Draw(im); ox = oy = 0
 at = lambda g: [(ox+x*s, oy-y*s) for x, y in g.exterior.coords]; 
-for grow, col in ((1.0, "#0d0b0a"), (.62, "#d9c08c"), (.12, "#0d0b0a"), (-.12, "#6f6754")):
+for grow, col in ((.95, "#0d0b0a"), (.60, "#d9c08c"), (.14, "#0d0b0a"), (-.10, "#6f6754")):
     g = whole.buffer(grow)
     for q in getattr(g, "geoms", [g]): D.polygon(at(q), fill=col)
-im.resize((200, 200), Image.LANCZOS).save(os.path.join(OUT, "ui", f"map_{NAME}.png"))
+im.resize((P.SIZE[0]*5, P.SIZE[1]*5), Image.LANCZOS).save(os.path.join(OUT, "ui", f"map_{NAME}.png"))
 print("OK", NAME, "slabs", len(slabs), "ivy", len(ivy), "colliders", len(colliders), "stumps", stumps, "tris", sum(len(f)-2 for I in inks.values() for f in I.F), "cells", len(inks), "%.0fs" % (time.time()-T0))

@@ -7,7 +7,7 @@ var next := 0
 
 func _ready() -> void:
 	process_mode = PROCESS_MODE_ALWAYS
-	for n in ["swing1", "swing2", "swing3", "hit", "kill", "hurt", "block", "dodge", "step1", "step2", "step3", "grind", "click", "rune", "door", "growl", "lunge", "lantern", "gust", "wet", "flap", "caw", "fire", "ambience", "leap", "land", "fall", "spit", "bell", "slam", "thorns", "heal", "burn", "fight", "reap", "smash", "fuse", "burst", "creak", "twang", "rustle", "dusk"]:
+	for n in ["swing1", "swing2", "swing3", "hit", "kill", "hurt", "block", "dodge", "step1", "step2", "step3", "grind", "click", "rune", "door", "growl", "lunge", "lantern", "gust", "wet", "flap", "caw", "fire", "ambience", "leap", "land", "fall", "spit", "bell", "slam", "thorns", "heal", "burn", "fight", "reap", "smash", "fuse", "burst", "creak", "twang", "rustle", "dusk", "echo", "clank"]:
 		bank[n] = load("res://assets/audio/%s.wav" % n)
 	for i in 14:
 		var p := AudioStreamPlayer.new(); add_child(p); pool.append(p)

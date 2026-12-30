@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Emberfall</title>
-<meta name="claude:search" content="A playable action adventure prototype seen from a high three-quarter camera, drawn like an inked comic. A courtyard with a push-block door leads to a haunted harvest at dusk, with wheat to cut, walking pumpkins and scarecrow archers, and on to a broken viaduct over mist: bridges, sealed fights, a leap across the gaps, secrets and a stone guardian. Runs in the browser with keyboard, gamepad or touch.">
+<meta name="claude:search" content="A playable action adventure prototype seen from a high three-quarter camera, drawn like an inked comic. A courtyard with a push-block door leads to a long broken viaduct with dead lamps that remember who stood by them, a map that fills in as you explore, shield-bearing guards, leaf-covered secrets, a leap over the gaps and the Bell Warden, then on to a haunted harvest at dusk with wheat to cut, walking pumpkins and scarecrow archers.">
 <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Grenze+Gotisch:wght@600&family=Alegreya+Sans:wght@400;700&display=swap">
 <style>
@@ -21,8 +21,8 @@ button:disabled{background:#6e6353;cursor:default}button:focus-visible{outline:3
 <canvas id="canvas" tabindex="0"></canvas>
 <main id="cover">
 <h1>Emberfall</h1>
-<p>Push the stone onto the plate and leave by the rune door. Beyond it lies the Hollow Harvest, where not every pumpkin is a pumpkin and some leaves hide a way. North of the mill waits the Broken Viaduct, and its bell.</p>
-<p>WASD or arrows to move, J or click to slash (three-hit combo), K or right-click to block, Space to roll (and later to leap), L for the lantern. A slash sends embers back. Gamepad and touch work too. On a phone, turn it sideways.</p>
+<p>Push the stone onto the plate and leave by the rune door. Beyond it lies the Broken Viaduct, long and dark. Hold your lantern up to its dead lamps, and they will show you who stood there. Somewhere past the last gap a bell is ringing, and behind it lies the Hollow Harvest.</p>
+<p>WASD or arrows to move, J or click to slash (three-hit combo), K or right-click to block, Space to roll (and later to leap), L for the lantern, M for the map. A raised shield stops spears and embers, and a slash sends embers back. Gamepad and touch work too. On a phone, turn it sideways.</p>
 <button id="play" disabled>Loading</button>
 </main>
 <script src="$GODOT_URL"></script>
@@ -40,6 +40,16 @@ async function engine() {
   const s = h[0] === 0x1f && h[1] === 0x8b ? blob.stream().pipeThrough(new DecompressionStream('gzip')) : blob.stream();
   return new Response(s).arrayBuffer();
 }
+// The places beyond the courtyard are files of their own. Fetch them while it is being played.
+const road = {}; window.emberRoad = n => road[n] || '';
+async function roads(game) {
+  for (const n of ['viaduct', 'harvest']) for (let ok = false; !ok;) try {
+    const r = await fetch(n + '.pck'); if (!r.ok) throw new Error(r.status);
+    const all = +r.headers.get('content-length') || 0, parts = [], rd = r.body.getReader(); let got = 0;
+    for (;;) { const { done, value } = await rd.read(); if (done) break; parts.push(value); got += value.length; road[n] = (got / 1048576).toFixed(1) + (all > got ? ' of ' + (all / 1048576).toFixed(1) : '') + ' MB'; }
+    game.copyToFS('/packs/' + n + '.pck', await new Blob(parts).arrayBuffer()); ok = true;
+  } catch (e) { road[n] = 'No connection. Trying again.'; await new Promise(f => setTimeout(f, 4000)); }
+}
 const miss = Engine.getMissingFeatures({ threads: false });
 if (miss.length) fail('This browser is missing: ' + miss.join(', '));
 else engine().then(buf => {
@@ -47,7 +57,7 @@ else engine().then(buf => {
   window.fetch = (u, o) => String(u && u.url || u).endsWith('index.wasm') ? Promise.resolve(new Response(buf, { headers: { 'Content-Type': 'application/wasm' } })) : real(u, o);
   btn.disabled = false; btn.textContent = 'Play'; btn.focus();
   btn.onclick = () => { btn.disabled = true; btn.textContent = 'Lighting the lantern';
-    new Engine(cfg).startGame().then(() => { cover.remove(); document.getElementById('canvas').focus(); }, fail); };
+    const game = new Engine(cfg); game.startGame().then(() => { cover.remove(); document.getElementById('canvas').focus(); roads(game); }, fail); };
 }).catch(fail);
 addEventListener('contextmenu', e => e.preventDefault());
 }

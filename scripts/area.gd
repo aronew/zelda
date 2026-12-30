@@ -20,7 +20,7 @@ func cell(x: int, y: int) -> float: return (edge[clampi(y, 0, eh - 1) * ew + cla
 func ground(p: Vector3) -> float:
 	var x := p.x * eq - 0.5; var y := p.z * eq - 0.5; var i := floori(x); var j := floori(y); var u := x - i; var v := y - j
 	var g := lerpf(lerpf(cell(i, j), cell(i + 1, j), u), lerpf(cell(i, j + 1), cell(i + 1, j + 1), u), v)
-	if bridge_up: g = maxf(g, minf(minf(p.x - fall.position.x, fall.end.x - p.x), minf(p.z - fall.position.y + 1.0, fall.end.y + 1.0 - p.z)))
+	if bridge_up: var a := 1.0 if fall.size.x > fall.size.y else 0.0; var b := 1.0 - a; g = maxf(g, minf(minf(p.x - fall.position.x + a, fall.end.x + a - p.x), minf(p.z - fall.position.y + b, fall.end.y + b - p.z)))      # it lies a little way onto both banks
 	return g
 
 ## The nearest standing place at least r from an edge.
@@ -36,7 +36,7 @@ func keep(p: Vector3, r: float) -> Vector3:
 ## Where a leap from here comes down, or null when it would not cross a drop. The aim is forgiving.
 func landing(from: Vector3, dir: Vector3) -> Variant:
 	for a in [0.0, 0.12, -0.12, 0.25, -0.25, 0.4, -0.4]:
-		var over := false; var way := dir.rotated(Vector3.UP, a)
+		var over := false; var way := dir.rotated(Vector3.UP, a); if walled(from, from + way * 5.2): continue
 		for i in range(4, 52):
 			var g := ground(from + way * i * 0.1)
 			if g < 0.0:
@@ -44,6 +44,12 @@ func landing(from: Vector3, dir: Vector3) -> Variant:
 				over = true
 			elif over and g > 0.42 and inside(from + way * i * 0.1) and empty(from + way * i * 0.1): return from + way * i * 0.1
 	return null
+
+## Ivy is as good as a wall to the wind: nobody leaps round it.
+var barriers: Array = []      # [x, z] of the ivy still standing
+func walled(a: Vector3, b: Vector3) -> bool:
+	for w in barriers: if (a.z - w[1]) * (b.z - w[1]) < 0.0 and absf(lerpf(a.x, b.x, (w[1] - a.z) / (b.z - a.z)) - w[0]) < 8.0: return true
+	return false
 
 var pen := Vector4.ZERO      # while a court is sealed: middle x, z and radii
 func inside(p: Vector3) -> bool: return pen == Vector4.ZERO or Vector2((p.x - pen.x) / pen.z, (p.z - pen.y) / pen.w).length() < 1.0
@@ -57,7 +63,7 @@ func clear(a: Vector3, b: Vector3) -> bool:
 	return true
 
 func _ready() -> void:
-	hud.hero = hero; hud.use_map("map_" + Game.place, data.size); hero.hp_changed.connect(func(h): hud.set_hp(h); hud.hurt = 1.0); hero.died.connect(on_died); hud.set_hp(hero.hp)
+	hud.hero = hero; hud.use_map(Game.place, data); hero.hp_changed.connect(func(h): hud.set_hp(h); hud.hurt = 1.0); hero.died.connect(on_died); hud.set_hp(hero.hp)
 	hero.collision_mask = 5; dress(); focus = hero.global_position; track(1.0)
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--fx="): add_child(load("res://scripts/dev_fx.gd").new())
@@ -71,7 +77,7 @@ func begin() -> void: pass         # what happens here
 func dress() -> void:
 	seed(4); var leaf := leaf_mesh(); var lm := leaf_material(); ivy(data.ivy, leaf, lm)
 	var pts := []
-	while pts.size() < 120: var p := Vector3(randf() * data.size[0], 0, randf() * data.size[1]); if ground(p) > 0.4: pts.append(p)
+	while pts.size() < clampi(int(data.size[0] * data.size[1] / 26.0), 120, 420): var p := Vector3(randf() * data.size[0], 0, randf() * data.size[1]); if ground(p) > 0.4: pts.append(p)
 	litter = Litter.new(); add_child(litter); var fm := lm.duplicate(); fm.set_shader_parameter("sway", 0.0); litter.setup(pts, leaf, fm)
 	var gr := []
 	for g in data.grass: gr.append([g[0], 0, g[1]])

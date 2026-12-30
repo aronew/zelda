@@ -29,6 +29,9 @@ def empty(name, parent=None, loc=(0, 0, 0)):
     o = bpy.data.objects.new(name, None); bpy.context.collection.objects.link(o)
     o.parent = parent; o.location = loc; return o
 
+CAM = None      # the way the camera looks, for things that never turn: lines and outlines it can never see are left out
+STEP = [.16]    # how finely brush strokes are cut
+
 class Ink:
     def __init__(self, seed=0):
         self.V, self.F, self.C, self.S, self.M = [], [], [], [], []
@@ -57,6 +60,12 @@ class Ink:
                 if a.length > 1e-9:
                     a.normalize()
                     for k in f: N[k] += a
+            if CAM is not None:          # an outline only shows round the back of what faces you
+                def away(f):
+                    a = Vector()
+                    for i in range(len(f)): a += V[f[i]].cross(V[f[(i+1) % len(f)]])
+                    return a.length < 1e-9 or a.normalized().dot(CAM) > -.5
+                F = [f for f in F if away(f)]
             H = []
             for v, n in zip(V, N):
                 n = n.normalized() if n.length > 1e-6 else Vector((0, 0, 1))
@@ -64,9 +73,9 @@ class Ink:
             self._add(H, [list(reversed(f)) for f in F], INK, False, "hull")
         return V
 
-    def stroke(self, pts, width=.022, wobble=.008, taper=.35, step=.16, gap=0.0, color=INK):
+    def stroke(self, pts, width=.022, wobble=.008, taper=.35, step=None, gap=0.0, color=INK):
         """Brush stroke through pts; tapered ends, uneven pressure, optional dry gaps."""
-        P = [Vector(p) for p in pts]; out = []
+        P = [Vector(p) for p in pts]; out = []; step = step or STEP[0]
         for a, b in zip(P, P[1:]):
             n = max(1, int((b-a).length/step))
             out += [a.lerp(b, i/n) for i in range(n)]
@@ -168,12 +177,13 @@ class Ink:
         cols = [shade(color, 1+r.uniform(-jitter, jitter)-(.10 if f.normal.z < .5 else 0)) for f in bm.faces]
         self.mesh(V, F, cols, False, hull)
         for e in bm.edges:
+            if CAM is not None and all(f.normal.dot(CAM) > .5 for f in e.link_faces): continue
             if len(e.link_faces) == 2 and e.calc_face_angle(0) > .12 and max(v.co.z for v in e.verts) > .03+center[2]:
                 a, b = e.verts[0].co, e.verts[1].co
                 if (b-a).length > .07:
                     self.stroke([a, b], ink*r.uniform(.6, 1.15), .006, gap=.04 if r.random() < .5 else 0)
         for f in bm.faces:
-            if f.calc_area() < .12 or f.normal.z < -.2: continue
+            if f.calc_area() < .12 or f.normal.z < -.2 or CAM is not None and f.normal.dot(CAM) > .5: continue
             c = f.calc_center_median(); n = f.normal
             u = Vector((1, 0, 0)) if abs(n.z) > .5 else Vector((-n.y, n.x, 0)).normalized()
             u = (u-n*u.dot(n)).normalized(); w = n.cross(u)

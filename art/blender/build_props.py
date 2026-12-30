@@ -31,6 +31,12 @@ def props():
     P = [(0, -.32), (.30, .02), (.31, .19), (.18, .29), (.05, .24), (0, .15), (-.05, .24), (-.18, .29), (-.31, .19), (-.30, .02)]; n = len(P)
     V = [(x, y, z) for y in (-.09, .09) for x, z in P]+[(0, -.15, .02), (0, .15, .02)]
     I.mesh(V, [[k, (k+1) % n, 2*n] for k in range(n)]+[[n+(k+1) % n, n+k, 2*n+1] for k in range(n)]+[[k, n+k, n+(k+1) % n, (k+1) % n] for k in range(n)], [S("#d64235", 1 if k in (0, 1, 2, 8, 9) else 1.15) for k in range(n)]+[S("#8c2523")]*(2*n), hull=.035); I.stroke([(.12, -.13, .2), (.2, -.12, .16), (.22, -.12, .08)], .03, 0, .5, color=(1, .85, .8)); I.build("HeartMesh", h)
+    w = empty("Waylamp"); I = Ink(30); I.chunk((0, 0, 0), (.46, .44, .22), DARK, 91, chops=4, chop=.2); IR, IRL = S("#3a3431"), S("#5a504a")          # a crooked iron post with a lantern hung from it
+    I.tube([(0, 0, .15), (.02, 0, .8), (-.03, 0, 1.45), (.02, 0, 1.92), (.17, -.02, 2.10), (.36, -.03, 2.08), (.42, -.03, 1.98)], [.062, .05, .046, .042, .036, .03, .022], IR, 7, .026, False, cols=[IRL, IR, IR, IRL, IR, IR, IR])
+    I.tube([(.0, 0, 1.55), (.16, -.02, 1.82), (.20, -.02, 2.06)], [.022, .02, .016], IR, 5, .016, True); I.tube([(-.10, 0, .62), (.10, 0, .64)], [.055]*2, IRL, 6, .018, False); I.build("WaylampMesh", w)
+    b = empty("LampBox", w, (.42, -.03, 1.99)); I = Ink(31); I.tube([(0, 0, .02), (0, 0, -.10)], [.012]*2, IR, 4, .010); I.tube([(0, 0, -.08), (0, 0, -.13), (0, 0, -.21)], [.025, .11, .165], IR, 6, .022, False, cols=[IRL, IR, IR]); I.tube([(0, 0, -.50), (0, 0, -.56)], [.15, .12], IR, 6, .022, False)
+    for k in range(6): a = (k+.5)*math.pi/3; I.tube([(math.cos(a)*.135, math.sin(a)*.135, -.20), (math.cos(a)*.13, math.sin(a)*.13, -.51)], [.014]*2, IR, 4, .010, False)
+    I.build("LampMesh", b); I = Ink(32); I.tube([(0, 0, -.22), (0, 0, -.36), (0, 0, -.50)], [.10, .115, .10], (1, .70, .28), 6, 0, False, mat="glow"); I.build("LampGlow", b); I = Ink(33); I.tube([(0, 0, -.22), (0, 0, -.36), (0, 0, -.50)], [.10, .115, .10], S("#262120"), 6, 0, False); I.build("LampDark", b)
     export(os.path.join(OUT, "props.glb"))
 def warden():
     """The Bell Warden: a stooped stone keeper with a cracked bell for a head. Faces -Y; about 2.9 high."""
@@ -124,4 +130,71 @@ def harvest():
             if r.random() < .22: continue
             z0 = .95+j*.62; z1 = z0+.60; e0, e1 = r.uniform(.55, .86), r.uniform(.55, .86); q = [P_(.03, z0, -.13), P_(e0*.5, z0+r.uniform(-.02, .10), -.15), P_(e0, z0+r.uniform(0, .2), -.13), P_((e0+e1)/2-r.uniform(.05, .2), (z0+z1)/2, -.15), P_(e1, z1, -.13), P_(.03, z1, -.13)]; c = shade(CV, r.uniform(.8, 1.05)); I.mesh(q, [[0, 1, 2, 3, 4, 5]], c, hull=0); I.mesh([v+Vector((0, .012, 0)) for v in q], [[5, 4, 3, 2, 1, 0]], shade(c, .6), hull=0); I.stroke(q+[q[0]], .024, .004, .05)
     I.build("SailsMesh", s); export(os.path.join(OUT, "harvest_props.glb"))
-props(); warden(); harvest(); print("OK props")
+def people():
+    """Those who stood by the lamps, as the light remembers them. Simple shapes: the echo shader does the rest. All face -Y, a grown man is about 1.6 high."""
+    reset(); L, M_, D, B = (.95,)*3, (.66,)*3, (.40,)*3, (1.6, 1.5, 1.2)
+    def person(n, h=1.55, w=1.0, lean=0.0, head="hood", R=((-.28, -.06, .98), (-.24, -.16, .72)), Lf=((.28, -.06, .98), (.24, -.16, .72)), kneel=False, seed=1, back=0.0):
+        e = empty(n); I = Ink(seed); k = h/1.55; y = lambda z: -lean*(z/h)**1.6*.55-back; col = [M_, L, M_, D, M_, D, D, D, M_]; V = lambda p: (p[0]*k, p[1]*k+y(p[2]*k), p[2]*k)
+        if kneel: I.tube([(0, .10, .02), (0, .06, .20), (0, y(.42*k), .42*k), (0, y(.86*k), .86*k), (0, y(1.0*k), 1.0*k)], [(.36, .42), (.32, .36), (.21*w, .19), (.25*w, .16), (.10, .09)], M_, 9, .03, False, cols=col)
+        else: I.tube([(0, 0, .02), (0, y(.4*k), .4*k), (0, y(.8*k), .8*k), (0, y(1.14*k), 1.14*k), (0, y(1.28*k), 1.28*k)], [(.34*w, .30), (.27*w, .23), (.21*w, .17), (.26*w, .16), (.10, .09)], M_, 9, .03, False, cols=col)
+        z = (1.12 if kneel else 1.40)*k; yy = y(z)-.02*k; I.ball((0, yy, z), (.125*k, .135*k, .145*k), L, 9, 7, .026)
+        if head == "hood": I.tube([(0, yy+.05, z-.16*k), (0, yy+.05, z), (0, yy+.03, z+.13*k), (0, yy-.05, z+.19*k)], [(.18*k, .15*k), (.175*k, .165*k), (.12*k, .12*k), (.02, .02)], M_, 9, .026, False, cols=[M_, D, M_, D, D, D, M_, D, M_])
+        if head == "hat": I.tube([(0, yy, z+.07*k), (0, yy, z+.10*k)], [.27*k, .25*k], D, 12, .024, False); I.tube([(0, yy, z+.09*k), (0, yy+.01, z+.24*k)], [.14*k, .10*k], M_, 9, .024, False, cols=[M_, D, M_])
+        if head == "helm": I.tube([(0, yy, z+.02*k), (0, yy, z+.05*k)], [.21*k, .19*k], D, 12, .024, False); I.tube([(0, yy, z+.04*k), (0, yy, z+.17*k), (0, yy, z+.23*k)], [.155*k, .12*k, .03*k], M_, 9, .024, False, cols=[M_, L, D])
+        if head == "beard": I.tube([(0, yy-.09*k, z-.03*k), (0, yy-.15*k, z-.16*k), (0, yy-.13*k, z-.32*k)], [(.10*k, .06*k), (.09*k, .05*k), .015], L, 7, .022, False); I.tube([(0, yy+.02, z+.07*k), (0, yy+.03, z+.16*k)], [.14*k, .07*k], D, 8, .02, False)
+        if head == "hair":
+            for q in range(13): a = q*2.4; b = .3+.6*(q/13); d = Vector((math.cos(a)*math.cos(b), math.sin(a)*math.cos(b)+.15, math.sin(b)+.1)); I.spike(Vector((0, yy, z+.02))+d*.08, Vector((0, yy, z+.02))+d*.29*k, .07*k, L, n=4, hull=.02, cols=[L, M_])
+        sh = .92 if kneel else 1.16
+        for s, A in ((-1, R), (1, Lf)):
+            if A: p = [(s*.20*w, 0, sh-.02), *A]; q = [V(v) for v in p]; I.tube(q, [.085*k, .075*k, .055*k], M_, 7, .024, False, cols=[M_, L, D, D]); I.ball(q[-1], .055*k, L, 6, 5, .018)
+        return e, I, V
+    def lamp_(I, c, s=1.0): x, y, z = c; I.tube([(x, y, z), (x, y, z+.05*s)], [.02*s, .10*s], D, 6, .016, False); I.tube([(x, y, z-.20*s), (x, y, z)], [.085*s, .095*s], B, 6, .012, False); I.tube([(x, y, z-.25*s), (x, y, z-.20*s)], [.07*s, .10*s], D, 6, .016, False)
+    def done(n, I): I.build(n+"Mesh", bpy.data.objects[n])
+    e, I, V = person("Child", .95, .9, .25, "hair", ((-.26, -.30, .62), (-.05, -.44, .55)), ((.26, -.30, .62), (.05, -.44, .55)), True, 3); I.tube([(-.10, -.10, .16), (-.10, -.40, .34), (-.09, -.46, .02)], [.09, .08, .06], M_, 6, .022, False); I.tube([(.10, -.10, .16), (.10, -.40, .34), (.09, -.46, .02)], [.09, .08, .06], M_, 6, .022, False); done("Child", I)
+    e, I, V = person("Toll", 1.6, 1.15, 0, "hat", ((-.34, -.30, 1.12), (-.24, -.62, 1.30)), ((.32, 0, .92), (.22, -.12, .74)), seed=5); I.ball(V((-.24, -.66, 1.34)), (.05, .03, .09), L, 6, 5, .016); I.tube([V((.22, -.14, .60)), V((.22, -.12, .86))], [.05, .05], L, 6, .02); done("Toll", I)
+    e, I, V = person("Sentry", 1.62, 1.1, 0, "helm", ((-.36, -.10, 1.0), (-.36, -.26, 1.12)), ((.30, .02, .92), (.26, -.04, .68)), seed=7); I.tube([(-.38, -.28, .02), (-.38, -.28, 2.1)], [.024, .022], M_, 6, .018); I.spike((-.38, -.28, 2.08), (-.38, -.28, 2.42), .06, L, n=4, hull=.02); done("Sentry", I)
+    e, I, V = person("Mourner", 1.55, 1, .75, "hood", ((-.24, -.18, .60), (-.06, -.30, .44)), ((.24, -.18, .60), (.06, -.30, .44)), True, 9); p = V((0, -.36, .40)); lamp_(I, p, .9); done("Mourner", I)
+    e, I, V = person("Peddler", 1.5, 1.2, .15, "hat", ((-.34, -.12, .90), (-.30, -.36, .84)), ((.36, -.30, 1.14), (.34, -.52, 1.42)), seed=11); I.chunk((-.06, -.40, .78), (.74, .34, .07), M_, 4, chops=0, tilt=0, ink=0.001, hatch=0, cracks=0)
+    for k in range(6): I.tube([(-.34+.11*k, -.42+.08*(k % 2), .85), (-.34+.11*k, -.42+.08*(k % 2), 1.0)], [.026, .022], B if k % 3 == 0 else L, 5, .012)
+    p = V((.34, -.54, 1.46)); I.tube([p, (p[0], p[1], p[2]+.16)], [.028, .022], B, 5, .014); done("Peddler", I)
+    e, I, V = person("Wright", 1.42, 1.05, .55, "beard", ((-.32, -.26, 1.02), (-.12, -.50, 1.18)), ((.32, -.26, 1.02), (.12, -.50, 1.18)), seed=13); p = V((0, -.54, 1.16)); lamp_(I, p, 1.25); done("Wright", I)
+    e, I, V = person("Lighter", 1.62, 1.0, .12, "hood", ((-.42, -.10, 1.10), (-.52, -.10, 1.34)), ((.42, -.10, 1.10), (.52, -.10, 1.34)), seed=15); I.tube([(-1.0, .02, 1.30), (-.5, 0, 1.38), (0, .06, 1.40), (.5, 0, 1.38), (1.0, .02, 1.30)], [.03, .036, .04, .036, .03], M_, 6, .02)
+    for s in (-1, 1):
+        for q in (.62, .94): I.tube([(s*q, .01, 1.33), (s*q, 0, 1.02 if q > .8 else .86)], [.008]*2, D, 4, .010); lamp_(I, (s*q, 0, .98 if q > .8 else .82), 1.05)
+    done("Lighter", I)
+    e, I, V = person("Scribe", 1.5, .95, .35, "hood", ((-.26, -.32, 1.0), (-.12, -.58, 1.22)), ((.28, -.14, .70), (.20, -.44, .72)), True, 17); p = V((-.12, -.58, 1.22)); I.spike(p, (p[0]+.03, p[1]-.10, p[2]+.12), .022, L, n=4, hull=.012); done("Scribe", I)
+    e, I, V = person("Lookout", 1.58, 1, .35, "hood", ((-.36, -.20, 1.28), (-.12, -.22, 1.50)), ((.30, -.24, .90), (.28, -.44, .84)), seed=19); done("Lookout", I)
+    e, I, V = person("Knocker", 1.56, 1, .45, "hood", ((-.34, -.30, 1.40), (-.24, -.50, 1.62)), ((.32, -.30, 1.10), (.20, -.52, 1.22)), seed=21); done("Knocker", I)
+    e, I, V = person("Wife", 1.5, 1.05, .1, "hood", ((-.30, -.16, .96), (-.10, -.34, .98)), ((.30, -.16, .96), (.10, -.34, .98)), seed=23); I.ball(V((0, -.38, .96)), (.15, .13, .08), M_, 8, 5, .02); done("Wife", I)
+    e, I, V = person("You", 1.5, .95, 0, "hair", ((-.30, .02, .92), (-.32, -.06, .66)), ((.30, -.08, .96), (.36, -.24, .84)), seed=25); p = V((.36, -.26, .80)); lamp_(I, p, 1.1); I.tube([(-.05, .10, 1.24), (.20, .34, 1.10), (.42, .62, 1.06), (.70, .84, .92)], [(.16, .05), (.15, .04), (.13, .035), (.02, .01)], D, 6, .024, False); done("You", I)
+    e, I, V = person("Keeper", 1.75, 1.35, .3, "beard", ((-.40, -.08, .98), (-.34, -.24, .74)), ((.38, -.12, 1.0), (.18, -.34, 1.06)), seed=27); I.tube([(-.36, -.28, .06), (-.36, -.28, .92)], [.03, .028], M_, 6, .02); I.chunk((-.36, -.28, .0), (.40, .20, .22), D, 9, chops=2, chop=.1, tilt=.02, ink=.001, hatch=0, cracks=0); done("Keeper", I)
+    e, I, V = person("Reaper", 1.6, 1.05, .2, "hat", ((-.32, -.22, .98), (-.10, -.44, .92)), ((.32, -.22, 1.06), (.26, -.46, 1.24)), seed=29); I.tube([(-.62, -.50, .25), (-.10, -.48, .92), (.42, -.44, 1.62)], [.022]*3, M_, 6, .016); I.tube([(.42, -.44, 1.62), (.12, -.62, 1.86), (-.34, -.70, 1.84)], [(.05, .016), (.045, .014), (.006, .004)], L, 5, .016, False); done("Reaper", I)
+    e, I, V = person("Stuffer", 1.5, 1.1, .25, "beard", ((-.32, -.30, 1.1), (-.18, -.52, 1.26)), ((.32, -.30, 1.1), (.18, -.52, 1.26)), seed=31); p = V((0, -.56, 1.26)); I.tube([(0, p[1], p[2]), (0, p[1], p[2]+.03)], [.26, .24], D, 11, .022, False); I.tube([(0, p[1], p[2]+.02), (.05, p[1], p[2]+.24)], [.13, .05], M_, 8, .022, False); done("Stuffer", I)
+    e, I, V = person("Girl", 1.15, .95, 0, "hair", ((-.30, -.36, 1.16), (-.26, -.68, 1.24)), ((.28, 0, .92), (.24, -.08, .70)), seed=33); done("Girl", I)
+    export(os.path.join(OUT, "people.glb"))
+
+def guard():
+    """The Hollow Guard: a dead watchman behind a tall shield. Faces -Y, about 1.75 high; the shield is on its left arm, the spear in its right."""
+    reset(); IRN, IRD, IRL, TAB, TABD, WD, WDD, EM = S("#5b5650"), S("#38342f"), S("#7d766a"), S("#5c2e2d"), S("#3b2020"), S("#5f4c3b"), S("#40332a"), S("#a89d86"); r = random.Random(6)
+    g = empty("Guard"); b = empty("GBody", g, (0, 0, .74)); I = Ink(1); I.tube([(0, 0, -.14), (0, 0, .08), (0, -.01, .34), (0, 0, .54), (0, .01, .64)], [(.21, .17), (.22, .18), (.28, .21), (.26, .18), (.12, .11)], IRN, 10, .034, False, cols=[IRN, IRL, IRN, IRD, IRN, IRD, IRD, IRD, IRD, IRN])
+    for k in range(9): a = -math.pi/2+(k-4)*.64; x, y = math.cos(a), math.sin(a); I.tube([(x*.20, y*.17, -.04), (x*.28, y*.23, -.26), (x*.31, y*.26, -.46-(k % 3)*.05)], [(.10, .03), (.10, .028), (.04, .014)], TAB if k % 2 else TABD, 5, .022, False)
+    I.tube([(0, -.205, .44), (.01, -.225, .16), (0, -.25, -.20), (.02, -.27, -.44)], [(.12, .018), (.12, .018), (.13, .02), (.03, .01)], TAB, 6, .022, False, cols=[TAB, TABD, TAB]); I.stroke([(-.05, -.25, .30), (.05, -.25, .24)], .03, .004, .4, color=EM)
+    for s in (-1, 1): I.chunk((s*.30, 0, .40), (.24, .30, .20), IRN, 20+s, chops=4, chop=.25, tilt=.08, yaw=s*.2, hatch=1, cracks=.4, hull=.03)
+    I.build("GBodyMesh", b); h = empty("GHead", b, (0, -.03, .66)); I = Ink(2); I.ball((0, .0, .13), (.13, .14, .15), hexc("#1b1715"), 9, 6, .02)
+    I.tube([(0, 0, .16), (0, 0, .20)], [.255, .235], IRD, 13, .026, False, cols=[IRN, IRD, IRL, IRN]); I.tube([(0, 0, .19), (0, 0, .31), (0, 0, .40), (0, 0, .44)], [.185, .165, .09, .02], IRN, 10, .026, False, cols=[IRN, IRL, IRN, IRD, IRN]); I.stroke([(-.05, -.18, .22), (-.02, -.165, .30), (-.06, -.13, .37)], .022, .006, .5)
+    I.tube([(0, .06, .15), (0, .05, -.02), (0, .02, -.10)], [(.17, .13), (.19, .16), (.22, .18)], IRD, 9, .024, False, cols=[IRD, IRN, IRD])
+    for s in (-1, 1): I.mesh([(s*.025, -.142, .115), (s*.092, -.118, .140), (s*.096, -.112, .105), (s*.040, -.140, .090)], [[0, 1, 2, 3] if s > 0 else [3, 2, 1, 0]], RED, hull=0, mat="glow")
+    I.build("GHeadMesh", h)
+    for s, n in ((-1, "R"), (1, "L")):
+        a = empty("GArm"+n, b, (s*.30, 0, .46)); f = empty("GFore"+n, a, (0, 0, -.27)); I = Ink(5+s); I.tube([(0, 0, .04), (0, 0, -.14), (0, 0, -.28)], [.085, .08, .07], IRD, 7, .024, False, cols=[IRD, IRN, IRD]); I.build("GArmMesh"+n, a); I = Ink(7+s); I.tube([(0, 0, .02), (0, 0, -.12), (0, 0, -.25)], [.075, .088, .065], IRN, 7, .024, False, cols=[IRN, IRL, IRD]); I.ball((0, 0, -.28), .07, IRD, 7, 5, .02); I.build("GForeMesh"+n, f)
+        l = empty("GLeg"+n, g, (s*.12, 0, .62)); I = Ink(10+s); I.tube([(0, 0, .04), (0, -.01, -.28), (0, .01, -.52)], [.10, .085, .075], IRD, 7, .026, False, cols=[IRD, IRN, IRD]); I.chunk((0, -.05, -.62), (.17, .28, .12), IRD, 31+s, chops=3, chop=.2, tilt=.03, hatch=0, cracks=0, hull=.024); I.build("GLegMesh"+n, l)
+    sp = empty("Spear", bpy.data.objects["GForeR"], (0, 0, -.28)); I = Ink(14)            # along -Y from the hand
+    I.tube([(0, .85, 0), (0, 0, 0), (0, -1.10, 0)], [.022, .026, .024], WD, 6, .020, False, cols=[S("#7d6750"), WD, WDD]); I.tube([(0, -1.05, 0), (0, -1.18, 0), (0, -1.30, 0), (0, -1.62, 0)], [(.035, .035), (.03, .03), (.085, .022), (.004, .004)], IRL, 6, .022, False, cols=[IRL, IRN, IRL]); I.tube([(0, -.96, .0), (.02, -.92, -.13), (.05, -.80, -.24)], [(.05, .012), (.05, .012), (.01, .006)], TAB, 5, .014, False); I.build("SpearMesh", sp)
+    sd = empty("Tower", bpy.data.objects["GForeL"], (0, -.10, -.22)); I = Ink(15)           # its face looks along -Y
+    P = [(-.33, .50), (-.12, .58), (.12, .58), (.33, .50), (.35, .05), (.27, -.42), (0, -.66), (-.27, -.42), (-.35, .05)]; n = len(P); bow = lambda x: -.13*(1-(x/.36)**2)
+    V = [(x, bow(x), z) for x, z in P]+[(x, bow(x)+.07, z) for x, z in P]+[(0, -.15, .06), (0, -.05, .06)]; I.mesh(V, [[k, (k+1) % n, 2*n] for k in range(n)][::1]+[[n+(k+1) % n, n+k, 2*n+1] for k in range(n)]+[[k, n+k, n+(k+1) % n, (k+1) % n] for k in range(n)], [shade(WD, 1.08 if k in (0, 1, 7, 8) else .86) for k in range(n)]+[WDD]*(2*n), hull=.04)
+    rim = [(x*.93, bow(x*.93)-.022, z*.94) for x, z in P]; I.stroke(rim+[rim[0]], .055, .003, .02, color=IRL); I.stroke([(x*.80, bow(x*.8)-.026, z*.83) for x, z in P+[P[0]]], .016, .004, .05)
+    for x in (-.16, 0, .16): I.stroke([(x, bow(x)-.03, .46), (x, bow(x)-.034, .06), (x*.8, bow(x)-.03, -.42)], .014, .004, .2, gap=.08)
+    I.tube([(0, -.155, .22), (0, -.155, .14), (0, -.16, .00), (0, -.155, -.05)], [(.045, .02), (.09, .025), (.125, .03), (.14, .02)], EM, 8, .016, False); I.stroke([(0, -.19, -.07), (0, -.19, -.13)], .05, 0, .3, color=EM)          # a bell on it
+    I.stroke([(.10, -.16, .40), (.18, -.15, .24), (.13, -.16, .12)], .022, .008, .5); I.stroke([(-.22, -.12, -.12), (-.10, -.15, -.24), (-.14, -.13, -.36)], .020, .008, .5); I.build("TowerMesh", sd); export(os.path.join(OUT, "guard.glb"))
+props(); people(); guard(); warden(); harvest(); print("OK props")

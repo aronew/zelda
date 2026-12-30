@@ -37,7 +37,8 @@ func _physics_process(d: float) -> void:
 	if not hero: hero = get_tree().get_first_node_in_group("hero")
 	if asleep: return
 	t += d; knock = knock.move_toward(Vector3.ZERO, 26.0 * d); var move := Vector3.ZERO; var look := facing; var turn := 7.0; var accel := 22.0
-	var v := hero.global_position - global_position; v.y = 0; var dist := v.length(); var to := v / maxf(dist, 0.01)
+	var v := hero.global_position - global_position; v.y = 0; var dist := v.length(); var to := v / maxf(dist, 0.01); far = dist > 20.0 and state == S.PROWL
+	if far: return
 	match state:
 		S.PROWL:
 			if global_position.distance_to(goal) < 0.3 or t > 3.5: goal = home + Vector3(randf_range(-1.6, 1.6), 0, randf_range(-1.1, 1.1)); t = randf_range(0.0, 1.5)
@@ -79,7 +80,7 @@ func _physics_process(d: float) -> void:
 			if g < -0.15: plunge()
 		else: global_position = Fx.world.keep(global_position, 0.3)
 
-var edge := false; var sink := 0.0
+var far := false; var edge := false; var sink := 0.0
 ## Knocked over the edge: gone, and it counts.
 func plunge() -> void:
 	var was := dead; dead = true; velocity = knock * 0.7; go(S.FALL); collision_layer = 0; Sfx.play("fall", -8, 0.2); if not was: slain.emit()
@@ -105,6 +106,7 @@ func _exit_tree() -> void:
 func J(n: String, x: float, y := 0.0, z := 0.0) -> void: want[n] = Vector3(deg_to_rad(x), deg_to_rad(y), deg_to_rad(z))
 
 func _process(d: float) -> void:
+	if far: return
 	var now := Time.get_ticks_msec() * 0.001 + home.x; var spd := velocity.length(); stride += spd * d * 4.2; var s := sin(stride); var c := cos(stride); var g := clampf(spd / 2.0, 0.0, 1.0); var rate := 18.0; var y := 0.5
 	J("Body", 2 + 3 * c * g, 0, 2 * s * g); J("Head", 12 + 3 * sin(now * 1.7), 6 * sin(now * 0.8)); J("Jaw", 5 + 4 * sin(now * 3.0)); J("Tail", 12, 22 * sin(now * 3.1))
 	J("LegFR", -26 * s * g - 6); J("LegBL", -26 * s * g + 8); J("LegFL", 26 * s * g - 6); J("LegBR", 26 * s * g + 8)

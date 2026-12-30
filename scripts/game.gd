@@ -8,6 +8,7 @@ var done := {}               # things that happen once: fights won, hearts taken
 var rest: Variant = null     # where to stand up again
 var place := "courtyard"
 var entry := ""              # the way you came in by
+var seen := {}               # place -> picture of what has been walked past, for the chart
 
 func _ready() -> void:
 	for a in OS.get_cmdline_user_args():
@@ -20,6 +21,22 @@ func _ready() -> void:
 func travel(to: String, by := "", fresh := true) -> void:
 	place = to; entry = by
 	if fresh: rest = null
-	Engine.time_scale = 1.0; get_tree().change_scene_to_file("res://scenes/%s.tscn" % to)
+	Engine.time_scale = 1.0
+	if not here(to): await fetched(to)
+	get_tree().change_scene_to_file("res://scenes/%s.tscn" % to)
 
-func fresh_start() -> void: leap = false; ember = false; max_hp = 10; hp = 10; done = {}; rest = null; entry = ""
+## In the browser each big place is a file of its own (web/build.sh). The page fetches them while the courtyard is played and lays them in /packs.
+const PACKS := ["viaduct", "harvest"]
+var packs := {}
+func here(to: String) -> bool:
+	if not OS.has_feature("web") or to not in PACKS or packs.has(to): return true
+	var f := "/packs/%s.pck" % to
+	if FileAccess.file_exists(f) and ProjectSettings.load_resource_pack(f, false): packs[to] = true
+	return packs.has(to)
+func fetched(to: String) -> void:
+	var c := CanvasLayer.new(); c.layer = 60; add_child(c); var l := Label.new(); c.add_child(l); l.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT); l.add_theme_font_override("font", load("res://assets/fonts/body.woff2")); l.add_theme_constant_override("outline_size", 8); l.add_theme_color_override("font_outline_color", Color("#0d0b0a")); l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER; l.add_theme_font_size_override("font_size", 30); l.add_theme_color_override("font_color", Color("#e9dcc0"))
+	while not here(to):
+		var p = JavaScriptBridge.eval("window.emberRoad ? window.emberRoad('%s') : ''" % to); l.text = "The road ahead is being drawn\n%s" % (p if p is String else ""); await get_tree().create_timer(0.25, true, false, true).timeout
+	c.queue_free()
+
+func fresh_start() -> void: leap = false; ember = false; max_hp = 10; hp = 10; done = {}; rest = null; entry = ""; seen = {}

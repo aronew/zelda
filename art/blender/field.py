@@ -7,6 +7,32 @@ from shapely.ops import unary_union
 from inkkit import *
 EARTH, WOOD, WOODL, WOODD, STRAW, OLIVE = hexc("#5a4634"), hexc("#6f5a45"), hexc("#8b7353"), hexc("#4a3b2e"), hexc("#a98a45"), hexc("#6b6236")
 
+def kit(A):
+    """Small timber things that any place may use."""
+    R, ink, block, colliders = A.R, A.ink, A.block, A.colliders
+    def beam(a, b, r, col, hull=.024): ink(a[0], a[1]).tube([a, tuple((u+v)/2+R.uniform(-.02, .02) for u, v in zip(a, b)), b], [r, r*.94, r], col, 6, hull, False, cols=[shade(col, 1.12), col, shade(col, .75), shade(col, .7), shade(col, .8), col])
+    def post(x, y, h, w=.19, z=-.3, col=WOOD): block(x, y, z, (w, w, h-z), shade(col, R.uniform(.88, 1.08)), chops=3, chop=.16, tilt=.05, yaw=R.uniform(-.3, .3), hatch=0, cracks=.6, ink=.016)
+    def rope(a, b, sag, r=.028): ink(a[0], a[1]).tube([(a[0]+(b[0]-a[0])*u, a[1]+(b[1]-a[1])*u, a[2]+(b[2]-a[2])*u-sag*4*u*(1-u)) for u in [k/7 for k in range(8)]], [r]*8, hexc("#8f7a55"), 5, .014, True)
+    def straws(x, y, z, n, r):
+        for k in range(n): a = R.uniform(0, 6.28); u = R.uniform(.2, 1)*r; q = (x+math.cos(a)*u, y+math.sin(a)*u*.8, z); ink(x, y).stroke([q, (q[0]+R.uniform(-.2, .2), q[1]+R.uniform(-.16, .16), z+R.uniform(0, .05))], .020, .004, .3, color=shade(STRAW, R.uniform(.55, 1.05)))
+    def barrel(x, z):
+        y = -z; I = ink(x, y); I.tube([(x, y, 0), (x, y, .22), (x, y, .52), (x, y, .78)], [.25, .315, .315, .25], WOOD, 12, .028, False, cols=[WOOD, shade(WOOD, .86), WOODL, WOOD, shade(WOOD, .7), shade(WOOD, .62)]); I.mesh([(x+math.cos(k*math.pi/5)*.2, y+math.sin(k*math.pi/5)*.2, .785) for k in range(10)], [list(range(10))], hexc("#1d1612"), hull=0)
+        for h, q in ((.14, .30), (.62, .30)): I.stroke([(x+math.cos(a)*q, y+math.sin(a)*q, h) for a in [k*math.pi/8-math.pi for k in range(9)]], .05, .002, .02)
+        colliders.append([(x+math.cos(k*math.pi/4)*.3, y+math.sin(k*math.pi/4)*.3) for k in range(8)])
+    def wheel(c, r, yaw, lean, I):
+        ax = Vector((math.cos(yaw), math.sin(yaw), 0)); up = Vector((0, 0, 1)); nrm = Vector((-math.sin(yaw), math.cos(yaw), 0)); up = (up*math.cos(lean)+nrm*math.sin(lean)); c = Vector(c); q = lambda a, k: c+ax*math.cos(a)*k+up*math.sin(a)*k
+        for k in range(12): a, b = k*math.pi/6, (k+1)*math.pi/6; I.tube([q(a, r), q((a+b)/2, r*1.02), q(b, r)], [.055]*3, shade(WOOD, R.uniform(.8, 1.05)), 5, .02, False)
+        for k in range(6): I.tube([q(k*math.pi/3, .06), q(k*math.pi/3, r)], [.034, .028], WOODL, 5, .016, False)
+        I.ball(c, .09, WOODD, 7, 5, .02)
+    def cart(x, z, yaw):
+        y = -z; c, s = math.cos(yaw), math.sin(yaw); W = lambda u, v: (x+c*u-s*v, y+s*u+c*v); I = ink(x, y)
+        for k in range(5): p = W(0, -.42+.21*k); block(p[0], p[1], .44, (2.0, .195, .08), shade(WOOD, R.uniform(.85, 1.08)), chops=1, tilt=.02, yaw=yaw, hatch=1, ink=.016)
+        for v in (-.56, .56): p = W(0, v); block(p[0], p[1], .48, (2.0, .07, .34), shade(WOOD, .92), chops=2, chop=.2, tilt=.03, yaw=yaw, hatch=1, ink=.016)
+        p = W(1.0, 0); block(p[0], p[1], .48, (.07, 1.1, .36), shade(WOOD, .8), chops=1, tilt=.03, yaw=yaw, hatch=1); wheel((*W(.1, -.72), .46), .46, yaw, .05, I); wheel((*W(1.5, .9), .06), .46, yaw+.6, 1.45, I)
+        for v in (-.4, .4): beam((*W(-.9, v), .42), (*W(-2.2, v*.8), .06), .05, WOODL, .018)
+        colliders.append([W(u, v) for u, v in ((-1.05, -.7), (1.05, -.7), (1.05, .65), (-1.05, .65))]); straws(x, y, .56, 22, .7)
+    return beam, post, rope, straws, barrel, wheel, cart
+
 def build(A):
     P, R, ink, block, floor, deck, inner, draw, along, core, colliders, remember = A.P, A.R, A.ink, A.block, A.floor, A.deck, A.inner, A.draw, A.along, A.core, A.colliders, A.remember
     flip = lambda pts: Polygon([(x, -z) for x, z in pts])
@@ -64,9 +90,7 @@ def build(A):
                 if n[1] > .45 or deck.contains(Point(x-n[0]*.3, y-n[1]*.3)): continue
                 rock = R.random() < .3; block(x-n[0]*(inset+.3), y-n[1]*(inset+.3), z0+R.uniform(-.25, .25), (l*1.12, 1.0+.2*d, h), shade(A.DARK if rock else EARTH, k*R.uniform(.88, 1.12)), chops=8, chop=.36, tilt=.16, yaw=math.atan2(ty, tx)+R.uniform(-.2, .2), hatch=1, cracks=1, taper=.07, ink=.020)
     # ------------------------------------------------ bridges of planks on trestles
-    def beam(a, b, r, col, hull=.024): ink(a[0], a[1]).tube([a, tuple((u+v)/2+R.uniform(-.02, .02) for u, v in zip(a, b)), b], [r, r*.94, r], col, 6, hull, False, cols=[shade(col, 1.12), col, shade(col, .75), shade(col, .7), shade(col, .8), col])
-    def post(x, y, h, w=.19, z=-.3, col=WOOD): block(x, y, z, (w, w, h-z), shade(col, R.uniform(.88, 1.08)), chops=3, chop=.16, tilt=.05, yaw=R.uniform(-.3, .3), hatch=0, cracks=.6, ink=.016)
-    def rope(a, b, sag, r=.028): ink(a[0], a[1]).tube([(a[0]+(b[0]-a[0])*u, a[1]+(b[1]-a[1])*u, a[2]+(b[2]-a[2])*u-sag*4*u*(1-u)) for u in [k/7 for k in range(8)]], [r]*8, hexc("#8f7a55"), 5, .014, True)
+    beam, post, rope, straws, barrel, wheel, cart = kit(A)
     def planks(g, d):
         x0, y0, x1, y1 = g.bounds; n = lambda u, v: (u, v) if d == "x" else (v, u); u0, u1, v0, v1 = (x0, x1, y0, y1) if d == "x" else (y0, y1, x0, x1); core(g.buffer(-.02), -.10, -.12, .1, shade(WOODD, .5)); s = u0+.02
         while s < u1-.1:
@@ -99,30 +123,14 @@ def build(A):
                     block(m[0]-nx*.07, m[1]-ny*.07, z+R.uniform(-.04, .04), (l*R.uniform(1.0, 1.1), .075, .16), shade(R.choice((WOOD, WOODL)), R.uniform(.88, 1.05)), chops=1, chop=.12, tilt=.03, yaw=yaw+R.uniform(-.03, .03), hatch=1, cracks=1, ink=.015)
                 colliders.append([(m[0]+math.cos(yaw)*u*l/2+nx*v, m[1]+math.sin(yaw)*u*l/2+ny*v) for u, v in ((-1.05, -.12), (1.05, -.12), (1.05, .12), (-1.05, .12))])
     # ------------------------------------------------ what was left behind
-    def straws(x, y, z, n, r):
-        for k in range(n): a = R.uniform(0, 6.28); u = R.uniform(.2, 1)*r; q = (x+math.cos(a)*u, y+math.sin(a)*u*.8, z); ink(x, y).stroke([q, (q[0]+R.uniform(-.2, .2), q[1]+R.uniform(-.16, .16), z+R.uniform(0, .05))], .020, .004, .3, color=shade(STRAW, R.uniform(.55, 1.05)))
     for x, z, k in P.HAY:
         y = -z; z0 = .66 if k == 2 else 0; yaw = {0: R.uniform(-.2, .2), 1: 1.3+R.uniform(-.2, .2), 2: .5}[k]; block(x, y, z0, (1.24, .82, .66), shade(STRAW, R.uniform(.86, 1.0)), coll=k != 2, chops=3, chop=.10, tilt=.03, yaw=yaw, hatch=4, cracks=0, ink=.020); c, s = math.cos(yaw), math.sin(yaw); W = lambda u, v, h: (x+c*u-s*v, y+s*u+c*v, z0+h)
         for u in (-.3, .3): ink(x, y).stroke([W(u, -.435, .02), W(u, -.43, .665), W(u, 0, .69), W(u, .43, .665)], .034, .003, .05, color=hexc("#4f3a24"))
         for _ in range(26): u, v = R.uniform(-.6, .6), R.uniform(-.4, .4); ink(x, y).stroke([W(u, v, .672), W(u+R.uniform(-.14, .14), v+R.uniform(-.08, .08), .69)], .012, .002, .4, color=shade(STRAW, R.choice((.5, .6, 1.2))))
         for _ in range(12): u, h = R.uniform(-.58, .58), R.uniform(.08, .6); ink(x, y).stroke([W(u, -.43, h), W(u+R.uniform(-.12, .12), -.435, h+R.uniform(-.05, .05))], .012, .002, .4, color=shade(STRAW, R.choice((.45, .55, 1.1))))
         if k != 2: straws(x, y, .02, 26, 1.1)
-    for x, z in P.BARRELS:
-        y = -z; I = ink(x, y); I.tube([(x, y, 0), (x, y, .22), (x, y, .52), (x, y, .78)], [.25, .315, .315, .25], WOOD, 12, .028, False, cols=[WOOD, shade(WOOD, .86), WOODL, WOOD, shade(WOOD, .7), shade(WOOD, .62)]); I.mesh([(x+math.cos(k*math.pi/5)*.2, y+math.sin(k*math.pi/5)*.2, .785) for k in range(10)], [list(range(10))], hexc("#1d1612"), hull=0)
-        for h, q in ((.14, .30), (.62, .30)): I.stroke([(x+math.cos(a)*q, y+math.sin(a)*q, h) for a in [k*math.pi/8-math.pi for k in range(9)]], .05, .002, .02)
-        colliders.append([(x+math.cos(k*math.pi/4)*.3, y+math.sin(k*math.pi/4)*.3) for k in range(8)])
-    def wheel(c, r, yaw, lean, I):
-        ax = Vector((math.cos(yaw), math.sin(yaw), 0)); up = Vector((0, 0, 1)); nrm = Vector((-math.sin(yaw), math.cos(yaw), 0)); up = (up*math.cos(lean)+nrm*math.sin(lean)); c = Vector(c); q = lambda a, k: c+ax*math.cos(a)*k+up*math.sin(a)*k
-        for k in range(12): a, b = k*math.pi/6, (k+1)*math.pi/6; I.tube([q(a, r), q((a+b)/2, r*1.02), q(b, r)], [.055]*3, shade(WOOD, R.uniform(.8, 1.05)), 5, .02, False)
-        for k in range(6): I.tube([q(k*math.pi/3, .06), q(k*math.pi/3, r)], [.034, .028], WOODL, 5, .016, False)
-        I.ball(c, .09, WOODD, 7, 5, .02)
-    if getattr(P, "CART", None):
-        x, z, yaw = P.CART; y = -z; c, s = math.cos(yaw), math.sin(yaw); W = lambda u, v: (x+c*u-s*v, y+s*u+c*v); I = ink(x, y)
-        for k in range(5): p = W(0, -.42+.21*k); block(p[0], p[1], .44, (2.0, .195, .08), shade(WOOD, R.uniform(.85, 1.08)), chops=1, tilt=.02, yaw=yaw, hatch=1, ink=.016)
-        for v in (-.56, .56): p = W(0, v); block(p[0], p[1], .48, (2.0, .07, .34), shade(WOOD, .92), chops=2, chop=.2, tilt=.03, yaw=yaw, hatch=1, ink=.016)
-        p = W(1.0, 0); block(p[0], p[1], .48, (.07, 1.1, .36), shade(WOOD, .8), chops=1, tilt=.03, yaw=yaw, hatch=1); wheel((*W(.1, -.72), .46), .46, yaw, .05, I); wheel((*W(1.5, .9), .06), .46, yaw+.6, 1.45, I)
-        for v in (-.4, .4): beam((*W(-.9, v), .42), (*W(-2.2, v*.8), .06), .05, WOODL, .018)
-        colliders.append([W(u, v) for u, v in ((-1.05, -.7), (1.05, -.7), (1.05, .65), (-1.05, .65))]); straws(x, y, .56, 22, .7)
+    for x, z in P.BARRELS: barrel(x, z)
+    if getattr(P, "CART", None): cart(*P.CART)
     for x, z, k in P.SIGNS:
         y = -z; post(x, y, 1.25, .16, -.05); block(x+.05, y-.12, .80, (.95, .07, .30), WOODL, chops=2, chop=.3, tilt=.04, yaw=-.08, hatch=0, ink=.018); d = 1 if k else -1; ink(x, y).stroke([(x-.26*d, y-.17, .94), (x+.28*d, y-.19, .96)], .03, .003, .2); ink(x, y).stroke([(x+.12*d, y-.185, 1.04), (x+.30*d, y-.19, .96), (x+.12*d, y-.185, .87)], .03, .002, .2); colliders.append([(x+u, y+v) for u, v in ((-.12, -.12), (.12, -.12), (.12, .12), (-.12, .12))])
     for x, z, yaw in P.TIMBER:

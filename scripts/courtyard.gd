@@ -105,9 +105,9 @@ func been_here() -> void:
 
 func leave() -> void:
 	leaving = true; hero.frozen = true; hero.invuln = 99.0; Game.hp = hero.hp; var again: bool = Game.done.has("courtyard"); Game.done.courtyard = true; var t := hud.fade_to(1.0, 0.7 if again else 1.1)
-	if again: t.tween_callback(func(): if not has_meta("bot"): Game.travel("harvest", "south")); return
+	if again: t.tween_callback(func(): if not has_meta("bot"): Game.travel("viaduct", "south")); return
 	hud.title.text = "Deeper, then."; t.tween_property(hud.title, "modulate:a", 1.0, 0.6); t.tween_interval(1.5); t.tween_property(hud.title, "modulate:a", 0.0, 0.5)
-	t.tween_callback(func(): if not has_meta("bot"): Game.travel("harvest", "south"))
+	t.tween_callback(func(): if not has_meta("bot"): Game.travel("viaduct", "south"))
 
 func track(d: float) -> void:
 	var want := Vector3(clampf(hero.global_position.x * 0.32, -1.5, 1.7), 0, clampf((hero.global_position.z - 1.6) * 0.34, -2.0, 0.5)) if not still else Vector3.ZERO

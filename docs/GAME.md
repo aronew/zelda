@@ -2,8 +2,8 @@
 
 **In one line:** a hand-inked, top-down adventure through one connected ruin over a misty drop, where the wind carries you and fire opens the way.
 
-![The Hollow Harvest](harvest.jpg)
 ![The Broken Viaduct](viaduct.jpg)
+![The Hollow Harvest](harvest.jpg)
 
 ## What it should feel like
 Fighting and moving come first. Puzzles are a change of pace, not the point.
@@ -13,6 +13,15 @@ Fighting and moving come first. Puzzles are a change of pace, not the point.
 - **Few puzzles.** About one room in five, never two in a row. Only three kinds: push the stone, burn the ivy, send fire along the wind. No keys, spike timers, hidden buttons or double plates.
 - **Something to find** in most rooms: a hidden court, a shortcut, a heart.
 - **Fair drops.** Walking and rolling stop at an edge. Only a hard hit throws you off, and that costs half a heart. Enemies can be knocked off too.
+
+## What happened here
+Every evening the lamplighters carried fire from the mountain over the crossing, lamp by lamp. One night the fire on the mountain fell. The lamps went out from the far end, the mist rose, and it hollows whoever breathes it. The Warden shut the door, broke the bridge, and rang the bell so that people could find the way home. He still rings it. The hero is the last lamplighter, and has forgotten their name.
+
+Nobody explains this. You find it:
+- **Dead lamps.** Hold the lantern up to one and it catches. The light shows who stood there, in pale gold, and what they said. It also heals a little and marks the map. Twelve on the viaduct, three in the harvest.
+- **All twelve lit:** the great hearth on the crossing burns again, and gives a heart.
+- **Things that stayed behind:** market stalls, a fallen bell, grave cairns, a wall of scratched names, cages, a door with hand marks on it. A few have a line of their own when you come close.
+- **The map** is empty until you have been there.
 
 ## Different places, one hand
 The ink, the light and the hero stay the same. Each place changes the ground, the air, what grows there and what stands nearest the camera.
@@ -26,14 +35,14 @@ The ink, the light and the hero stay the same. Each place changes the ground, th
 **The foreground** is a black layer between you and the world. It slides past faster than the ground, always leaves a clearing around the hero, and fades back in a fight. Secrets hide under it.
 
 ## Gifts, in order
-| Gift | Where (doors from the start, furthest about 12) | How it is earned | Opens | In a fight |
+| Gift | Where (doors from the start) | How it is earned | Opens | In a fight |
 |---|---|---|---|---|
-| **Gale Leap** (built, comes too early today) | about 5 | the Bell Warden | drops up to about 4 units | crosses to another court; nothing hits you in the air |
-| **Ember** (built, for one ivy wall) | about 7 | sealed waves, then an ambush you burn your way out of | ivy walls | planned: burns enemies |
-| **Wind vane** (planned) | about 9 | the second boss | longer drops, downwind | planned: turns fire |
-| **Tether** (planned) | about 11 | sealed waves | the longest drops, by a hook | planned: pulls enemies |
+| **Gale Leap** (built) | about 11, after three sealed fights | the third sealed court, in front of the shrine | drops up to about 4 units | crosses to another court; nothing hits you in the air |
+| **Ember** (built, for two ivy walls) | about 17 | the Bell Warden | ivy walls | planned: burns enemies |
+| **Wind vane** (planned) | a later area | the second boss | longer drops, downwind | planned: turns fire |
+| **Tether** (planned) | a later area | sealed waves | the longest drops, by a hook | planned: pulls enemies |
 
-You start with roll, three-hit slash, shield and lantern, so the first five doors carry themselves.
+You start with roll, three-hit slash, shield and lantern. Those have to carry the first ten doors, so new enemies, lamps and secrets do the work there.
 
 ### How a gift is given
 1. **Earn** it in a fight. Never lying in a corridor.
@@ -42,10 +51,10 @@ You start with roll, three-hit slash, shield and lantern, so the first five door
 4. **Test** it: a stretch that needs it several times, then a brazier.
 5. **Look back:** at least one earlier place that was closed is now open.
 
-The ambush after a pickup is used once in the whole game, for the Ember.
+An ambush after a pickup is used once in the whole game, for a later gift.
 
 ## Secrets
-In about half the rooms, none in the last area. Nobody needs one to finish.
+In about half the rooms. Nobody needs one to finish.
 - **Under the leaves** (two in three; built): the foreground lies over real floor. Walk in and it opens in a circle around the hero, then closes behind.
 - **False wall** (one in three): cracked stone with dust drifting from it. Better rewards.
 - Some hold hearts or other finds, some hide a door or a shortcut, and a few early ones hold almost nothing: they teach you to walk into the leaves.
@@ -58,45 +67,48 @@ In about half the rooms, none in the last area. Nobody needs one to finish.
 | **Bloom** (built) | fires from where you cannot reach | start |
 | **Cinder Gourd** (built) | a pumpkin until you are near; waddles up and bursts. Hit it and it rolls away lit: aim it at the others, it hurts them more than you | harvest |
 | **Hollow Archer** (built) | a scarecrow until you are near; a thin line shows where the arrow goes. Block it, or slash it back | harvest |
-| **Shieldbearer** | holds ground; get behind it or break its guard | area 2 |
+| **Hollow Guard** (built) | stands like a statue until you are near. Its tall shield turns light blows from the front: get behind it, break it with four hits or a heavy one, or catch the spear on your own shield just in time | viaduct |
 | **Bellhopper** | rings of force on landing | area 2 |
 | **Mistcrawler, Millstone, Ravenmonger, Gravewarden** | ambush, charge, blink, one big one per fight | after the leap |
 
 A wave mixes one that pins you, one that moves you and one that threatens from range. Harder means new mixes, not more health.
 
-## Next to build
-1. A second area between the harvest and the viaduct, with its own look and the Shieldbearer.
-2. In the viaduct, the Bell Warden moves to the sealed court in front of the shrine and guards the leap. The ring in the west gets another fight, and the Ember moves to a later area.
+## The Broken Viaduct (built)
+About 22 places. On foot you go the long way round; the leap then opens everything you had to walk past.
+
+1. **The step and the first court.** The first dead lamp. To the west, a gap you cannot cross yet, and a door beyond it.
+2. **The toll.** The court seals: beasts and a bloom.
+3. **The gate post.** The first Hollow Guard. South of it the grave cairns, and a heart under the leaves.
+4. **The market**, with the lampwright's workshop beside it.
+5. **The bell yard.** It seals: guards and beasts around the fallen bell. A small loft is hidden under the leaves to the east.
+6. **The great hearth**, cold. **The wall of names. The watch**, with its cages.
+7. **The wind's court.** It seals: the hardest fight on foot.
+8. **The shrine: the Gale Leap.** The bridge behind you falls, so the first leap is the way back.
+9. **Back over the gaps:** the islets west of the names lead to the bell keeper's house, or go from the first court over the gallery (a heart) and the hanging garden (a sealed fight).
+10. **The ring: the Bell Warden,** last on the crossing. He leaves the Ember.
+11. Burn the ivy behind him: the road north to the harvest.
+
+Off the road: the shut door in the west, a heart on the ledge by the first step, bloom perches you can now reach, and the old garden behind the second ivy wall, where the last lamp knows you.
 
 ## The Hollow Harvest (built)
-1. The courtyard's rune door opens onto a farm lane at dusk. A secret under the leaves right beside it teaches you to walk in.
-2. The pumpkin patch: two of them get up.
+1. The road from the viaduct comes in on a farm lane at dusk. A secret lies under the leaves right beside it.
+2. The pumpkin patch: two of them get up. An island with a heart is one leap away.
 3. The wheat field: beasts give themselves away by the furrow they leave, and one scarecrow is not empty. A silo with a brazier to the south.
 4. East, a path runs into a wall of leaves: a hidden orchard with a heart.
 5. The mill yard seals: three waves under the turning sails.
-6. The hill and the way north to the viaduct.
+6. The hill, and smoke on the road ahead. **The game ends here for now.**
 
-A heart stands on an island you can see from the patch and only reach with the leap. All doors work both ways.
-
-## The Broken Viaduct (built)
-As it plays today, before the changes above.
-
-1. The way north from the harvest opens onto a terrace over the mist.
-2. Cross the first court and the long bridge, under fire from blooms you cannot reach yet.
-3. A court seals: two waves.
-4. The shrine: the Gale Leap. The bridge behind you falls.
-5. Leap back by the broken isle and the gallery (a heart), and drop into the first court again.
-6. Leap west to the ring and the Bell Warden, who leaves the Ember.
-7. Burn the ivy wall. The way on is not built yet.
-
-Also there: a hidden court with a heart, and the two bloom perches.
+## Next to build
+1. The place beyond the hill, with its own look, two new enemies and the Wind vane.
+2. A gift should be lifted and shown on a card, not just picked up.
+3. A save file.
 
 ## Where the older plan stands
 `tools/world/` still generates the earlier world of 31 small, one-screen rooms with nine kinds of lock ([map](world.png), [locks](rooms.png)). Its proof that gifts and gates always work out is worth keeping; its rooms and most of its locks are not. It has not been changed yet.
 
 ## Not decided or not tested
-- The harvest and the viaduct have only been checked by a bot. Difficulty, jump feel and camera need more hands on them.
+- Everything has been played by a bot, which knows the way and parries well. Difficulty, pace and the length of the walk need a person.
 - Frame rate on a real graphics card or phone is not measured.
 - Nothing is saved between sittings.
-- The browser download is about 36 MB. The host allows 32 MB in one file, so the next area has to load as its own file.
-- Four enemy types and one guardian so far. The story is a placeholder.
+- The browser downloads about 19 MB before you can play and about 23 MB more while you do.
+- Five enemy types and one guardian so far.

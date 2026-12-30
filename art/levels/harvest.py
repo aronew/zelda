@@ -5,15 +5,19 @@ from viaduct import court, rect, frame
 THEME = "field"
 SIZE = (76, 63)
 COURTS = {
-    "lane": court(16, 53, 6.6, 5.0, 21, 24, 2.6, .4), "nook_neck": rect(8.6, 51.2, 11.4, 53.9), "nook": court(6.6, 52.4, 3.1, 2.7, 22, 14, 2.2, .3), "way_south": rect(14.3, 56.4, 17.7, 63),
+    "lane": court(16, 53, 6.6, 5.0, 21, 24, 2.6, .4), "nook_neck": rect(8.6, 51.2, 11.4, 53.9), "nook": court(6.6, 52.4, 3.1, 2.7, 22, 14, 2.2, .3), "way_south": rect(14.3, 56.4, 17.7, 72),
     "patch": court(16.5, 36, 9.4, 7.2, 23, 34, 3.0, .45), "isle": court(15.5, 22.9, 3.2, 2.5, 24, 14, 2.2, .3),
     "field": court(42.5, 36.5, 12.0, 8.0, 25, 40, 3.0, .5), "silo": court(37.0, 44.9, 5.6, 4.4, 26, 22, 2.4, .35), "neck": rect(53.4, 36.9, 59.6, 40.1), "orchard": court(64.6, 38.2, 6.5, 6.1, 27, 28, 2.4, .4),
-    "yard": court(43, 15.4, 9.7, 7.7, 28, 36, 2.6, .4), "hill": court(61, 13, 5.5, 4.7, 29, 24, 2.4, .35), "way_north": rect(59.4, 0, 62.6, 9.6),
+    "yard": court(43, 15.4, 9.7, 7.7, 28, 36, 2.6, .4), "hill": court(61, 13, 5.5, 4.7, 29, 24, 2.4, .35), "way_north": rect(59.4, -9, 62.6, 9.6),
 }
 BRIDGES = {"south": (rect(14.4, 42.3, 17.6, 48.9), "z"), "west": (rect(25.0, 34.4, 31.4, 37.5), "x"), "north": (rect(41.2, 22.3, 44.4, 29.3), "z"), "east": (rect(51.6, 11.8, 56.6, 14.9), "x")}
-EXITS = {"south": {"box": (14, 60.2, 18, 63), "to": "courtyard", "entry": "north", "spawn": (16, 56.6), "face": -1}, "north": {"box": (59, 0, 63, 3.6), "to": "viaduct", "entry": "south", "spawn": (61, 7.6), "face": 1}}
+EXITS = {"south": {"box": (14, 60.2, 18, 63), "to": "viaduct", "entry": "north", "spawn": (16, 56.6), "face": -1}}
+LAMPS = [
+    {"id": "lane", "at": (12.4, 53.4), "who": "Reaper", "by": (13.6, 53.9), "face": 25, "say": "The lamps on the bridge told us when to stop work. When they went dark, we kept cutting."},
+    {"id": "silo", "at": (40.4, 43.2), "who": "Stuffer", "by": (39.3, 43.4), "face": -20, "say": "We put our hats on them to frighten the birds. Then the birds stopped being the ones who were frightened."},
+    {"id": "hill", "at": (63.2, 10.2), "who": "Girl", "by": (62.2, 9.4), "face": 165, "say": "There is smoke past the hill. Smoke means a fire. A fire means someone is still there."}]
 MARK = {
-    "spawn": (16, 56.6), "rest": [(20.6, 51.2), (41.4, 46.4), (57.9, 11.2)], "heart_isle": (15.5, 22.6), "heart_orchard": (66.6, 36.8), "nook_gift": (5.6, 52.2),
+    "spawn": (16, 56.6), "rest": [(20.6, 51.2), (41.4, 46.4), (57.9, 11.2)], "lamps": LAMPS, "heart_isle": (15.5, 22.6), "heart_orchard": (66.6, 36.8), "nook_gift": (5.6, 52.2),
     "beasts": [(21.6, 35.6), (38.4, 34.2), (49.6, 40.6), (34.2, 40.2)],
     "gourds": [(13.7, 38.7), (20.6, 38.8), (12.4, 32.6), (36.4, 42.9), (62.6, 35.4), (67.4, 41.0), (63.6, 41.6)], "straws": [(46.6, 33.4)], "still": [(11.6, 49.6), (24.0, 32.0), (33.2, 32.2), (57.6, 15.6)],
     "yard": (43, 15.6, 8.9, 7.0), "gates_yard": [(42.8, 23.3, 0), (52.9, 13.35, 90)], "mill": (36.6, 10.6),
@@ -50,7 +54,7 @@ FORE = frame(16, 54, ("wheat", 7.2, -4.0, 10.0, 5.8, 0, 0), ("claw", 5.8, 3.7, 9
     + frame(43, 16, ("wheat", -7.4, -4.4, 10.0, 5.6, 0, 1), ("wheat", 7.8, -4.3, 9.5, 5.8, 0, 0), ("bough", 6.8, 4.1, 9.0, 5.2, 6, 1)) + frame(61, 12.4, ("claw", 5.8, 3.6, 9.5, 6.2, 2, 1), ("wheat", -7.2, -4.2, 9.5, 5.6, 0, 0)) \
     + frame(15.5, 23, ("claw", -5.6, 3.6, 9.0, 6.0, 0, 0), ("bough", 6.6, 3.4, 9.0, 5.2, 6, 1))
 PERCHES = [(13.4, 50.6), (18.2, 53.8), (20.6, 37.6), (13.0, 36.6), (40.8, 40.0), (36.4, 38.2), (48.8, 36.4), (62.0, 38.6), (65.6, 41.2), (39.6, 17.4), (46.6, 17.4), (60.4, 14.8), (15.2, 23.8)]
-SOLIDS = [(x, z, .4, .4) for x, z in MARK["rest"]]+[(x, z, .25, .25) for x, z in MARK["still"]]
+SOLIDS = [(x, z, .4, .4) for x, z in MARK["rest"]]+[(*l["at"], .22, .22) for l in LAMPS]+[(x, z, .25, .25) for x, z in MARK["still"]]
 # what the plan promises: with nothing but your feet, and once the Gale Leap is yours
 PROMISE = {"walk": ["patch", "field", "silo", "yard", "hill", "orchard", "nook", "north", "wheat"], "not_yet": ["isle"], "leap": ["patch", "field", "yard", "hill", "orchard", "nook", "isle", "south", "north"]}
 SPOTS = {"south": (16, 58), "patch": (16.5, 36), "field": (43, 36), "wheat": (49, 32), "silo": (36.6, 45.4), "yard": (44, 16), "hill": (61, 13), "north": (61, 5), "orchard": (66.6, 37.2), "nook": (5.8, 52.4), "isle": (15.5, 22.6)}

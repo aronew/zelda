@@ -1,5 +1,5 @@
 extends Realm
-## The Hollow Harvest: farm terraces at dusk. Not everything on the beds is a pumpkin, and not every scarecrow is empty.
+## The Hollow Harvest, north of the viaduct: farm terraces at dusk. Not everything on the beds is a pumpkin, and not every scarecrow is empty.
 var crop: Node3D; var sails: Node3D; var turn := 0.0; var haste := 0.35; var groan := 2.0
 
 func mood() -> void:
@@ -36,8 +36,13 @@ func won(_g: String) -> void: haste = 6.0; Air.gust(1.0); create_tween().tween_p
 func happen(p: Vector3) -> void:
 	if fight == "" and not Game.done.has("yard") and within(M.yard, 0.74):
 		battle("yard", M.waves); look = Vector3(39.6, 0, 11.4); haste = 3.2; Sfx.play("creak", 3, 0.0); var t := create_tween(); t.tween_interval(1.7); t.tween_callback(func(): look = Vector3.INF); t.tween_property(self, "haste", 0.8, 3.0)
+	if Game.done.has("yard") and p.z < 3.6 and p.x > 58.0 and not leaving: finish()
 	if not told.has("isle") and not Game.leap and p.z < 30.6 and absf(p.x - 15.5) < 3.5: hint("isle", "Too far to jump. For now.")
 
 func _process(d: float) -> void:
 	super(d); var g := Air.at(Vector3(data.mill[0], 0, data.mill[1])); turn = lerpf(turn, haste + 2.4 * g, 1.0 - exp(-1.2 * d)); sails.rotate_object_local(Vector3.BACK, -turn * d); groan -= turn * d
 	if groan < 0.0: groan = PI / 2; var v := Vector3(data.mill[0], 0, data.mill[1]).distance_to(hero.global_position); if v < 13.0 and not still: Sfx.play("creak", -17.0 - v * 0.6, 0.2)
+
+func finish() -> void:
+	leaving = true; hero.frozen = true; hero.invuln = 99.0; hud.title.text = "The road goes on, and there is smoke at the end of it.\nThe rest of Emberfall is still being drawn."; var t := hud.fade_to(1.0, 1.4); t.tween_property(hud.title, "modulate:a", 1.0, 0.8); t.tween_interval(5.0); t.tween_property(hud.title, "modulate:a", 0.0, 0.8)
+	t.tween_callback(func(): if not has_meta("bot"): Game.fresh_start(); Game.travel("courtyard"))
