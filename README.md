@@ -120,3 +120,15 @@ calls from inside until you have found it.
 The plan for the game is in [docs/GAME.md](docs/GAME.md). The generator still makes the earlier world of small rooms. `node tools/world/test.js 30` generates and checks 30 worlds; `python tools/world/draw.py tools/world/emberfall.json map.png` draws one (needs Pillow).
 
 Fonts: Grenze Gotisch and Alegreya Sans, both SIL Open Font License (`assets/fonts/`).
+
+## On the side: Put Out the Light
+
+A separate small game in the same ink, with no fighting. It shares the big game's look, wind, leaves and hero model, and changes nothing in it. A few minutes long, without a word.
+
+One button, the lantern. **Your light shows you the way, and shows you to it.** Light burns dry leaves, and fire runs with the wind. Something very tall wades in the mist and strikes whatever shines. Put the light out, get under leaves, or make use of it.
+
+- Play it: `godot -- --area=dark`. For the browser: `web/build_dark.sh` builds it to `build/dark`, with its own page (`web/dark.html`).
+- Where things are: the floor plan is `art/levels/dark.py`, the creature and the door `art/blender/build_stalker.py`, the sounds `art/audio/make_dark.py`, the scene `scenes/dark.tscn`, everything else `scripts/dark/`.
+  - `dark.gd` runs the five parts, what a death gives back, the camera and the dawn. `stalker.gd` is the creature: what it senses, what it does, and its legs and neck. `dry.gd` is leaves and fire. `post.gd` lamps, `door.gd` the door, `bearer.gd` you, `dark_hud.gd` the few things drawn over the picture.
+- Nothing can be lost for good: burning only ever opens the way, and a death puts back the leaves, lamps and door as they stood when that part began.
+- Tests, each a few seconds: `godot --headless --fixed-fps 60 -- --area=dark --play=solve` walks all of it through the real buttons. `--play=solve --touch` does it with fingers, `--play=solve --again` also walks again after the end, `--play=blind` never lights the lantern and must get nowhere, `--play=blunder --beat=2 --seed=3` keeps the light up and checks that every death gives everything back, `--play=lag --beat=4` is caught on the bridge. `--beat=0..4` starts at a part, `--pics=prefix` saves pictures (needs a window), `--loud` prints every strike, `--cost` the time per frame.

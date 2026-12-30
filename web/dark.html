@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Put Out the Light</title>
+<meta name="claude:search" content="A short wordless puzzle and hiding game in an inked comic style, seen from above. One button raises or douses a lantern. Fire runs with the wind through dry leaves, and something very tall comes to every light. A side experiment made in the look of Emberfall.">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Grenze+Gotisch:wght@600&family=Alegreya+Sans:wght@400;700&display=swap">
+<style>
+body{color-scheme:dark;margin:0;background:#121110;color:#e9dcc0;font:17px/1.5 "Alegreya Sans",sans-serif;overflow:hidden}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block;outline:0;touch-action:none}
+main{position:fixed;inset:0;display:flex;flex-direction:column;justify-content:flex-end;gap:14px;padding:clamp(18px,5vw,56px);box-sizing:border-box;overflow:auto;background:linear-gradient(#12111000 45%,#121110d9 88%),url(dark.jpg) center 20%/cover #121110}
+main>:first-child{margin-top:auto}
+h1{font:600 clamp(36px,7vw,52px)/1.05 "Grenze Gotisch",serif;margin:0}
+p{margin:0;max-width:56ch;text-wrap:pretty}
+button{align-self:flex-start;min-height:52px;padding:0 34px;font:700 20px "Alegreya Sans",sans-serif;color:#1b1410;background:#f0b848;border:3px solid #0d0b0a;border-radius:6px;cursor:pointer}
+button:disabled{background:#6e6353;cursor:default}button:focus-visible{outline:3px solid #a4ece4;outline-offset:3px}
+</style>
+</head>
+<body>
+<canvas id="canvas" tabindex="0"></canvas>
+<main id="cover">
+<h1>Put Out the Light</h1>
+<p>Your lantern shows you the way. It also shows whatever is out there the way to you.</p>
+<p>Walk with WASD or the arrow keys. Space is the lantern: hold it, or tap to keep it lit. On a phone, walk with your left thumb and light with your right. Best with headphones, in a dark room.</p>
+<button id="play" disabled>Loading</button>
+</main>
+<script src="$GODOT_URL"></script>
+<script>
+{
+const cfg = $GODOT_CONFIG, btn = document.getElementById('play'), cover = document.getElementById('cover');
+const fail = e => { btn.textContent = 'Could not start'; const p = document.createElement('p'); p.textContent = String(e && e.message || e); cover.append(p); };
+// The engine is stored gzipped (39 MB down to 10 MB); unpack it here and hand it to Godot's loader.
+let got = 0;
+async function engine() {
+  const r = await fetch('index.wasm.gz'); if (!r.ok) throw new Error('Engine download failed: ' + r.status);
+  const parts = [], rd = r.body.getReader();
+  for (;;) { const { done, value } = await rd.read(); if (done) break; parts.push(value); got += value.length; btn.textContent = 'Loading ' + (got / 1048576).toFixed(1) + ' MB'; }
+  const blob = new Blob(parts), h = new Uint8Array(await blob.slice(0, 2).arrayBuffer());
+  const s = h[0] === 0x1f && h[1] === 0x8b ? blob.stream().pipeThrough(new DecompressionStream('gzip')) : blob.stream();
+  return new Response(s).arrayBuffer();
+}
+const miss = Engine.getMissingFeatures({ threads: false });
+if (miss.length) fail('This browser is missing: ' + miss.join(', '));
+else engine().then(buf => {
+  const real = window.fetch;
+  window.fetch = (u, o) => String(u && u.url || u).endsWith('index.wasm') ? Promise.resolve(new Response(buf, { headers: { 'Content-Type': 'application/wasm' } })) : real(u, o);
+  btn.disabled = false; btn.textContent = 'Play'; btn.focus();
+  btn.onclick = () => { btn.disabled = true; btn.textContent = 'Lighting the lantern';
+    const game = new Engine(cfg); game.startGame().then(() => { cover.remove(); document.getElementById('canvas').focus(); }, fail); };
+}).catch(fail);
+addEventListener('contextmenu', e => e.preventDefault());
+}
+</script>
+</body>
+</html>
