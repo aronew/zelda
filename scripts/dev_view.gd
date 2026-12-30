@@ -7,7 +7,7 @@ func _ready() -> void:
 	var out := arg.get_slice(",", 0); var i := 0
 	for v in arg.substr(out.length() + 1).split(";"):
 		var n := v.split(","); var p := Vector3(float(n[0]), 0, float(n[1])); area.dist = float(n[2]) if n.size() > 2 else Area.DIST; area.zoom = area.dist
-		area.hero.global_position = p; area.focus = p; area.hero.facing = Vector3(0.6, 0, 0.8); area.track(0.001)
+		area.hero.global_position = p; area.focus = p; RenderingServer.global_shader_parameter_set("hero_pos", p); area.hero.facing = Vector3(0.6, 0, 0.8); area.track(0.001)
 		for k in 20: await get_tree().process_frame
 		RenderingServer.render_loop_enabled = true
 		for k in 3: await RenderingServer.frame_post_draw

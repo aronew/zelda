@@ -11,6 +11,6 @@ void fragment() {
 	float n = vnoise(p) * 0.60 + vnoise(p * 2.7 + 3.0) * 0.28 + vnoise(p * 7.0) * 0.12;
 	float a = smoothstep(0.50, 0.515, n), b = smoothstep(0.62, 0.63, n), day = clamp(daylight(vec3(wp.x, 0.0, wp.z)) * 1.1, 0.0, 1.0);
 	float line = smoothstep(0.010, 0.004, abs(n - 0.507)) * step(0.45, vnoise(p * 5.0 + 2.0));     // a drawn contour, here and there
-	vec3 c = mix(MIST, mix(vec3(0.200, 0.226, 0.228), vec3(0.262, 0.286, 0.278), b), day);
+	vec3 c = mix(MIST, mix(MIST * 1.65, MIST * 2.08, b), day);
 	ALBEDO = mix(c, MIST * 0.75, line * 0.8); ALPHA = max(a * thick, line * 0.5 * day);
 }

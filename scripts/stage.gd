@@ -9,6 +9,12 @@ var still := false
 @onready var hud: Hud = $Hud
 @onready var cam: Camera3D = $Camera
 
+## The colours of a place: what fills the drop, what the dark is made of, and its leaves (deep, dull, bright, fallen, fallen bright).
+var air_mist := Vector3(0.118, 0.136, 0.142); var air_night := Vector3(0.098, 0.096, 0.096); var leafage := [Color("#472423"), Color("#5c2e2d"), Color("#80433d"), Color("#652d30"), Color("#7d3b3a"), Color("#74383a")]; var evening := -60.0
+func mood() -> void:
+	RenderingServer.global_shader_parameter_set("mist_col", air_mist); RenderingServer.global_shader_parameter_set("night_col", air_night)
+	if Sfx.is_node_ready(): Sfx.loop("dusk", -60).volume_db = evening
+
 func v3(a: Array) -> Vector3: return Vector3(a[0], a[1], a[2])
 
 ## How far p is inside the floor; negative over a drop. Places without drops are all floor.
@@ -57,7 +63,7 @@ func ivy(list: Array, leaf: Mesh, mat: Material) -> void:
 		for i in l.size():
 			var a: Array = l[i]; var n := Vector3(a[3], a[4], a[5]); var tip := Vector3(sin(a[7]), -0.55, cos(a[7])); tip = (tip - n * tip.dot(n)).normalized()      # tips hang downhill
 			var b := Basis(n.cross(-tip).normalized(), n, -tip); mm.set_instance_transform(i, Transform3D(b.scaled(Vector3.ONE * float(a[6]) * 1.12), Vector3(a[0], a[1], a[2]))); var c: float = a[8]
-			mm.set_instance_color(i, Color("#5c2e2d").lerp(Color("#80433d"), c) if c > 0.25 else Color("#472423"))
+			mm.set_instance_color(i, leafage[1].lerp(leafage[2], c) if c > 0.25 else leafage[0])
 		var mi := MultiMeshInstance3D.new(); mi.multimesh = mm; mi.material_override = mat; mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(mi)
 
 func grass(list: Array) -> void:       # bare brush strokes
@@ -82,7 +88,7 @@ func embers(p: Vector3, n: int, c: Color, s: float, box: Vector3, v: float) -> v
 
 var falling: CPUParticles3D
 func drift(at: Vector3, box: Vector3, n: int) -> void:       # a few leaves always falling
-	var e := CPUParticles3D.new(); falling = e; e.position = at; e.amount = n; e.lifetime = 7.0; e.preprocess = 7.0; e.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX; e.emission_box_extents = box; e.direction = Vector3(1, -0.4, 0.2); e.spread = 25; e.initial_velocity_min = 0.3; e.initial_velocity_max = 0.8; e.gravity = Vector3(0.05, -0.13, 0); e.particle_flag_rotate_y = true; e.angle_max = 360; e.angular_velocity_min = -90; e.angular_velocity_max = 90; e.scale_amount_min = 0.14; e.scale_amount_max = 0.24; e.color = Color("#74383a"); e.mesh = leaf_mesh(); var m := ShaderMaterial.new(); m.shader = load("res://shaders/leaf.gdshader"); e.material_override = m; add_child(e); blown.append(e)
+	var e := CPUParticles3D.new(); falling = e; e.position = at; e.amount = n; e.lifetime = 7.0; e.preprocess = 7.0; e.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX; e.emission_box_extents = box; e.direction = Vector3(1, -0.4, 0.2); e.spread = 25; e.initial_velocity_min = 0.3; e.initial_velocity_max = 0.8; e.gravity = Vector3(0.05, -0.13, 0); e.particle_flag_rotate_y = true; e.angle_max = 360; e.angular_velocity_min = -90; e.angular_velocity_max = 90; e.scale_amount_min = 0.14; e.scale_amount_max = 0.24; e.color = leafage[5]; e.mesh = leaf_mesh(); var m := ShaderMaterial.new(); m.shader = load("res://shaders/leaf.gdshader"); e.material_override = m; add_child(e); blown.append(e)
 
 ## Everything loose in the air follows the gust.
 func breathe() -> void:

@@ -1,9 +1,11 @@
 # Emberfall
 
-A 3/4-view action-adventure prototype that looks like an inked comic. Two places: the courtyard (fight two
-thornbacks, push the stone onto the plate, leave through the rune door) and the Broken Viaduct behind it
-(bridges over mist, the Gale Leap, a sealed fight, two hidden hearts, the Bell Warden).
+A 3/4-view action-adventure prototype that looks like an inked comic. Three places, joined both ways: the courtyard (fight two
+thornbacks, push the stone onto the plate, leave through the rune door), the Hollow Harvest (farm terraces at dusk, wheat you can
+cut, pumpkins that get up, scarecrows that shoot, secrets under the leaves) and the Broken Viaduct (bridges over mist, the Gale
+Leap, a sealed fight, two hidden hearts, the Bell Warden).
 
+![The Hollow Harvest](docs/harvest.jpg)
 ![The viaduct](docs/viaduct.jpg)
 
 Open the folder in **Godot 4.7** and press F5.
@@ -50,31 +52,45 @@ godot --fixed-fps 60 -- --shot=/tmp/still.png,ref   # stages the reference pictu
 
 ## Making a big area
 
-`art/levels/viaduct.py` is a floor plan: courts, bridges, pillars, walls, ivy, and marks for what happens where.
-`build_area.py` dresses it in the courtyard's style (paving, chipped rims, cliff faces, arches, piers in the mist, ivy)
-and writes the model, the minimap and an edge map, which tells the game how far every point is from a drop.
+`art/levels/viaduct.py` and `harvest.py` are floor plans: courts, bridges, pillars, walls, ivy, exits, and marks for what happens where.
+`build_area.py` dresses them: in stone like the courtyard (paving, chipped rims, cliff faces, arches, piers in the mist, ivy), or, with
+`THEME = "field"`, in earth and timber (`field.py`: paths, tilled beds, fences, hay, a silo, a mill, drowned barns). It writes the model, the minimap and an edge map, which tells the game how far every point is from a drop.
 
 ```bash
 pip install bpy==5.3.1 numpy scipy pillow shapely
-python art/blender/build_area.py viaduct    # about 15 s; ends with PROVED or a list of what is wrong
-python art/blender/build_props.py           # gate, bloom, shrine, brazier, heart, Bell Warden
+python art/blender/build_area.py viaduct    # or harvest; about 15 s; ends with PROVED or a list of what is wrong
+python art/blender/build_props.py           # gate, bloom, shrine, brazier, heart, Bell Warden, pumpkins, scarecrow, sails
+python art/paint/paint_fore.py              # the black shapes nearest the camera
 ```
 
 `art/levels/prove.py` walks the plan like the hero does: what must be reachable on foot, what must not be yet, what the
-leap opens, and that nowhere is a trap. What happens in the place is in `scripts/viaduct.gd`.
+leap opens, and that nowhere is a trap. What happens in a place is in `scripts/viaduct.gd` and `scripts/harvest.gd`; what they share is in `scripts/realm.gd`.
+Each place sets its own air, shadows and leaf colours in `mood()`.
 
 ```bash
 godot --fixed-fps 60 -- --area=viaduct --bot=first        # gate to gallery
 godot --fixed-fps 60 -- --area=viaduct --bot=second --gifts=leap --done=bridge,sealed,heart2 --at=34,9   # to the end
 godot --fixed-fps 60 -- --area=viaduct --bot=third --gifts=leap        # the secret court
-godot --fixed-fps 60 -- --life        # falls, death, scene changes
+godot --fixed-fps 60 -- --area=harvest --bot=east         # both fields, both leaf secrets
+godot --fixed-fps 60 -- --area=harvest --bot=north --at=41.4,46.4   # the mill yard and the way out
+godot --fixed-fps 60 -- --life        # every door there and back, what is remembered, leaves that open and close
+godot --fixed-fps 60 -- --life --edges   # falls, braziers, death
 godot --fixed-fps 60 -- --area=viaduct "--view=/tmp/v,34,24;10,24,26"        # stills: x,z[,distance]
 ```
+
+## The foreground
+
+`scripts/fore.gd` holds a layer between the camera and the world: boughs, wheat, claws and brambles as near-black, slightly blurred paintings
+at a real height, so they slide past faster than the ground. A plan composes them with `frame(x, z, ...)`: where each piece sits on screen when
+you stand at a spot. They always leave a clearing around the hero and fade back in a fight.
+
+Leaves over a secret are the same layer, lower down (`COVERS` in the plan). They open in a circle from where you stand and close behind you; a raven
+calls from inside until you have found it.
 
 ## Wind, life and blood
 
 - `scripts/air.gd` is the one wind. A gust crosses the room from left to right every 6 to 11 seconds, and ivy, grass, trees, the tree's shadow, fallen leaves, flames, embers, the cape and the sound all read it. Shaders read the same values through `shaders/air.gdshaderinc`.
-- Plants are redrawn 12 times a second and stop during hit-stop. Both rules come from [Twins](https://github.com/aronew/twins).
+- Plants are redrawn 12 times a second and stop during hit-stop. Wheat rolls with the gust, parts around anyone who wades in, and can be cut (`scripts/wheat.gd`). Both rules come from [Twins](https://github.com/aronew/twins).
 - `scripts/crow.gd`: ragged ravens peck, shed feathers and fly off when you come close or something dies, and return later.
 - `scripts/blood.gd`: a splash along the blade, drops that fly, and stains where they land. `Fx.blood.amount` sets how much; 0 turns it off.
 - `--shot=out.png,alive` saves four moments of one gust and one kill.

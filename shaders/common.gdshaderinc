@@ -1,7 +1,10 @@
 // Shared look: palette constants and world darkness.
 // The Compatibility renderer takes ALBEDO/EMISSION as sRGB and crushes anything below ~0.05,
 // so palette values go in untouched and "black" ink sits just above that floor.
-const vec3 NIGHT = vec3(0.098, 0.096, 0.096);
+global uniform vec3 night_col;     // what the dark is made of here
+global uniform vec3 mist_col;      // what fills the drop here
+#define NIGHT night_col
+#define MIST mist_col
 const vec3 INK = vec3(0.072, 0.066, 0.062);
 
 float vhash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
@@ -10,7 +13,6 @@ float vnoise(vec2 p) {
 	return mix(mix(vhash(i), vhash(i + vec2(1, 0)), f.x), mix(vhash(i + vec2(0, 1)), vhash(i + vec2(1, 1)), f.x), f.y);
 }
 #include "air.gdshaderinc"
-const vec3 MIST = vec3(0.118, 0.136, 0.142);
 global uniform vec4 day_zone;     // middle x, z and radii of the lit part: fixed in the courtyard, moves with the camera in big areas
 // 0 at the level you walk on, 1 where stone is lost in the mist below
 float sunk(float y) { return 1.0 - smoothstep(-7.2, -0.7, y); }

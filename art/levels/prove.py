@@ -7,8 +7,9 @@ from shapely.geometry import Polygon, box
 def check(P, edge, Q, solids):
     h, w = edge.shape; X, Z = np.meshgrid((np.arange(w)+.5)/Q, (np.arange(h)+.5)/Q); pts = shapely.points(X, Z)
     things = shapely.unary_union([Polygon(c).convex_hull for c in solids]+[box(x-a, z-b, x+a, z+b) for x, z, a, b in P.SOLIDS]); free = shapely.distance(things, pts) > .30
-    x0, z0, x1, z1 = P.FALLING[0][0], P.FALLING[0][1], P.FALLING[2][0], P.FALLING[2][1]
-    whole = np.maximum(edge, np.minimum(np.minimum(X-x0, x1-X), np.minimum(Z-z0+1, z1+1-Z))); cell = lambda p: (min(h-1, int(p[1]*Q)), min(w-1, int(p[0]*Q)))
+    whole = edge
+    if hasattr(P, "FALLING"): (x0, z0), (x1, z1) = P.FALLING[0], P.FALLING[2]; whole = np.maximum(edge, np.minimum(np.minimum(X-x0, x1-X), np.minimum(Z-z0+1, z1+1-Z)))
+    cell = lambda p: (min(h-1, int(p[1]*Q)), min(w-1, int(p[0]*Q)))
     jumps = {}
     def flood(ground, leap, start):
         ok = (ground > .16) & free; seen = np.zeros_like(ok); todo = collections.deque([cell(start)]); seen[cell(start)] = True
@@ -27,7 +28,7 @@ def check(P, edge, Q, solids):
             for a, b in out:
                 if 0 <= a < h and 0 <= b < w and ok[a, b] and not seen[a, b]: seen[a, b] = True; todo.append((a, b))
         return seen
-    walk, leap, bad = flood(whole, False, P.MARK["spawn"]), flood(edge, True, P.SPOTS["shrine"]), []
+    walk, leap, bad = flood(whole, False, P.MARK["spawn"]), flood(edge, True, P.SPOTS.get("shrine", P.MARK["spawn"])), []
     bad += [f"{k}: cannot be walked to" for k in P.PROMISE["walk"] if not walk[cell(P.SPOTS[k])]]+[f"{k}: can be walked to too early" for k in P.PROMISE["not_yet"] if walk[cell(P.SPOTS[k])]]
     bad += [f"{k}: cannot be reached with the leap" for k in P.PROMISE["leap"] if not leap[cell(P.SPOTS[k])]]
     for k, p in P.SPOTS.items():                  # and nowhere is a trap

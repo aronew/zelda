@@ -1,7 +1,7 @@
 config_version=5
 
 [application]
-config/name="Emberfall Courtyard"
+config/name="Emberfall"
 run/main_scene="res://scenes/courtyard.tscn"
 config/features=PackedStringArray("4.7", "GL Compatibility")
 boot_splash/bg_color=Color(0.07, 0.07, 0.07, 1)
@@ -41,6 +41,14 @@ lights_and_shadows/directional_shadow/soft_shadow_filter_quality=1
 environment/defaults/default_clear_color=Color(0.07, 0.07, 0.07, 1)
 
 [shader_globals]
+mist_col={
+"type": "vec3",
+"value": Vector3(0.118, 0.136, 0.142)
+}
+night_col={
+"type": "vec3",
+"value": Vector3(0.098, 0.096, 0.096)
+}
 day_zone={
 "type": "vec4",
 "value": Vector4(0.4, -0.9, 11.6, 8.9)

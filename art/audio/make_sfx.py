@@ -10,7 +10,7 @@ def env(d, a=.004, k=8.): T = t(d); return np.minimum(T/a, 1)*np.exp(-T*k)
 def sweep(d, f0, f1, k=6.): T = t(d); return np.sin(2*np.pi*np.cumsum(f1+(f0-f1)*np.exp(-T*k))/R)
 def save(name, x, v=.8):
     x = np.tanh(x/np.abs(x).max()*1.4)/np.tanh(1.4)*v; f = min(200, len(x)//4)
-    if name not in ("ambience", "fire", "fight"): x[-f:] *= np.linspace(1, 0, f)
+    if name not in ("ambience", "fire", "fight", "dusk"): x[-f:] *= np.linspace(1, 0, f)
     with wave.open(f"{O}/{name}.wav", "wb") as w: w.setnchannels(1); w.setsampwidth(2); w.setframerate(R); w.writeframes((x*32767).astype('<i2').tobytes())
 def sw(d, lo, hi, pk=.35):
     T = t(d)/d; e = np.exp(-((T-pk)/.17)**2); x = n(d); return (bp(x, lo, lo*2.2)*(1-T)+bp(x, hi, hi*1.7)*T)*e
@@ -50,6 +50,17 @@ d = 1.1; T = t(d); save("slam", 1.7*sweep(d, 150, 28, 9)*env(d, .001, 4.5)+lp(n(
 d = .9; T = t(d); save("thorns", (bp(n(d), 400, 2600)*(np.sin(2*np.pi*(26-12*T)*T) > .1)+lp(n(d), 240)*1.4)*np.exp(-T*3.4)*np.minimum(1, T/.02), .6)
 d = 1.5; T = t(d); save("heal", sum(np.sin(2*np.pi*f*T)*np.exp(-np.maximum(0, T-o)*4)*(T > o) for f, o in ((523.25, 0), (659.3, .09), (784, .18), (1046.5, .27))), .4)
 d = 1.8; T = t(d); save("burn", bp(n(d), 200, 1800)*np.minimum(1, T/.25)*np.exp(-T*1.4)+.5*bp(n(d), 2000, 7000)*(n(d) > 2.1)*np.exp(-T*1.1)*3, .6)
+# the harvest: wheat, pumpkins, scarecrows and the mill
+d = .30; save("reap", sw(d, 1400, 4200, .3)+.7*bp(n(d), 2500, 8000)*env(d, .01, 16)*(n(d) > .7)*2, .42)
+d = .50; T = t(d); save("smash", 1.0*sweep(d, 210, 48, 18)*env(d, .001, 11)+.8*bp(n(d), 350, 1900)*np.exp(-T*17)*(.6+.4*np.sin(2*np.pi*(30+50*T)*T))+.5*bp(n(d), 1500, 5000)*env(d, .001, 34), .75)
+d = .95; T = t(d); save("fuse", bp(n(d), 2600, 8500)*np.minimum(1, T/.03)*(.35+.65*T/d)*(.7+.3*np.sign(np.sin(2*np.pi*(14+26*T)*T)))+.22*np.sin(2*np.pi*np.cumsum(380+720*(T/d)**2)/R)*np.minimum(1, T/.05), .42)
+d = 1.3; T = t(d); save("burst", 1.6*sweep(d, 180, 26, 10)*env(d, .001, 4.2)+1.0*lp(n(d), 1100)*env(d, .001, 7)+.5*bp(n(d), 900, 5200)*env(d, .001, 13)+.35*bp(n(d), 1800, 7000)*np.exp(-T*3)*(n(d) > 1.9)*2, .95)
+d = .9; T = t(d); f = 150+60*np.sin(2*np.pi*1.1*T+.6)+25*np.sin(2*np.pi*3.7*T); save("creak", bp(np.sign(np.sin(2*np.pi*np.cumsum(f*(.5+.5*(n(d) > -.4)))/R))*(.6+.4*np.sin(2*np.pi*17*T)), 350, 2400)*np.sin(np.pi*T/d)**.7+.12*bp(n(d), 1500, 5000)*np.sin(np.pi*T/d), .42)
+d = .42; T = t(d); save("twang", sum(a*np.sin(2*np.pi*f*(1+.012*np.exp(-T*20))*T)*np.exp(-T*k) for f, a, k in ((174, 1, 9), (349, .6, 13), (523, .4, 18), (880, .25, 26)))+.7*bp(n(d), 1200, 5000)*env(d, .001, 34), .6)
+d = 1.1; T = t(d); save("rustle", bp(n(d), 1600, 7000)*np.maximum(0, np.sin(2*np.pi*5.2*T+1.5*np.sin(7*T)))**2*np.exp(-T*2.0)+.5*bp(n(d), 700, 2400)*np.exp(-((T-.25)/.2)**2), .45)
+d = 13; T = t(d); x = .10*bp(n(d), 200, 700)                       # dusk: crickets near and far over a low hum
+for f, p, q, a in ((4150, .0, 1.31, .55), (4480, .4, 1.73, .30), (3720, .9, 2.17, .22)): x += a*np.sin(2*np.pi*f*T)*np.maximum(0, np.sin(2*np.pi*31*T))*(((T+p) % q) < .42)*np.sin(np.pi*np.minimum(1, ((T+p) % q)/.42))
+save("dusk", loop(x, 1.0), .16)
 # the fight bed: eight bars of low drums, a bowed fifth and a far bell, 100 to the minute
 b = .6; d = b*16+1.0; T = t(d); x = np.zeros(len(T))
 def put(at, y, v): i = int(at*R); y = y[:max(0, len(x)-i)]; x[i:i+len(y)] += y*v

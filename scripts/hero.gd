@@ -141,7 +141,7 @@ func attack(_d: float, dir: Vector3) -> void:
 		if combo == 1: Fx.slash(model, 2.15, -1.75, 1.35, c, 0.24, 0.72, 0.62, 0.10)
 		elif combo == 2: Fx.slash(model, 2.2, 1.75, -1.35, c, 0.24, 0.78, 0.64, -0.12)
 		else: Fx.slash(model, 2.5, -3.3, 2.4, c, 0.34, 0.66, 0.8)
-		get_tree().call_group("litter", "gust", global_position + facing, 1.7, 3.6)
+		get_tree().call_group("litter", "gust", global_position + facing, 1.7, 3.6); get_tree().call_group("cuttable", "cut", global_position, facing, 2.45 if combo == 3 else 2.05, combo == 3)
 	if t >= hit0 and t <= hit1:
 		for b in get_tree().get_nodes_in_group("beasts"):
 			if struck.has(b) or b.dead: continue

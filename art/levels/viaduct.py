@@ -10,23 +10,30 @@ def court(cx, cz, rx, rz, seed, n=22, square=3.0, rough=.35):
         out.append((cx+c*m*rx+r.uniform(-rough, rough)*abs(c), cz+s*m*rz+r.uniform(-rough, rough)*abs(s)))
     return out
 def rect(x0, z0, x1, z1): return [(x0, z0), (x1, z0), (x1, z1), (x0, z1)]
+def frame(cx, cz, *pieces):
+    """The black shapes nearest the camera, composed like a picture: where each sits on screen while you stand at (cx, cz).
+    A piece is (painting, right, up, width, height over the floor, turn, mirrored); the screen is 20.4 wide and 11.5 high.
+    Returns (painting, x, z of the floor it covers when looked at straight, height, width, turn, mirrored)."""
+    c, s = math.cos(math.radians(47)), math.sin(math.radians(47)); out = []
+    for kind, sx, sy, w, h, turn, mirror in pieces: d0 = 20*(1-h/(20*s)); z = sy*d0/(sy*c-20*s); d = d0-z*c; out.append((kind, round(cx+sx*d/20, 2), round(cz+z, 2), h, round(w*d/d0, 2), turn, mirror))
+    return out
 
-SIZE = (74, 47)
+SIZE = (74, 48)
 COURTS = {
     "terrace": court(34, 39.2, 6.2, 4.3, 1), "first": court(34, 24, 7.4, 5.4, 2, 26, 4.5), "sealed": court(58.5, 24, 7.3, 6.2, 3, 26, 2.4),
     "shrine": court(58.5, 6.6, 5.0, 3.9, 4, 20, 2.4), "gallery": court(34, 8.9, 6.4, 3.0, 5, 24, 5.0), "ring": court(10.2, 23.6, 9.2, 7.9, 6, 34, 2.3, .22),
     "isle_a": court(46.95, 7.4, 3.0, 2.2, 7, 13, 2.2, .2), "secret": court(21.8, 39.6, 2.5, 2.0, 8, 12, 2.2, .25),
     "perch_n": court(46.5, 17.9, 1.7, 1.45, 9, 10, 2.2, .2), "perch_s": court(48.0, 30.6, 1.8, 1.5, 10, 10, 2.2, .2),
-    "way_on": rect(8.8, 9.6, 11.8, 16.8), "stub_w": rect(18.2, 21.7, 23.6, 26.2), "stub_n": rect(32.2, 14.9, 35.9, 19.2),
+    "way_on": rect(8.8, 9.6, 11.8, 16.8), "way_back": rect(32.4, 42.2, 35.6, 48), "stub_w": rect(18.2, 21.7, 23.6, 26.2), "stub_n": rect(32.2, 14.9, 35.9, 19.2),
 }
 #          rectangle, direction
 BRIDGES = {"south": (rect(32.2, 28.6, 35.8, 35.6), "z"), "long": (rect(40.6, 22.4, 52.4, 25.6), "x"), "north_a": (rect(57, 15.6, 60, 18.8), "z"), "north_b": (rect(57, 9.8, 60, 12.2), "z")}
 FALLING = rect(57, 12.2, 60, 15.6)          # drops away once the gift is taken
-GATE = (34, 43.0)                           # the way back to the courtyard
+EXITS = {"south": {"box": (32, 45.6, 36, 48), "to": "harvest", "entry": "north", "spawn": (34, 41.6), "face": -1}}       # the way back to the harvest
 MARK = {
     "spawn": (34, 41.0), "rest": [(36.9, 37.4), (21.7, 22.9)], "shrine": (58.5, 6.0), "heart": (21.6, 39.4), "heart2": (34, 8.2),
     "beasts": [(30.6, 22.6), (37.0, 24.6), (32.6, 8.8), (36.6, 9.4)], "blooms": [(46.5, 17.8), (48.0, 30.6)],
-    "sealed": (58.5, 24, 6.6, 5.6), "ring": (10.2, 23.6, 8.6, 7.3), "waves": [[(55.4, 22), (61.4, 25.6)], [(55.6, 26.4), (61.8, 22.2), (58.6, 20.4)]], "wave_bloom": (62.6, 24.2),
+    "sealed": (58.5, 24, 6.6, 5.6), "ring": (10.2, 23.6, 8.6, 7.3), "waves": [[["beast", 55.4, 22], ["beast", 61.4, 25.6]], [["beast", 55.6, 26.4], ["beast", 61.8, 22.2], ["beast", 58.6, 20.4], ["bloom", 62.6, 24.2]]],
     "gates_sealed": [(51.9, 24, 90), (58.5, 18.3, 0)], "gates_ring": [(19.2, 24, 90)], "boss": (6.2, 23.2), "ivy_gate": (10.2, 16.0),
 }
 PILLARS = [  # x, z, height, thickness
@@ -53,4 +60,8 @@ GRASS = [(30, 27.6), (37.5, 21.2), (33, 36.8), (38.2, 40.6), (30.2, 40.8), (55, 
 PROMISE = {"walk": ["shrine", "sealed"], "not_yet": ["heart", "heart2", "ring", "isle", "perch_n", "perch_s"], "leap": ["shrine", "sealed", "heart", "heart2", "ring", "isle", "perch_n", "perch_s", "ivy_foot", "spawn"]}
 SPOTS = {"spawn": (34, 41.0), "shrine": (58.5, 7.4), "sealed": (58.5, 24), "heart": (21.6, 39.4), "heart2": (34, 8.2), "ring": (12, 24), "isle": (46.95, 7.4), "perch_n": (45.6, 18.2), "perch_s": (47.2, 30.9), "ivy_foot": (10.2, 17.4)}
 SOLIDS = [(36.9, 37.4, .4, .4), (21.7, 22.9, .4, .4), (58.5, 6.0, .8, .75)]      # braziers and the shrine: x, z, half sizes
+FORE = frame(34, 40.6, ("bramble", -7.2, -4.4, 9.5, 5.6, 0, 0), ("ivy", 6.4, 4.0, 9.5, 5.0, 4, 1)) + frame(34, 32, ("bramble", 7.6, -3.9, 9.0, 5.8, 0, 1), ("ivy", -6.6, 3.7, 9.0, 5.2, -4, 0)) \
+    + frame(34, 23.4, ("bramble", -7.6, -4.2, 9.5, 5.8, 0, 0), ("ivy", 6.6, 4.1, 9.0, 5.4, 6, 1)) + frame(46.5, 24, ("bramble", 1.0, -5.0, 8.0, 5.2, 0, 1), ("ivy", -2.0, 5.2, 8.0, 5.4, 0, 0)) + frame(58.6, 23.6, ("bramble", -7.4, -4.6, 9.5, 5.8, 0, 0), ("bramble", 7.8, -4.2, 9.0, 5.8, 0, 1), ("ivy", 6.8, 4.4, 9.0, 5.2, 6, 1)) \
+    + frame(58.5, 8, ("ivy", -6.6, 3.8, 9.0, 5.0, -6, 0), ("bramble", 7.2, -4.3, 9.0, 5.4, 0, 1)) + frame(34, 9.4, ("ivy", 6.4, 4.0, 9.0, 5.0, 6, 1), ("bramble", -7.4, -4.3, 9.5, 5.6, 0, 0)) \
+    + frame(20.8, 24, ("ivy", -4.6, 4.6, 9.0, 5.2, -4, 0)) + frame(10.2, 23.6, ("bramble", -7.6, -4.8, 9.5, 6.0, 0, 0), ("bramble", 7.8, -4.8, 9.5, 6.0, 0, 1), ("ivy", 7.0, 4.6, 9.0, 5.4, 8, 1)) + frame(10.2, 12.6, ("ivy", -5.8, 3.9, 9.0, 5.2, -6, 0))
 PERCHES = [(35.2, 26.6), (31.6, 25.8), (47.4, 24.6), (57.2, 8.2), (36.0, 9.2), (22.4, 40.2), (36.6, 40.4), (22.2, 25.2)]

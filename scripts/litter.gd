@@ -7,7 +7,7 @@ func setup(points: Array, leaf: Mesh, mat: Material) -> void:
 	add_to_group("litter"); multimesh = MultiMesh.new(); multimesh.transform_format = MultiMesh.TRANSFORM_3D; multimesh.use_colors = true; multimesh.mesh = leaf; multimesh.instance_count = points.size(); material_override = mat
 	for i in points.size():
 		var p: Vector3 = points[i]; p.y = 0.045; pos.append(p); vel.append(Vector3.ZERO); rot.append(Vector3(randf_range(-0.25, 0.25), randf() * TAU, randf_range(-0.25, 0.25))); spin.append(Vector3.ZERO); size.append(randf_range(0.14, 0.23))
-		multimesh.set_instance_color(i, Color("#652d30").lerp(Color("#7d3b3a"), randf())); put(i)
+		multimesh.set_instance_color(i, Fx.world.leafage[3].lerp(Fx.world.leafage[4], randf())); put(i)
 
 func put(i: int) -> void: multimesh.set_instance_transform(i, Transform3D(Basis.from_euler(rot[i]).scaled(Vector3.ONE * size[i]), pos[i]))
 

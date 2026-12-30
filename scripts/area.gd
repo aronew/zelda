@@ -3,16 +3,16 @@ class_name Area extends Stage
 const DIST := 20.0
 var edge: PackedByteArray; var ew := 0; var eh := 0; var eq := 4.0
 var fall: Rect2; var bridge_up := true
-var litter: Litter
+var litter: Litter; var fore: Fore; var canopy := "canopy_red"
 var zoom := DIST; var look := Vector3.INF         # an event may borrow the camera
 @onready var room: Node3D = $Room
 
 func _enter_tree() -> void:
-	bind_keys(); Fx.world = self; Fx.blood = Blood.new(); add_child(Fx.blood); Air.reset(self); Engine.time_scale = 1.0
-	data = JSON.parse_string(FileAccess.get_file_as_string("res://assets/models/viaduct.json"))
-	edge = Marshalls.base64_to_raw(data.edge); eq = data.q; ew = int(data.size[0] * eq); eh = int(data.size[1] * eq); var f: Array = data.fall; fall = Rect2(f[0], f[1], f[2] - f[0], f[3] - f[1])
-	bridge_up = not Game.done.has("bridge")
-	$Hero.position = Game.rest if Game.rest != null else flat(data.mark.spawn); $Hero.facing = Vector3(0, 0, -1)
+	mood(); bind_keys(); Fx.world = self; Fx.blood = Blood.new(); add_child(Fx.blood); Air.reset(self); Engine.time_scale = 1.0
+	data = JSON.parse_string(FileAccess.get_file_as_string("res://assets/models/%s.json" % Game.place))
+	edge = Marshalls.base64_to_raw(data.edge); eq = data.q; ew = int(data.size[0] * eq); eh = int(data.size[1] * eq); var f: Array = data.fall; if f: fall = Rect2(f[0], f[1], f[2] - f[0], f[3] - f[1])
+	bridge_up = not f.is_empty() and not Game.done.has("bridge")
+	var way: Variant = data.exits.get(Game.entry); $Hero.position = Game.rest if Game.rest != null else flat(way.spawn if way else data.mark.spawn); $Hero.facing = Vector3(0, 0, way.face if way else -1)
 
 func flat(a: Array) -> Vector3: return Vector3(a[0], 0, a[1])
 
@@ -57,9 +57,10 @@ func clear(a: Vector3, b: Vector3) -> bool:
 	return true
 
 func _ready() -> void:
-	hud.hero = hero; hud.use_map("map_viaduct", data.size); hero.hp_changed.connect(func(h): hud.set_hp(h); hud.hurt = 1.0); hero.died.connect(on_died); hud.set_hp(hero.hp)
+	hud.hero = hero; hud.use_map("map_" + Game.place, data.size); hero.hp_changed.connect(func(h): hud.set_hp(h); hud.hurt = 1.0); hero.died.connect(on_died); hud.set_hp(hero.hp)
 	hero.collision_mask = 5; dress(); focus = hero.global_position; track(1.0)
 	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--fx="): add_child(load("res://scripts/dev_fx.gd").new())
 		if a.begins_with("--view"): still = true; add_child(load("res://scripts/dev_view.gd").new())
 	for g in ["leap", "ember"]: if Game.get(g): hud.add_gift(g)
 	if not still: begin(); hud.fade_to(0.0, 1.2)
@@ -76,7 +77,8 @@ func dress() -> void:
 	for g in data.grass: gr.append([g[0], 0, g[1]])
 	grass(gr); drift(Vector3.ZERO, Vector3(11, 0.5, 7), 14)
 	for p in data.perches: var c := Crow.new(); add_child(c); c.setup(flat(p))
-	var deep := MeshInstance3D.new(); var dq := PlaneMesh.new(); dq.size = Vector2(400, 300); deep.mesh = dq; deep.position = Vector3(data.size[0] / 2, -7.6, data.size[1] / 2); var dm := StandardMaterial3D.new(); dm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; dm.albedo_color = Color(0.118, 0.136, 0.142); deep.material_override = dm; deep.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(deep)
+	fore = Fore.new(); add_child(fore); fore.setup(data, canopy)
+	var deep := MeshInstance3D.new(); var dq := PlaneMesh.new(); dq.size = Vector2(400, 300); deep.mesh = dq; deep.position = Vector3(data.size[0] / 2, -7.6, data.size[1] / 2); var dm := StandardMaterial3D.new(); dm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; dm.albedo_color = Color(air_mist.x, air_mist.y, air_mist.z); deep.material_override = dm; deep.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(deep)
 	for s in [[-2.7, 0.55, 0.5, 0.0], [-4.3, 0.7, 0.32, 4.0], [-6.4, 0.95, 0.18, 9.0]]:
 		var m := MeshInstance3D.new(); var q := PlaneMesh.new(); q.size = Vector2(150, 110); m.mesh = q; m.position = Vector3(data.size[0] / 2, s[0], data.size[1] / 2); var mat := ShaderMaterial.new(); mat.shader = load("res://shaders/mist.gdshader")
 		mat.set_shader_parameter("thick", s[1]); mat.set_shader_parameter("speed", s[2]); mat.set_shader_parameter("seed", s[3]); mat.render_priority = int(s[0]); m.material_override = mat; m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(m)

@@ -9,7 +9,7 @@ var glows := {}; var lamps := {}
 @onready var door_mesh: Node3D = $Room.find_child("Door", true, false)
 
 func _enter_tree() -> void:
-	RenderingServer.global_shader_parameter_set("day_zone", Vector4(0.4, -0.9, 11.6, 8.9)); bind_keys(); Fx.world = self; Fx.blood = Blood.new(); add_child(Fx.blood); Air.reset(self); Engine.time_scale = 1.0
+	mood(); RenderingServer.global_shader_parameter_set("day_zone", Vector4(0.4, -0.9, 11.6, 8.9)); bind_keys(); Fx.world = self; Fx.blood = Blood.new(); add_child(Fx.blood); Air.reset(self); Engine.time_scale = 1.0
 	data = JSON.parse_string(FileAccess.get_file_as_string("res://assets/models/courtyard.json"))
 	$Hero.position = v3(data.hero); $Beast1.position = v3(data.beasts[0]); $Beast2.position = v3(data.beasts[1])
 
@@ -24,12 +24,14 @@ func _ready() -> void:
 	for p in data.perches: var c := Crow.new(); add_child(c); c.setup(v3(p))
 	lamps.plate = lamp(plate + Vector3(0, 0.7, 1.25), Color("#ffb63c"), 1.5, 0.0); lamps.node = lamp(node + Vector3(0, 0.5, 0), Color("#ffb63c"), 1.1, 0.0)
 	lamps.door = lamp(door + Vector3(0, 0.45, 1.3), Color("#5fe0dc"), 2.6, 0.5); lamps.fire = lamp(v3(data.flame) + Vector3(0, 0.75, 0.2), Color("#ff9a3c"), 3.6, 1.0)
+	if Game.done.has("courtyard"): been_here()
 	Sfx.loop("ambience", -13); Sfx.loop("fire", -24)
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--shot"): still = true; add_child(load("res://scripts/dev_shot.gd").new())
 		if a.begins_with("--bot"): add_child(load("res://scripts/dev_bot.gd").new())
 	track(1.0)
-	if not still: hud.fade_to(0.0, 1.1); hud.say("Move with WASD  ·  J slash  ·  K block  ·  Space roll  ·  L lantern" if not hud.touch else "Push the stone onto the plate", 6.0)
+	if not still: hud.fade_to(0.0, 1.1)
+	if not still and not opened: hud.say("Move with WASD  ·  J slash  ·  K block  ·  Space roll  ·  L lantern" if not hud.touch else "Push the stone onto the plate", 6.0)
 
 # ------------------------------------------------------------------ dressing
 func dress() -> void:
@@ -95,9 +97,17 @@ func open_door() -> void:
 	Sfx.play("door"); var t := create_tween().set_parallel(); t.tween_property(door_mesh, "position:y", -2.5, 2.3).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT); t.tween_method(func(_v): Fx.trauma = maxf(Fx.trauma, 0.30), 0.0, 1.0, 2.2)
 	t.chain().tween_callback(func(): opened = true; $DoorSolid.queue_free(); Fx.shake(0.4); Fx.dust(door + Vector3(0, 0, 0.5), 16, 2.6))
 
+## Coming back: the stone lies where you left it and the door stands open.
+func been_here() -> void:
+	for b in [$Beast1, $Beast2]: b.queue_free()
+	block.position = plate + Vector3(0, 0.07, 0); solved = true; opened = true; hum = 1.0; door_mesh.position.y = -2.5; $DoorSolid.queue_free()
+	if Game.entry == "north": hero.global_position = door + Vector3(0, 0, 2.0); hero.safe = hero.global_position; hero.facing = Vector3(0, 0, 1)
+
 func leave() -> void:
-	leaving = true; hero.frozen = true; hero.invuln = 99.0; Game.hp = hero.hp; hud.title.text = "Deeper, then."; var t := hud.fade_to(1.0, 1.1); t.tween_property(hud.title, "modulate:a", 1.0, 0.6); t.tween_interval(1.5); t.tween_property(hud.title, "modulate:a", 0.0, 0.5)
-	t.tween_callback(func(): if not has_meta("bot"): Game.travel("viaduct"))
+	leaving = true; hero.frozen = true; hero.invuln = 99.0; Game.hp = hero.hp; var again: bool = Game.done.has("courtyard"); Game.done.courtyard = true; var t := hud.fade_to(1.0, 0.7 if again else 1.1)
+	if again: t.tween_callback(func(): if not has_meta("bot"): Game.travel("harvest", "south")); return
+	hud.title.text = "Deeper, then."; t.tween_property(hud.title, "modulate:a", 1.0, 0.6); t.tween_interval(1.5); t.tween_property(hud.title, "modulate:a", 0.0, 0.5)
+	t.tween_callback(func(): if not has_meta("bot"): Game.travel("harvest", "south"))
 
 func track(d: float) -> void:
 	var want := Vector3(clampf(hero.global_position.x * 0.32, -1.5, 1.7), 0, clampf((hero.global_position.z - 1.6) * 0.34, -2.0, 0.5)) if not still else Vector3.ZERO
