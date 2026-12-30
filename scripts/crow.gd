@@ -38,7 +38,7 @@ static func wing(root: Vector2, angle: float, length: float, back: float) -> Pac
 	return p
 
 static func draw_frames() -> void:
-	var coat := Color("#2c2a30"); var near := Color("#3d3a43"); var far := Color("#211f24"); var beak := Color("#6a6258"); var eye := Color("#d9c08c")
+	var coat := Color("#121212"); var near := Color("#1a1a1a"); var far := Color("#101010"); var beak := Color("#2f2c2c"); var eye := Color("#d9c08c")
 	for f in 6:
 		var st := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES); var look := Vector2(0.196, 0.336)
 		if f < 2:
@@ -72,7 +72,7 @@ func _process(d: float) -> void:
 				elif randf() < 0.3: face = -face; t = randf_range(0.4, 1.6)
 				else: pecks = randi_range(1, 3) * 2.0; t = randf_range(0.5, 2.2)
 		"wait":
-			if t < 0.0: act = "fly"; flown += 1; face = 1.0 if randf() < 0.65 else -1.0; vel = Vector3(face * randf_range(2.2, 3.6), randf_range(3.2, 4.4), randf_range(-3.0, -1.0)); t = 3.0; Sfx.play("flap", -9, 0.15); Fx.burst(position + Vector3.UP * 0.3, Color("#2c2a30"), 4, 1.8, 0.05, Vector3.UP, 80.0, 0.9, 1.4); if randf() < 0.5: Sfx.play("caw", -13, 0.12)
+			if t < 0.0: act = "fly"; flown += 1; face = 1.0 if randf() < 0.65 else -1.0; vel = Vector3(face * randf_range(2.2, 3.6), randf_range(3.2, 4.4), randf_range(-3.0, -1.0)); t = 3.0; Sfx.play("flap", -9, 0.15); Fx.burst(position + Vector3.UP * 0.3, Color("#121212"), 4, 1.8, 0.05, Vector3.UP, 80.0, 0.9, 1.4); if randf() < 0.5: Sfx.play("caw", -13, 0.12)
 		"fly":
 			vel += (Vector3(face * 2.6, 0.5, -1.2) + Air.DIR * Air.at(position) * 5.0) * d; position += vel * d; show_frame(FLAP[int(Air.t * 13.0) % FLAP.size()])
 			if t < 0.0: act = "gone"; visible = false; t = randf_range(12, 24)
