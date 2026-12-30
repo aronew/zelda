@@ -121,6 +121,17 @@ The plan for the game is in [docs/GAME.md](docs/GAME.md). The generator still ma
 
 Fonts: Grenze Gotisch and Alegreya Sans, both SIL Open Font License (`assets/fonts/`).
 
+## The fresh start: one room, one enemy
+
+The original game begins again here. Nothing is added until this one fight is worth doing twice. The rest of this file describes the first version, which stays as it was.
+
+- Play it: `godot -- --area=first`. For the browser: `web/build_first.sh` builds it to `build/first`, with its own page (`web/first.html`).
+- The idea: hold to throw sparks from the lantern; dash *into* what is thrown at you and the world holds its breath, and the next press (or the held fire) is one great cut with the sword. Warm light is yours, cold light is its. The eight lights in the Hart's crown are its strength, and one cut puts out exactly one.
+- The Hart (`scripts/first/hart.gd`): cast (against walking on without looking), leap (against standing still), charge (against thinking distance is safety). Never the same one twice running, the cast always first. A charge ends in a pillar (stuck, double damage) or at an edge (it teeters: a cut or five sparks push it over). Below half it does more of each. Every number is in `TUNE` at the top.
+- You (`scripts/first/kindler.gd`): 6 units a second with no run-up, a dash of 4.5 units with a kept press and a forgiving landing, three hearts, 2.4 s of safety after a hit. A fall costs a moment, never health.
+- The rest: `bolts.gd` every shot in the air, `first.gd` the room, the course of a fight and the camera, `first_hud.gd` what is drawn over the picture. The floor is `art/levels/first.py`, the Hart `art/blender/build_hart.py`, the sounds `art/audio/make_first.py` (no bells or chimes).
+- Tests: `godot --headless --fixed-fps 60 -- --area=first --play=fair --fights=4 --seed=1`. Players: `still`, `walk` (never dashes), `fair` (sees late, aims badly), `sharp`. Each fight prints its length, the hits taken and by what, and what the Hart did. `fair` should win most of the time in 15 to 27 s, `walk` should lose close. `--pics=prefix` saves pictures (needs a window), `--only=dead1,card` just some of them.
+
 ## On the side: Put Out the Light
 
 A separate small game in the same ink, with no fighting. It shares the big game's look, wind, leaves and hero model, and changes nothing in it. A few minutes long, without a word.

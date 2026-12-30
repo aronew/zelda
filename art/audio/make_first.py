@@ -1,0 +1,54 @@
+"""Sounds of the first court. Yours are warm and dry (sparks, a blade); its are cold and hollow (wood, breath, stone).
+Nothing here rings: no bells, no chimes, no tuned metal."""
+import os, numpy as np, wave
+from scipy.signal import butter, sosfilt
+O = os.path.join(os.path.dirname(os.path.abspath(__file__)), "../../assets/audio/first"); R = 32000; g = np.random.default_rng(21); os.makedirs(O, exist_ok=True)
+def t(d): return np.arange(int(R*d))/R
+def n(d): return g.standard_normal(int(R*d))
+def bp(x, lo, hi): return sosfilt(butter(2, [lo, hi], 'band', fs=R, output='sos'), x)
+def lp(x, f): return sosfilt(butter(2, f, 'low', fs=R, output='sos'), x)
+def env(d, a=.004, k=8.): T = t(d); return np.minimum(T/a, 1)*np.exp(-T*k)
+def sweep(d, f0, f1, k=6.): T = t(d); return np.sin(2*np.pi*np.cumsum(f1+(f0-f1)*np.exp(-T*k))/R)
+def voice(f, tilt=1.2, m=9): return sum(np.sin(2*np.pi*np.cumsum(f*k)/R+k*1.7)/k**tilt for k in range(1, m))
+def hall(x, wet=.5, size=1.0, tail=1.2):
+    y = np.r_[x, np.zeros(int(R*tail))]; out = y.copy()
+    for k, (dl, a) in enumerate(((.071, .5), (.113, .42), (.187, .34), (.269, .26), (.389, .18), (.547, .12))): m = int(R*dl*size); e = np.zeros_like(y); e[m:] = y[:-m]; out += wet*a*lp(e, 2800/(1+k*.6))
+    return out
+def save(name, x, v=.8, loop=False):
+    x = np.tanh(x/np.abs(x).max()*1.35)/np.tanh(1.35)*v; f = min(400, len(x)//4)
+    if not loop: x[-f:] *= np.linspace(1, 0, f)
+    with wave.open(f"{O}/{name}.wav", "wb") as w: w.setnchannels(1); w.setsampwidth(2); w.setframerate(R); w.writeframes((x*32767).astype('<i2').tobytes())
+# yours
+for i in range(3): d = .17; save(f"spark{i+1}", bp(n(d), 1400+250*i, 6800)*env(d, .001, 34)+.8*sweep(d, 620+60*i, 170, 34)*env(d, .001, 26)+.5*bp(n(d), 300, 900)*env(d, .002, 30), .5)
+d = .16; save("chip", 1.1*sweep(d, 330, 90, 40)*env(d, .001, 28)+.9*bp(n(d), 800, 4200)*env(d, .001, 48), .7)
+d = .30; T = t(d); save("whisk", bp(n(d), 500, 2600)*np.exp(-((T-.07)/.055)**2)+.6*bp(n(d), 180, 700)*np.exp(-((T-.10)/.07)**2), .5)
+d = .62; T = t(d); u = T/d; save("inhale", (bp(n(d), 250, 1500)*(1-u)**.4*u**1.4*2.2+.7*lp(n(d), 260)*u*(1-u)*3+.55*np.sin(2*np.pi*np.cumsum(62+80*u**2)/R)*np.sin(np.pi*u)**.6), .75)
+d = .95; T = t(d); save("stroke", 1.5*sweep(d, 210, 30, 12)*env(d, .001, 5.5)+1.1*bp(n(d), 700, 5200)*np.exp(-((T-.045)/.035)**2)*1.6+.9*bp(n(d), 1800, 8000)*env(d, .001, 22)+.5*lp(n(d), 420)*env(d, .004, 7)+.35*bp(n(d), 900, 3000)*np.exp(-T*6)*(n(d) > 1.0), .98)
+d = .7; save("ouch", 1.2*sweep(d, 240, 44, 12)*env(d, .001, 8)+.8*bp(n(d), 250, 1900)*env(d, .001, 15)+.35*np.tanh(3*voice(230*np.exp(-t(d)*2.2)+90))*env(d, .01, 9), .92)
+# its
+d = .14; save("kindle", bp(n(d), 900, 3600)*env(d, .012, 26)+.9*sweep(d, 210, 330, 20)*env(d, .01, 24), .42)
+d = .42; T = t(d); save("loose", bp(n(d), 260, 1700)*np.exp(-((T-.06)/.06)**2)+.9*sweep(d, 260, 74, 10)*env(d, .004, 9)+.35*bp(n(d), 1500, 5000)*env(d, .004, 16), .62)
+d = .34; save("snuff", bp(n(d), 500, 2600)*env(d, .01, 14)+.4*sweep(d, 300, 90, 14)*env(d, .008, 14), .4)
+d = .30; save("paw", 1.2*sweep(d, 130, 46, 26)*env(d, .001, 17)+.8*bp(n(d), 500, 2600)*np.exp(-((t(d)-.05)/.05)**2), .8)
+d = 1.0; T = t(d); f = 88+46*np.sin(np.pi*np.minimum(1, T/.55))**2; save("bellow", hall((np.tanh(2.2*voice(f*(1+.02*np.sin(2*np.pi*27*T)), 1.0))*.8+.55*bp(n(d), 220, 1200))*np.minimum(1, T/.03)*np.exp(-T*2.5), .5, 1.0, .7), .85)
+d = 2.0; T = t(d); f = 58+62*np.sin(np.pi*np.minimum(1, T/1.5))**2+4*np.sin(2*np.pi*5.5*T); save("waken", hall((np.tanh(2.6*voice(f, .95, 11))*(.75+.25*np.sin(2*np.pi*21*T))+.7*bp(n(d), 160, 900))*np.minimum(1, T/.25)*np.minimum(1, (d-T)/.6), .8, 1.4, 1.6), .9)
+d = 1.0; T = t(d); save("crash", 1.7*sweep(d, 170, 30, 12)*env(d, .001, 6)+1.0*lp(n(d), 900)*env(d, .001, 9)+.9*bp(n(d), 500, 3200)*env(d, .001, 14)+.8*bp(n(d), 260, 1500)*np.exp(-T*5)*(n(d) > 1.3)*1.6, .98)
+d = .9; T = t(d); save("alight", 1.6*sweep(d, 140, 28, 10)*env(d, .001, 5.5)+.8*lp(n(d), 700)*env(d, .001, 9)+.5*bp(n(d), 300, 1500)*np.exp(-((T-.10)/.09)**2), .95)
+d = 1.5; T = t(d); save("scrabble", (bp(n(d), 500, 2800)*(np.sin(2*np.pi*(9+3*np.sin(5*T))*T) > .25)+.6*lp(n(d), 300))*np.minimum(1, T/.03)*np.minimum(1, (d-T)/.3), .6)
+d = 2.2; T = t(d); f = 150*np.exp(-T*.55)+34; save("plunge", hall(np.tanh(2*voice(f, 1.0))*np.exp(-T*1.7)*.8+bp(n(d), 200, 1100)*np.exp(-T*1.4)*.6, .9, 1.8, 1.8), .75)
+d = 3.0; T = t(d); f = 120*np.exp(-T*.75)+30; save("lastbreath", hall((np.tanh(2.2*voice(f*(1+.015*np.sin(2*np.pi*6*T)), 1.0, 10))*np.exp(-T*1.25)+.9*bp(n(d), 180, 1300)*np.exp(-((T-.9)/.9)**2)), .9, 1.6, 2.2), .9)
+# the fight: skin drums, dry sticks and a low bowed string; 116 to the minute, eight bars
+b = 60/116; bars = 8; L = int(R*b*4*bars); x = np.zeros(L+R*2)
+def put(at, s, a=1.0): i = max(0, int(at*b*R)); x[i:i+len(s)] += s*a
+def drum(f, k=9., d=.6): return sweep(d, f*2.3, f, 34)*env(d, .001, k)+.35*lp(n(d), 1400)*env(d, .001, 40)
+def stick(d=.08): return bp(n(d), 1300, 3800)*env(d, .0006, 70)
+for q in range(bars):
+    o = q*4
+    for at, f, a in ((0, 52, 1.2), (.75, 52, .7), (1.5, 66, .75), (2.5, 52, .95), (3.0, 78, .55), (3.5, 66, .6)): put(o+at, drum(f), a)
+    if q % 2: [put(o+3+k*.25, drum(88+8*k, 13, .4), .38+.1*k) for k in range(4)]
+    for k in range(16): put(o+k*.25+.004*g.standard_normal(), stick(), (.20 if k % 4 else .10)*(1.5 if k in (3, 6, 11, 14) else 1)*g.uniform(.7, 1.1))
+for q in range(bars):
+    f0 = (36.7, 36.7, 43.65, 36.7, 36.7, 34.65, 43.65, 41.2)[q]; d = b*4*1.02; T = t(d); s = np.tanh(1.6*voice(f0*2*(1+.004*np.sin(2*np.pi*5*T)), .9, 12)); e = np.minimum(1, T/.05)*np.minimum(1, (d-T)/.12)*(.45+.55*np.abs(np.sin(np.pi*T/(b*.5)))**.6)
+    put(q*4, lp(s, 620)*e, .42); put(q*4, lp(s, 2200)*e*np.linspace(.1, 1, len(e))**2, .10)
+y = x[:L].copy(); y[:R*2] += x[L:L+R*2]; save("drums", y, .8, True)
+print("OK first sounds")

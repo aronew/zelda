@@ -11,5 +11,6 @@ Wishes they have stated. They hold for anything made in this repository, includi
 - Not too many puzzles.
 - Fights must be fun, not a chore. The first version's felt stiff and like a task. Get one room with one enemy right before adding anything else.
 
-The plan: start the original game over from scratch, once the maker's updated bullet-hell-metroidvania skill is ready.
+The plan: the original game starts over from scratch, using the maker's bullet-hell-metroidvania skill (never commit the skill itself).
+The fresh start lives in `scripts/first/` (place name "first"): one room, one enemy. Add no enemy, room or ability until the maker says they want to fight this one again.
 "Put Out the Light" (`scripts/dark/`) was a side experiment and is not being continued.
