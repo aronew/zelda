@@ -1,4 +1,4 @@
-class_name Hart extends CharacterBody3D
+class_name Hart extends Creature
 ## The Hart. A stag that walks upright and passes for a dead tree until it turns its head.
 ## Three attacks, and each punishes one habit: the cast (walking on without looking), the leap (standing where you are), the charge (thinking distance is safety).
 ## Each can be dashed through, and the charge can be spent on a pillar or on the edge. The eight lights in its crown are its strength.
@@ -14,13 +14,9 @@ const TUNE := {
 signal woke
 signal fell_dead
 
-var hp := FULL
 var state := S.SLEEP
 var t := 0.0
 var facing := Vector3(0, 0, -1)
-var dead := false
-var asleep := true
-var girth := 0.55
 var home := Vector3.ZERO
 var last := -1                     # the attack before: never the same one twice running
 var wait := 1.0
@@ -37,10 +33,10 @@ var shove := Vector3.ZERO
 var tipping := 0
 var sink := 0.0
 var high := 0.0
+var watching := false              # only looks on, from out in the mist
 var angry := false                 # climbed back out of the mist
 var omen: MeshInstance3D
 var omen_mat: ShaderMaterial
-var world: Node3D
 var model: Node3D
 var joints := {}
 var rest := {}
@@ -57,7 +53,7 @@ var last_step := 0
 var times := {"cast": 0, "leap": 0, "charge": 0, "stuck": 0, "teeter": 0, "over": 0}
 
 func setup(w: Node3D, at: Vector3) -> void:
-	world = w; home = at; collision_layer = 4; collision_mask = 1; motion_mode = CharacterBody3D.MOTION_MODE_FLOATING; add_to_group("beasts")
+	world = w; home = at; girth = 0.55; collision_layer = 4; collision_mask = 1; motion_mode = CharacterBody3D.MOTION_MODE_FLOATING; add_to_group("beasts")
 	var c := CollisionShape3D.new(); var cap := CapsuleShape3D.new(); cap.radius = 0.46; cap.height = 2.2; c.shape = cap; c.position.y = 1.1; add_child(c)
 	model = load("res://assets/models/hart.glb").instantiate(); add_child(model)
 	for n in ["Hips", "Chest", "Neck", "Head", "Jaw", "Crown", "ArmR", "ArmL", "ForeR", "ForeL", "ThighR", "ThighL", "ShinR", "ShinL"]: joints[n] = model.find_child(n, true, false); want[n] = Vector3.ZERO; rest[n] = joints[n].position
@@ -225,10 +221,6 @@ func show_road(k: float, locked: bool) -> void:
 	omen_mat.set_shader_parameter("lane", 1.0); omen_mat.set_shader_parameter("size", l); omen_mat.set_shader_parameter("life", clampf(k, 0, 1)); omen_mat.set_shader_parameter("set_", float(locked))
 
 # ------------------------------------------------------------------ what is done to it
-func near(p: Vector3, was: Vector3, r: float) -> bool:
-	if not stands() or dead: return false
-	var c := Geometry3D.get_closest_point_to_segment(global_position, was, p); return Vector2(global_position.x - c.x, global_position.z - c.z).length() < girth + r
-
 func take(n: int, dir: Vector3, at: Vector3) -> void:
 	if state == S.SLEEP: world.rouse()
 	if state == S.TEETER:
@@ -320,6 +312,7 @@ func pose(d: float) -> void:
 		S.REEL: var k := 1.0 - smoothstep(0.25, 0.6, t); rate = 24.0; J("Hips", 6 - 14 * k); J("Chest", 16 - 46 * k, 22 * k); J("Neck", 14 - 34 * k); J("Head", -24 - 14 * k, -26 * k); J("Jaw", 30 * k); J("ArmR", -40 * k, 0, -12 - 62 * k); J("ArmL", -40 * k, 0, 12 + 62 * k); J("ThighR", 8 * k - 20); J("ThighL", -20 - 34 * k)
 		S.OVER: rate = 18.0; tip = minf(t * 150.0, 160.0); J("ArmR", -130 + 40 * sin(t * 22.0), 0, -50); J("ArmL", -130 - 40 * sin(t * 22.0), 0, 50); J("ThighR", -50 * sin(t * 15.0)); J("ThighL", 50 * sin(t * 15.0)); J("Jaw", 34); J("Neck", -20)
 		S.DEAD: var k := smoothstep(0.0, 0.55, t); rate = 14.0; tip = -86.0 * k; J("Chest", -8); J("Neck", -20); J("Head", -30, 30); J("Jaw", 20); J("ArmR", -20, 0, -80); J("ArmL", -30, 0, 88); J("ForeR", -20); J("ForeL", -30); J("ThighR", -20, 0, -12); J("ThighL", -48, 0, 16); J("ShinR", 24); J("ShinL", 70)
+	if watching: rate = 3.0; J("Hips", 0); J("Chest", 3 + br); J("Neck", -4, 7 * sin(now * 0.31)); J("Head", -8, 9 * sin(now * 0.31)); J("ArmR", 2, 0, -7); J("ArmL", 2, 0, 7)
 	var q := 1.0 - exp(-rate * d)
 	for n in want:
 		var r: Vector3 = joints[n].rotation; joints[n].rotation = Vector3(lerp_angle(r.x, want[n].x, q), lerp_angle(r.y, want[n].y, q), lerp_angle(r.z, want[n].z, q))

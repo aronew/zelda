@@ -63,21 +63,21 @@ func want_fire() -> bool:
 	if frozen: return false
 	if bot: return bot_fire
 	var pad := Input.get_vector("aim_left", "aim_right", "aim_up", "aim_down")
-	return Input.is_action_pressed("fire") or pad.length() > 0.5 or world_.hud.touch and world_.fighting and world_.it.global_position.distance_to(global_position) < 13.0
+	return Input.is_action_pressed("fire") or pad.length() > 0.5 or world_.hud.touch and world_.fighting and world_.nearest(global_position, 13.0) != null
 
 func find_aim() -> void:
-	var it: Hart = world_.it; var to_it := it.global_position - global_position; to_it.y = 0
 	if bot: aim = bot_aim.normalized() if bot_aim.length() > 0.1 else aim; return
 	var pad := Input.get_vector("aim_left", "aim_right", "aim_up", "aim_down")
-	if pad.length() > 0.35: aim = Vector3(pad.x, 0, pad.y).normalized(); auto = false; assist(to_it, 22.0)
-	elif auto or world_.hud.touch: aim = to_it.normalized() if to_it.length() < 14.0 and it.stands() else facing
+	if pad.length() > 0.35: aim = Vector3(pad.x, 0, pad.y).normalized(); auto = false; assist(22.0)
+	elif auto or world_.hud.touch: var it: Creature = world_.nearest(global_position, 14.0); aim = flat_to(it) if it else facing
 	else:
 		var cam := get_viewport().get_camera_3d(); var m := get_viewport().get_mouse_position(); var o := cam.project_ray_origin(m); var r := cam.project_ray_normal(m)
 		if r.y < -0.05: var at := o + r * ((0.72 - o.y) / r.y); var v := at - global_position; v.y = 0; if v.length() > 0.25: aim = v.normalized()
-		assist(to_it, 9.0)
+		assist(9.0)
 ## A little help: close to it counts as at it.
-func assist(to_it: Vector3, degrees: float) -> void:
-	if world_.it.stands() and to_it.length() < 14.0 and aim.angle_to(to_it) < deg_to_rad(degrees): aim = aim.slerp(to_it.normalized(), 0.65).normalized()
+func assist(degrees: float) -> void:
+	var it: Creature = world_.lined(global_position, aim, 14.0); if it and aim.angle_to(flat_to(it)) < deg_to_rad(degrees): aim = aim.slerp(flat_to(it), 0.65).normalized()
+func flat_to(n: Node3D) -> Vector3: var v := n.global_position - global_position; v.y = 0; return v.normalized() if v.length() > 0.01 else facing
 
 # ------------------------------------------------------------------ feet
 func go_(m: M) -> void: mode = m; t = 0.0
@@ -101,6 +101,7 @@ func _physics_process(d: float) -> void:
 			elif want_fire() and reload <= 0.0: spark()
 		M.DASH:
 			var u0 := clampf((t - d) / DASH.time, 0.0, 1.0); var u1 := clampf(t / DASH.time, 0.0, 1.0); velocity = way * DASH.dist * (covered(u1) - covered(u0)) / d
+			if t < 0.34: for f: Creature in world_.foes: if f.near(global_position, global_position, 0.34): f.bumped(way)
 			if ready_cut > 0.0 and t > 0.14 and want_fire(): start_cut()
 			elif t >= DASH.time or t >= DASH.free and (dir.length() > 0.3 or queued > 0.0): land()
 		M.CUT:
@@ -158,18 +159,21 @@ func slip() -> void:
 
 func start_cut() -> void:
 	if mode in [M.CUT, M.FALL, M.DOWN] or ready_cut <= 0.0: return
-	ready_cut = 0.0; Fx.slow_left = 0.0; Fx.slow_to = 1.0; Engine.time_scale = 1.0; var it: Hart = world_.it; var v := it.global_position - global_position; v.y = 0
-	var on := it.stands() and v.length() < 10.5; var dir := v.normalized() if on else aim; from = global_position; to = from
+	ready_cut = 0.0; Fx.slow_left = 0.0; Fx.slow_to = 1.0; Engine.time_scale = 1.0; var hand := auto or bool(world_.hud.touch); var it: Creature = world_.nearest(global_position, 10.5) if hand else world_.lined(global_position, aim, 10.5); var v := it.global_position - global_position if it else aim; v.y = 0
+	var on := it != null; var dir := v.normalized() if on else aim; from = global_position; to = from
 	for far in ([v.length() + 1.9, v.length() + 1.5, v.length() + 1.1, v.length() - 1.2, v.length() - 1.8, v.length() * 0.5] if on else [5.0, 4.0, 3.0, 2.0, 1.0]):
 		var at: Vector3 = from + dir * far
 		if far > 0.0 and world_.ground(at) > 0.42 and world_.empty(at): to = at; break
-	facing = dir; aim = dir; struck = {"dir": dir, "on": on}; guard = maxf(guard, 0.50); stats.cuts += 1; go_(M.CUT); model.rotation.y = atan2(dir.x, dir.z)
+	facing = dir; aim = dir; struck = {"dir": dir, "on": on, "foe": it}; guard = maxf(guard, 0.50); stats.cuts += 1; go_(M.CUT); model.rotation.y = atan2(dir.x, dir.z)
 	Sfx.play("stroke", 1, 0.04); Air.shock(from.lerp(to, 0.5), 0.8); get_tree().call_group("litter", "gust", from.lerp(to, 0.5), 3.4, 5.0)
 	brush(from - dir * 0.6, from + dir * maxf(from.distance_to(to) + 1.4, v.length() + 1.8 if on else 0.0), 0.95)
 
 func bite_it() -> void:
 	if not struck.on: return
-	var it: Hart = world_.it; var dir: Vector3 = struck.dir; it.cut(dir, CUT); rumble(0.9, 0.6, 0.18); Fx.hitstop(120); Fx.shake(0.75); Fx.kick(dir, 0.42); world_.panel(); cut_landed.emit()
+	var dir: Vector3 = struck.dir; var first: Creature = struck.foe; first.cut(dir, CUT)
+	for f: Creature in world_.foes:                 # and whatever else stood in the way of the brush
+		if f != first and f.near(to + dir * 0.8, from, 0.55): f.cut(dir, CUT)
+	rumble(0.9, 0.6, 0.18); Fx.hitstop(120); Fx.shake(0.75); Fx.kick(dir, 0.42); world_.panel(); cut_landed.emit()
 
 func rumble(weak: float, strong: float, time: float) -> void: for j in Input.get_connected_joypads(): Input.start_joy_vibration(j, weak, strong, time)
 
@@ -184,10 +188,13 @@ func brush(a: Vector3, b: Vector3, w: float) -> void:
 # ------------------------------------------------------------------ being hit
 func take_hit(at: Vector3, dmg: int, push := 5.0) -> String:
 	if guard > 0.0 or mode in [M.CUT, M.FALL, M.DOWN] or mode == M.DASH and t < 0.30 or frozen: return "missed"
-	var v := global_position - at; v.y = 0; v = v.normalized(); hp = maxi(0, hp - dmg); guard = SAFE; flash = 1.0; shove = v * push; ready_cut = 0.0; stats.hits += 1; var by: String = world_.it.doing(); stats.by[by] = stats.by.get(by, 0) + 1
+	var v := global_position - at; v.y = 0; v = v.normalized(); hp = maxi(0, hp - dmg); guard = SAFE; flash = 1.0; shove = v * push; ready_cut = 0.0; stats.hits += 1; var by: String = world_.blame(); stats.by[by] = stats.by.get(by, 0) + 1
 	hp_changed.emit(hp); rumble(0.5, 0.9, 0.25); Sfx.play("ouch", 1, 0.04); Fx.hitstop(190); Fx.shake(0.7); Fx.kick(v, 0.35); Fx.blood.hit(global_position + Vector3.UP * 0.8, v, 0.9); Fx.strike(global_position + Vector3.UP * 0.8, v, 1.2, Color(1.25, 0.24, 0.16), 0.22)
 	if hp == 0: velocity = v * 7.0; go_(M.DOWN); died.emit()
 	return "hit"
+
+## A light that was taken comes home.
+func gather() -> void: kickback = 1.6; glow.light_energy += 1.6; Sfx.play("whome", -4, 0.08); Fx.burst(lan.global_position, Color("#ffc46a"), 8, 2.4, 0.03, Vector3.UP, 80.0, -1.0, 0.5)
 
 func stand_up(p: Vector3) -> void:
 	global_position = p; firm = p; velocity = Vector3.ZERO; shove = Vector3.ZERO; slide = Vector3.ZERO; hp = FULL; guard = 0.0; ready_cut = 0.0; queued = 0.0; reload = 0.0; cool = 0.0; flash = 0.0; sink = 0.0; frozen = false; go_(M.RUN); hp_changed.emit(hp); cape.settle()

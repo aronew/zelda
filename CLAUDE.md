@@ -12,5 +12,8 @@ Wishes they have stated. They hold for anything made in this repository, includi
 - Fights must be fun, not a chore. The first version's felt stiff and like a task. Get one room with one enemy right before adding anything else.
 
 The plan: the original game starts over from scratch, using the maker's bullet-hell-metroidvania skill (never commit the skill itself).
-The fresh start lives in `scripts/first/` (place name "first"): one room, one enemy. Add no enemy, room or ability until the maker says they want to fight this one again.
+The fresh start lives in `scripts/first/` (place name "first"): one court with two fights.
+- **The Hart is the first boss.** The maker fought him, needed several tries, and likes him as he is: do not change that fight unless asked. He belongs late, after plenty of exploring.
+- **Weird dark creatures, unique to this game.** That is the look of everything that lives here. They pass for ordinary things (a dead tree, a heap of leaves) and live on stolen cold light; one cut of the sword puts out one light.
+- The everyday enemy is the Wick (small, under heaps of leaves). One new thing at a time: add no other enemy, room or ability until the maker likes fighting this one.
 "Put Out the Light" (`scripts/dark/`) was a side experiment and is not being continued.

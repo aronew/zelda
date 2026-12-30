@@ -38,7 +38,7 @@ func add(p: Vector3, v: Vector3, kind: float, r := 0.17, life := 3.2, h := 0.72)
 	return b
 
 func tick(d: float) -> void:
-	var me: Kindler = world.me; var it: Hart = world.it; var space := get_world_3d().direct_space_state; var i := 0
+	var me: Kindler = world.me; var space := get_world_3d().direct_space_state; var i := 0
 	while i < all.size():
 		var b := all[i]; b.age += d; b.life -= d; b.h = lerpf(b.h, 0.72, 1.0 - exp(-9.0 * d))
 		var was := b.p; b.p += b.v * d; var gone := b.life <= 0.0
@@ -46,7 +46,9 @@ func tick(d: float) -> void:
 			var q := PhysicsRayQueryParameters3D.create(was + Vector3.UP * 0.7, b.p + Vector3.UP * 0.7 + b.v.normalized() * 0.1, 1)
 			if not space.intersect_ray(q).is_empty(): gone = true; pop(b)
 			elif b.kind == ITS: gone = me.meet(b, was)
-			elif it.near(b.p, was, b.r): it.take(1, b.v.normalized(), b.p + Vector3.UP * b.h); gone = true
+			else:
+				for f: Creature in world.foes:
+					if f.near(b.p, was, b.r): f.take(1, b.v.normalized(), b.p + Vector3.UP * b.h); gone = true; break
 		if gone: all[i] = all[-1]; all.pop_back()
 		else: i += 1
 

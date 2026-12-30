@@ -52,3 +52,16 @@ for q in range(bars):
     put(q*4, lp(s, 620)*e, .42); put(q*4, lp(s, 2200)*e*np.linspace(.1, 1, len(e))**2, .10)
 y = x[:L].copy(); y[:R*2] += x[L:L+R*2]; save("drums", y, .8, True)
 print("OK first sounds")
+# ------------------------------------------------ the Wick: leaves, dry sticks and a throat
+def sticks(d, k, lo=700, hi=3600, a=60, seed=1):
+    q = np.random.default_rng(seed); x = np.zeros(int(R*d)+R//4)
+    for i in range(k): m = int(q.uniform(0, 1)**1.6*R*d); L = .05+.03*q.random(); f = q.uniform(260, 620); s = bp(n(L), lo, hi)*env(L, .0005, a)+.7*sweep(L, f*1.5, f, 60)*env(L, .0005, a*.9); x[m:m+len(s)] += s*q.uniform(.4, 1)
+    return x
+d = .75; T = t(d); save("wburst", np.r_[bp(n(d), 900, 7000)*np.exp(-((T-.05)/.05)**2)*1.3+.8*bp(n(d), 1500, 9000)*(n(d) > .7)*np.exp(-T*5), np.zeros(R//4)]+.6*sticks(d, 7, seed=3), .7)
+for i in range(3): save(f"wtick{i+1}", sticks(.03, 2, 900+300*i, 4600, 95, 11+i)[:R//8], .4)
+d = .62; T = t(d); u = T/d; f = 95+150*u**2; save("wswell", (np.tanh(2.4*voice(f*(1+.05*np.sin(2*np.pi*31*T)), 1.0, 8))*(.4+.6*(np.sin(2*np.pi*(14+16*u)*T) > -.2))*.7+.6*bp(n(d), 500, 2400)*u)*u**.7*np.minimum(1, (d-T)/.03), .55)
+d = .20; save("wspit", 1.2*sweep(d, 520, 130, 32)*env(d, .001, 22)+.8*bp(n(d), 700, 4200)*env(d, .002, 30), .6)
+save("wknock", sticks(.42, 9, 400, 2600, 42, 21)+np.r_[.9*sweep(.3, 260, 90, 26)*env(.3, .001, 18), np.zeros(int(R*.42)+R//4-int(R*.3))], .85)
+x = sticks(.55, 22, 500, 4200, 50, 31); d = .5; T = t(d); x[:len(T)] += .9*bp(n(d), 260, 1500)*env(d, .004, 9)+1.1*sweep(d, 190, 48, 18)*env(d, .001, 10); save("wbreak", x, .95)
+d = .55; T = t(d); u = T/d; save("whome", bp(n(d), 300, 1800)*np.exp(-((T-.30)/.13)**2)+.8*lp(n(d), 500)*np.exp(-((T-.33)/.10)**2)+.35*np.sin(2*np.pi*np.cumsum(120+60*u)/R)*np.exp(-((T-.33)/.09)**2), .5)
+print("OK wick sounds")
