@@ -43,7 +43,14 @@ The verdict on the version after that ("it feels a little bit better now", Decem
   4. a pit of embers in red: black islands of cracked ground, thorned chains, horns, bones
   5. a hall of bones in green: tall broken windows, ribs as big as arches, sarcophagi
 - What they share: one colour of light per place, everything near the camera black, something hanging, clear stone where you fight. Take the ideas, never copy the pictures.
-- **Before big changes we talk.** "before we make big changes I want to talk about them first and brainstorm." A new place, the story, a new system: ideas in words first, then build what the maker has picked. The story is open; nothing about it is decided yet.
+- **Before big changes we talk.** "before we make big changes I want to talk about them first and brainstorm." A new place, the story, a new system: ideas in words first, then build what the maker has picked.
+- **The story is "Five deaths"**, picked by the maker out of three. What was in the pitch: they put you to death five times and it never worked. You walk back through the five places, and whoever did it waits there. The teeth are your own. The Tailor sewed you up every time and knows more than he says. In the graveyard one grave is open and empty, with your name on the stone. Nothing rushes you, because you cannot stay dead.
+- How it could go on. **Claude's proposal, not judged yet, nothing of it is built:**
+  - Somebody was to die, did not want to, and had you killed in his place. Since then nothing here can die. Nobody knows about the swap; they only know that it began with you, and have tried four more times to make you stay dead, because they want their rest.
+  - You walk it backwards, along the tracks of the cart that carried you: buried (graveyard; the graves knock from below), hanged (gallows wood; the hanged still talk), locked in and forgotten (cages), burned (embers), and the first time (bone hall).
+  - Who waits: the Hart, who carried the dead away and never got you; the Hangman, hanged as well because you came back, who fights swinging on his rope; a jailer with a cage for a chest, who shuts you in; the crowd that came to watch, burnt into one thing with too many hands; and the one who sent you, who never died and only kept growing: the ribs of the hall are his. In the end one of you two has to pay that death.
+  - Told with hardly any text. The first fall of all lands once in a white, empty place, where somebody with a book finds your name written over one that is crossed out. Whoever hangs or sits in a cage says one true thing about him, and nobody says his name.
+  - A small first step inside Lowlight: the open grave, the knocking, new lines for the Tailor, the white place. Then the gallows wood.
 
 ## Wishes that hold everywhere
 
@@ -77,4 +84,4 @@ Lowlight was rebuilt after the first verdict and slowed down after the second; a
 - Progress (`lowlight.gd`): teeth are money, about 30 by the first visit to the stall and about 100 before the Hart; chests with teeth open with a blow, a grindstone is rest and save, a hide frame beside it opens the coat (`board.gd`, `coat.gd`: patches of one to five squares, 6 squares of room at first and 14 in the end for 29, so a build is a choice). What you put down gets up when you rest or fall; half your teeth stay where you fell. Dead trees fell into bridges for good, cracked walls break when something is thrown into them. The raven sits in a cage of bone in the open and shouts. No patch is ever a key.
 - The ground (`art/levels/lowlight.py`): rooms 0 to 5 of the map (5 is the graveyard) and the Hart's court; eleven groups, each new kind alone first, one ring, fifteen things to find. Six courts that were too cramped for a fight are wider now (`WIDER`).
 - Left out of the hammer kit: its weapons, sliding-block puzzles.
-- Next, only after talking about it: the story, and which of the five places comes first. From the map there are left a fork that meets again and a gap too wide to dash (room 8).
+- Next, only after talking about it: the first step of the story (see "Where the world is going"). From the map there are left a fork that meets again and a gap too wide to dash (room 8).
