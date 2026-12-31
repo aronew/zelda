@@ -32,26 +32,27 @@ func _process(_d: float) -> void:
 		if p.distance_to(last) > 0.9: last = p; reveal(p)
 	mat.set_shader_parameter("mid", mid / size_); mat.set_shader_parameter("wide", size / scale_() / size_); over.queue_redraw()
 
-func lamps() -> Array: return data.mark.get("lamps", [])
+func lamps() -> Array: return data.mark.get("lamps", []) if not data.mark.has("chests") else []
 func finds() -> Array: return data.mark.get("finds", [])
 func count() -> String:
 	if not finds().is_empty(): var n: Array = Fx.world.found_of(); return "%d of %d found" % n
 	return "" if lamps().is_empty() else "%d of %d lamps burn" % [lamps().filter(func(l): return Game.done.has("lamp_" + l.id)).size(), lamps().size()]
+func in_view(q: Vector2, r: float) -> bool: return span <= 0.0 or q.distance_to(size / 2) < r
 func marks() -> void:
-	var k := 1.0 if span > 0.0 else 1.5; var r := size.x / 2 - 13.0
+	var k := 1.0 if span > 0.0 else 1.5; var r := size.x / 2 - 13.0; var ink_ := Color("#0d0b0a"); var bone := Color("#efe3c4")
 	for l in lamps():
 		var q := at(Vector3(l.at[0], 0, l.at[1])); if span > 0.0 and q.distance_to(size / 2) > r: continue
-		if Game.done.has("lamp_" + l.id): over.draw_circle(q, 4.6 * k, Color("#0d0b0a")); over.draw_circle(q, 3.2 * k, Color("#f0b848"))
-		elif Game.seen[place].get_pixel(int(l.at[0]), int(l.at[1])).r > 0.6: over.draw_circle(q, 3.6 * k, Color("#0d0b0a")); over.draw_circle(q, 2.0 * k, Color("#8d8268"))
-	for f in finds():                             # what you have seen and not taken yet, and what grows across the ways
+		if Game.done.has("lamp_" + l.id): over.draw_circle(q, 4.6 * k, ink_); over.draw_circle(q, 3.2 * k, Color("#f0b848"))
+		elif Game.seen[place].get_pixel(int(l.at[0]), int(l.at[1])).r > 0.6: over.draw_circle(q, 3.6 * k, ink_); over.draw_circle(q, 2.0 * k, Color("#8d8268"))
+	for f in finds():                             # what you have seen and not taken yet
 		if Game.done.has("found_" + f.id) or not Game.done.has("saw_" + f.id): continue
-		var q := at(Vector3(f.at[0], 0, f.at[1])); if span > 0.0 and q.distance_to(size / 2) > r: continue
-		over.draw_circle(q, 6.0 * k, Color("#0d0b0a")); over.draw_arc(q, 3.8 * k, 0, TAU, 16, Color("#f0b848"), 2.2 * k, true)
-	if Game.done.has("saw_fire") and not Game.done.has("burning"): var q := at(Vector3(data.mark.fire[0], 0, data.mark.fire[1])); if span <= 0.0 or q.distance_to(size / 2) < r: over.draw_circle(q, 7.5 * k, Color("#0d0b0a")); over.draw_circle(q, 5.2 * k, Color("#ff8a2c")); over.draw_circle(q, 2.4 * k, Color("#ffe2a0"))
-	for t in data.mark.get("thorns", []):
-		if not t is Dictionary or Game.done.has("burnt_" + t.id) or Game.seen[place].get_pixel(int(t.at[0]), int(t.at[1])).r < 0.5: continue
-		var q := at(Vector3(t.at[0], 0, t.at[1])); if span > 0.0 and q.distance_to(size / 2) > r: continue
-		var a := Vector2(0, 3.3) if t.way == "x" else Vector2(3.3, 0); a *= scale_(); var n := a.orthogonal().normalized() * 3.2 * k; over.draw_line(q - a, q + a, Color("#0d0b0a"), 5.0 * k); over.draw_line(q - a, q + a, Color("#8a4a42"), 2.2 * k); for i in 4: var c := q + a * (-0.75 + 0.5 * i); over.draw_line(c - n, c + n, Color("#8a4a42"), 1.6 * k)
+		var q := at(Vector3(f.at[0], 0, f.at[1])); if in_view(q, r): over.draw_circle(q, 6.0 * k, ink_); over.draw_arc(q, 3.8 * k, 0, TAU, 16, Color("#f0b848"), 2.2 * k, true)
+	for f in data.mark.get("chests", []):         # jaws that are still shut: two rows of teeth. The Tailor's map has them all
+		if Game.done.has("chest_" + f.id) or not Game.done.has("saw_" + f.id) and not Game.done.has("bought_map"): continue
+		var q := at(Vector3(f.at[0], 0, f.at[1])); if not in_view(q, r): continue
+		over.draw_rect(Rect2(q - Vector2(6.4, 5.0) * k, Vector2(12.8, 10.0) * k), ink_); for i in 3: for y in [-1, 1]: var a := q + Vector2(-3.4 + 3.4 * i, 3.4 * y) * k; over.draw_colored_polygon(PackedVector2Array([a + Vector2(-1.5, 0) * k, a + Vector2(1.5, 0) * k, a + Vector2(0, -3.0 * y) * k]), Color("#f0b848"))
+	if data.mark.has("trader") and Game.done.has("met_tailor"): var q := at(Vector3(data.mark.trader.at[0], 0, data.mark.trader.at[1])); if in_view(q, r): over.draw_circle(q, 7.0 * k, ink_); over.draw_line(q + Vector2(-3.4, 3.4) * k, q + Vector2(3.0, -3.0) * k, bone, 1.8 * k); over.draw_arc(q + Vector2(3.0, -3.0) * k, 1.5 * k, 0, TAU, 10, bone, 1.2 * k)      # a needle
+	if Game.left.size() == 3: var q := at(Vector3(Game.left[0], 0, Game.left[1])); if in_view(q, r): var g := 1.0 + 0.12 * sin(Air.t * 5.0); over.draw_colored_polygon(FirstHud.tooth(q, 0.86 * k * g, 0.25), ink_); over.draw_colored_polygon(FirstHud.tooth(q, 0.58 * k * g, 0.25), Color("#fff3d6"))
 	for f in data.mark.rest:
 		var q := at(Vector3(f[0], 0, f[1])); if span > 0.0 and q.distance_to(size / 2) > r or Game.seen[place].get_pixel(int(f[0]), int(f[1])).r < 0.6: continue
 		var on: bool = Game.rest != null and Game.rest.distance_to(Vector3(f[0], 0, f[1])) < 2.0; var c := PackedVector2Array([q + Vector2(0, -6) * k, q + Vector2(5, 0) * k, q + Vector2(0, 6) * k, q + Vector2(-5, 0) * k]); over.draw_colored_polygon(c, Color("#0d0b0a")); var e := PackedVector2Array(); for v in c: e.append(q + (v - q) * 0.62)

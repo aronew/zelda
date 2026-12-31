@@ -1,7 +1,7 @@
 class_name Hermit extends Small
 ## The Hermit: something with six thin legs that lives in a hollow statue, the way a crab lives in a shell. It has taken three lights.
 ## It has one attack: it holds its lights out and turns, and from each a line of shots goes out, so that the court has as many arms as it has lights. Walk round with them, or dash through one.
-## Then it has to sit down. Every light it loses leaves fewer arms, that turn faster. A Burr that rolls into it knocks one loose.
+## Then it has to sit down, and that is your time. Every light it loses leaves fewer arms, that turn faster. A Burr that rolls into it knocks one loose; a body thrown at it makes it sit. It is a wall to throw others at, not a ball.
 enum S { STATUE, WAKE, WALK, RAISE, TURN, SIT, REEL, DEAD }
 const FULL := 45.0                 # three of fifteen
 const THIGH := 0.50
@@ -26,7 +26,7 @@ var step: Array[float] = []
 func setup(w: Node3D, at: Vector3, group_: int, bait_ := false) -> void:
 	var names := ["Shell", "Hood", "Skull", "ArmR", "ArmL", "ForeR", "ForeL", "HandR", "HandL"]; for i in 6: names.append("Leg%d" % i); names.append("Shin%d" % i)
 	for i in 7: names.append("Bit%d" % i)
-	settle(w, at, group_, bait_, "hermit", names, 0.50, 1.8); hp = FULL; lights = 3; girth = 0.62; crumbs = [Color("#8f8468"), Color("#6f6a60"), Color("#2f2520")]; collision_layer = 1; facing = Vector3(-0.2, 0, 1).normalized(); model.rotation.y = atan2(facing.x, facing.z); model.scale = Vector3.ONE * 1.08
+	settle(w, at, group_, bait_, "hermit", names, 0.50, 1.8); hp = FULL; lights = 3; purse = 12; girth = 0.62; crumbs = [Color("#8f8468"), Color("#6f6a60"), Color("#2f2520")]; collision_layer = 1; facing = Vector3(-0.2, 0, 1).normalized(); model.rotation.y = atan2(facing.x, facing.z); model.scale = Vector3.ONE * 1.08
 	for i in 7: var b: Node3D = j["Bit%d" % i]; b.visible = false; b.set_meta("lies", 0.16); parts.append(b)
 	for i in 6: j["Leg%d" % i].visible = false; foot.append(at); from.append(at); step.append(1.0)
 	for n in ["ArmR", "ArmL", "Skull"]: j[n].visible = false
@@ -80,11 +80,16 @@ func volley() -> void:
 	flare = maxf(flare, 0.8); if done % 2: Sfx.play("wspit", -13, 0.10)
 
 # ------------------------------------------------------------------ what is done to it
-func take(n: int, dir: Vector3, at: Vector3) -> void:
-	var hard := open(); chip(dir, at, hard, 0.25); flash = minf(flash, 0.30); lose(n * (2 if hard else 1), dir)
-func cut(dir: Vector3, n: int) -> void:
-	if dead: return
-	flash = 1.3; Fx.blood.hit(global_position + Vector3.UP * 1.2, dir, 1.2); Fx.blood.stain(global_position + dir * 0.8, 0.8, dir); Sfx.play("wet", -4); world.hud.mark(true); lose(n, dir)
+func take(n: int, dir: Vector3, at: Vector3) -> void: chip(dir, at, open(), 0.25); flash = minf(flash, 0.30); lose(n * (1.5 if open() else 0.6), dir)
+func can_be_struck() -> bool: return not dead and not bait
+## Too heavy to fly. Standing it is stone; sitting, every blow counts.
+func blow(dir: Vector3, _on: Vector3, n: float, great: bool) -> bool:
+	if asleep: world.stir(self); Sfx.play("clank", -5, 0.1); Fx.burst(global_position + Vector3.UP * 0.8, crumbs[0], 8, 4.0, 0.06, -dir, 60.0, 10.0, 0.5); return false
+	var hard := open(); chip(dir, global_position + Vector3.UP * 1.0 - dir * 0.5, hard, 0.25)
+	if hard: flash = 1.0; Fx.blood.hit(global_position + Vector3.UP * 1.0, dir, 0.7)
+	else: flash = minf(flash, 0.35); Sfx.play("clank", -8, 0.12); Fx.burst(global_position + Vector3.UP * 0.9 - dir * 0.6, crumbs[0], 6, 4.0, 0.05, -dir, 60.0, 10.0, 0.4)
+	lose((15.0 if great else n * 1.5) if hard else 7.5 if great else n * 0.4, dir); return false
+func bumped(_dir: Vector3, _sharp := false) -> void: pass
 ## A Burr on the roll knocks a light loose. A body thrown at it makes it sit down.
 func bowled(dir: Vector3, n: float) -> void:
 	if dead: return
@@ -95,7 +100,7 @@ func lose(n: float, dir: Vector3) -> void:
 	hp -= n; var left := ceili(maxf(hp, 0.0) / 15.0)
 	if hp <= 0.0: shove = dir * 5.0; flames[0].visible = false; lights = 1; finish(); return
 	while lights > left:
-		lights -= 1; var f := flames[lights]; f.visible = false; homing(f.global_position); world.came_home(); Sfx.play("hcrack", 0, 0.06); Fx.shake(0.45); Fx.burst(global_position + Vector3.UP * 1.3, crumbs[0], 16, 5.4, 0.09, (Vector3.UP + dir).normalized(), 60.0, 11.0, 0.8)
+		lights -= 1; var f := flames[lights]; f.visible = false; Fx.burst(f.global_position, Color("#9fe6fa"), 12, 3.4, 0.035, Vector3.UP, 85.0, 1.0, 0.5); Sfx.play("snuff", -4, 0.1); world.paid(f.global_position, 2); Sfx.play("hcrack", 0, 0.06); Fx.shake(0.45); Fx.burst(global_position + Vector3.UP * 1.3, crumbs[0], 16, 5.4, 0.09, (Vector3.UP + dir).normalized(), 60.0, 11.0, 0.8)
 		if state != S.WAKE: go(S.REEL); shove = dir * 4.5; squash = 1.0
 func ended() -> void: go(S.DEAD); j.Shell.visible = false; for i in 6: j["Leg%d" % i].visible = false; Sfx.play("hcrack", 1, 0.05); Fx.shake(0.4)
 

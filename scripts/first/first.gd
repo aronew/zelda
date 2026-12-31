@@ -51,9 +51,9 @@ func set_out() -> void:
 	if cast.is_empty(): cast = deal() if wins > 0 else COURSE.duplicate(true)
 	for g in cast.size():
 		for i in cast[g].size():
-			var n := 3 if cast[g][i] == "hermit" else 1; total += n
+			total += 1
 			if not g in gone: lay(cast[g][i], SPOTS[g][i], g, false)
-			else: home += n
+			else: home += 1
 	for p: Vector3 in ONLY_LEAVES: lay("wick", p, 0, true)
 	for p: Vector3 in ONLY_THORNS: lay("burr", p, 0, true)
 ## Never a group of one kind, and the Hermit always comes last.
@@ -69,7 +69,7 @@ func deal() -> Array:
 func one_less(w: Small) -> void:
 	super(w); var left := alive()
 	if left.is_empty(): on_won(); return
-	if left.all(func(o: Small): return o.asleep): fighting = false
+	if not left.any(func(o: Small): return o.up() or o.delay > 0.0): fighting = false       # nobody up, and nobody about to rise
 	if not w.group in gone and not left.any(func(o: Small): return o.group == w.group): gone.append(w.group)
 ## From here to there without stepping over a drop: from the wide court to the round one there is only the causeway.
 func road_to(a: Vector3, b: Vector3) -> Vector3:
@@ -78,7 +78,6 @@ func road_to(a: Vector3, b: Vector3) -> Vector3:
 	return Vector3(26.0, 0, 35.8 if a.z > 29.6 else 24.0)
 
 func blame() -> String: return super() if small else it.doing()
-func mends() -> bool: return small            # not in the Hart's court
 
 func begin_fight() -> void: fighting = true; over = false; won = false; clock = 0.0; tries += 1
 
@@ -113,11 +112,11 @@ func place_me() -> void:
 	me.aim = me.facing; focus = me.global_position; lead = Vector3.ZERO
 
 func report() -> void:
-	if small: print("FIGHT %s time=%.1f hearts=%d hits=%d by=%s cuts=%d sparks=%d dashes=%d falls=%d swings=%d bowls=%d home=%d/%d gone=%s cast=%s" % ["WON" if won else "LOST", clock, me.hp, me.stats.hits, me.stats.by, me.stats.cuts, me.stats.sparks, me.stats.dashes, me.stats.falls, me.stats.swings, bowls, home, total, gone, cast]); return
-	print("FIGHT %s time=%.1f hearts=%d hits=%d by=%s cuts=%d sparks=%d dashes=%d falls=%d its=%s left=%.0f" % ["WON" if won else "LOST", clock, me.hp, me.stats.hits, me.stats.by, me.stats.cuts, me.stats.sparks, me.stats.dashes, me.stats.falls, it.times, it.hp])
+	if small: print("FIGHT %s time=%.1f hearts=%d hits=%d by=%s cuts=%d blows=%d greats=%d dashes=%d falls=%d flew=%d bowls=%d back=%d mends=%d hours=%d out=%d/%d gone=%s cast=%s" % ["WON" if won else "LOST", clock, me.hp, me.stats.hits, me.stats.by, me.stats.cuts, me.stats.blows, me.stats.greats, me.stats.dashes, me.stats.falls, me.stats.flew, bowls, me.stats.back, me.stats.mends, me.stats.hours, home, total, gone, cast]); return
+	print("FIGHT %s time=%.1f hearts=%d hits=%d by=%s cuts=%d blows=%d greats=%d dashes=%d falls=%d back=%d mends=%d its=%s left=%.0f" % ["WON" if won else "LOST", clock, me.hp, me.stats.hits, me.stats.by, me.stats.cuts, me.stats.blows, me.stats.greats, me.stats.dashes, me.stats.falls, me.stats.back, me.stats.mends, it.times, it.hp])
 const COUNT := ["No", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten", "Eleven", "Twelve", "Thirteen", "Fourteen", "Fifteen", "Sixteen"]
-func small_left() -> String: var n := total - home; return "One light is still out there" if n == 1 else "%s lights are still out there" % COUNT[clampi(n, 0, 16)]
-func small_all() -> String: return "All %s lights came home" % COUNT[clampi(total, 0, 16)].to_lower()
+func small_left() -> String: var n := total - home; return "One is still out there" if n == 1 else "%s are still out there" % COUNT[clampi(n, 0, 16)]
+func small_all() -> String: return "All %s lights are out" % COUNT[clampi(total, 0, 16)].to_lower()
 
 func _physics_process(d: float) -> void:
 	if not me or still or not it: return
@@ -134,7 +133,7 @@ func track(d: float) -> void:
 	if small: track_small(d); return
 	var p := me.global_position; p.y = 0; var v := it.global_position - p; v.y = 0; var awake := it.state != Hart.S.SLEEP and not (it.dead and (it.t > 2.6 or not it.model.visible)); var c := 1.0 - smoothstep(10.0, 17.0, v.length()) if awake else 0.0
 	var pull := me.aim * 1.1 if not awake else v.limit_length(9.0) * 0.36 * c; lead = lead.lerp(pull, 1.0 - exp(-3.2 * d)); zoom = NEAR + 3.4 * c * smoothstep(4.0, 10.0, v.length())
-	if it.state != Hart.S.WAKE and me.mode == Kindler.M.CUT or me.ready_cut > 0.0 and Engine.time_scale < 0.5: zoom -= 1.3
+	if it.state != Hart.S.WAKE and me.mode == Hunter.M.CUT or me.ready_cut > 0.0 and Engine.time_scale < 0.5: zoom -= 1.3
 	if won and it.model.visible: lead = lead.lerp((v.limit_length(12.0) * 0.92 + Vector3(0, 0, 0.9)), 1.0 - exp(-7.0 * d / maxf(Engine.time_scale, 0.2))); zoom = NEAR - 1.6                # look what you did
 	if it.state == Hart.S.WAKE: lead = lead.lerp(v * 0.56 + Vector3(0, 0, -1.3), 1.0 - exp(-4.0 * d)); zoom = NEAR - 0.6 + maxf(0.0, v.length() - 5.0) * 0.95
 	dist = lerpf(dist, zoom, 1.0 - exp(-2.4 * d)); aim_camera(p + lead + Vector3(0, 0, -0.5), dist, d, 7.0)

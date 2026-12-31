@@ -2,13 +2,13 @@
 
 importer="wav"
 type="AudioStreamWAV"
-uid="uid://3epj580nf1cy"
-path="res://.godot/imported/spark3.wav-9bb7c2e4561fa997932eaa3d744abb1a.sample"
+uid="uid://c5jw4hiafxjep"
+path="res://.godot/imported/teeth.wav-ab392ce5e4b29e4087e5869638c6b807.sample"
 
 [deps]
 
-source_file="res://assets/audio/first/spark3.wav"
-dest_files=["res://.godot/imported/spark3.wav-9bb7c2e4561fa997932eaa3d744abb1a.sample"]
+source_file="res://assets/audio/first/teeth.wav"
+dest_files=["res://.godot/imported/teeth.wav-ab392ce5e4b29e4087e5869638c6b807.sample"]
 
 [params]
 

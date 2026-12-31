@@ -2,23 +2,25 @@
 import importlib, os, sys
 from PIL import Image, ImageDraw, ImageFont
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE); from tiles import parts
-P = importlib.import_module(sys.argv[1] if len(sys.argv) > 1 else "lowlight"); S = 9; W, H = P.SIZE
-im = Image.new("RGB", (W*S, H*S + 70), (24, 26, 31)); D = ImageDraw.Draw(im); F = ImageFont.load_default
+P = importlib.import_module(sys.argv[1] if len(sys.argv) > 1 else "lowlight"); S = 8; W, H = P.SIZE; M = P.MARK
+im = Image.new("RGB", (W*S, H*S + 70), (24, 26, 31)); D = ImageDraw.Draw(im); F = ImageFont.load_default; INK, PALE = (16, 14, 13), (233, 220, 192)
 for p in parts(P.WHOLE):
     D.polygon([(x*S, y*S) for x, y in p.exterior.coords], fill=(141, 130, 108))
-    for h in p.interiors: D.polygon([(x*S, y*S) for x, y in h.coords], fill=(34, 42, 54))
+    for h in p.interiors: D.polygon([(x*S, y*S) for x, y in h.coords], fill=(24, 26, 31))
 for q, d in P.BRIDGES.values(): D.polygon([(x*S, y*S) for x, y in q], fill=(168, 150, 116))
-def dot(x, z, r, c, o=(16, 14, 13)): D.ellipse([x*S-r, z*S-r, x*S+r, z*S+r], fill=c, outline=o, width=2)
-for a in P.ARENAS:
-    x, z = a["at"]; rx, rz = a["r"]; D.ellipse([(x-rx)*S, (z-rz)*S, (x+rx)*S, (z+rz)*S], outline=(16, 14, 13), width=5)
-for l in P.LAMPS: dot(*l["at"], 4, (240, 184, 72))
+def dot(p, r, c, o=INK): D.ellipse([p[0]*S-r, p[1]*S-r, p[0]*S+r, p[1]*S+r], fill=c, outline=o, width=2)
+def gem(p, r, c): x, z = p[0]*S, p[1]*S; D.polygon([(x, z-r), (x+r, z), (x, z+r), (x-r, z)], fill=c, outline=INK)
+for a in P.ARENAS: x, z = a["at"]; rx, rz = a["r"]; D.ellipse([(x-rx)*S, (z-rz)*S, (x+rx)*S, (z+rz)*S], outline=INK, width=4)
+for s in P.SNAGS: D.line([(s["at"][0]*S, s["at"][1]*S), (s["to"][0]*S, s["to"][1]*S)], fill=(70, 52, 40), width=9)
+for w in P.WEAK: x, z = w["at"]; a, b = (2.4, .5) if w["way"] == "z" else (.5, 2.4); D.rectangle([(x-a)*S, (z-b)*S, (x+a)*S, (z+b)*S], fill=(86, 80, 72), outline=INK, width=2)
+for k in ([q for q in P.SETS if q[0] == "grave"] if "--all" in sys.argv else []): D.rectangle([k[1]*S-3, k[2]*S-4, k[1]*S+3, k[2]*S+2], fill=(96, 92, 84))
 for g in P.GROUPS:
-    for k, x, z in g["who"]: dot(x, z, 7, (110, 200, 240))
-for f in P.FINDS: dot(*f["at"], 9, (214, 62, 50))
-for w in P.WALLS_OF_THORNS:
-    x, z = w["at"]; a, b = (4.9, .6) if w["way"] == "z" else (.6, 4.9); D.rectangle([(x-a)*S, (z-b)*S, (x+a)*S, (z+b)*S], fill=(60, 26, 24), outline=(16, 14, 13), width=2)
-dot(*P.MARK["fire"], 13, (255, 150, 50)); dot(*P.MARK["hearth"], 13, (150, 96, 60)); dot(*P.MARK["spawn"], 9, (255, 255, 255))
+    for k, x, z in g["who"]: dot((x, z), 7 if k != "hermit" else 11, (110, 200, 240))
+for c in P.CHESTS: gem(c["at"], 10, (240, 184, 72))
+for f in P.FINDS: gem(f["at"], 10, (214, 62, 50))
+for r in P.RESTS: dot(r["at"], 9, (222, 226, 232))
+gem(P.TRADER["at"], 13, (120, 190, 110)); dot(P.HART["at"], 15, (120, 40, 40)); dot(M["spawn"], 8, (255, 255, 255))
 x = 24
-for c, t in [((255, 255, 255), "you wake up"), ((110, 200, 240), "creatures"), ((16, 14, 13), "ring that closes"), ((255, 150, 50), "the great fire"), ((150, 96, 60), "the hearth"), ((60, 26, 24), "thorns"), ((214, 62, 50), "something to find"), ((240, 184, 72), "lamp")]:
-    D.ellipse([x, H*S+24, x+20, H*S+44], fill=c, outline=(200, 190, 170), width=2); D.text((x+30, H*S+20), t, font=F(24), fill=(233, 220, 192)); x += 60 + int(D.textlength(t, font=F(24)))
-im.save(os.path.join(HERE, "../../docs/%s_map.png" % P.__name__), optimize=True)
+for c, t in [((255, 255, 255), "you wake up"), ((222, 226, 232), "grindstone"), ((120, 190, 110), "the trader"), ((110, 200, 240), "creatures"), (INK, "ring that closes"), ((240, 184, 72), "chest"), ((214, 62, 50), "lies about"), ((70, 52, 40), "tree to bring down"), ((86, 80, 72), "weak wall"), ((120, 40, 40), "the Hart")]:
+    D.ellipse([x, H*S+24, x+20, H*S+44], fill=c, outline=(200, 190, 170), width=2); D.text((x+30, H*S+20), t, font=F(24), fill=PALE); x += 56 + int(D.textlength(t, font=F(24)))
+im.save(os.path.join(HERE, "../../docs/%s_map.png" % P.__name__), optimize=True); print(im.size)

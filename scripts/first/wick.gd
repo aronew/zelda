@@ -1,9 +1,9 @@
 class_name Wick extends Small
 ## The Wick: a cage of twigs on three stilts with one stolen light in it. It lies under a heap of leaves until you are close.
-## It has one attack: it plants its feet, swallows its light, and spits three shots. The first goes where you are, the next two where you are going, so walking on is wrong and turning or dashing in is right. Then it is spent.
-## It stands on stilts: dash through it and it falls over; shoot it near an edge and it goes over that.
+## It has one attack: it plants its feet, swallows its light, and spits three shots. The first goes where you are, the next two where you are going, so walking on is wrong and turning, dashing in or striking them back is right. Then it is spent.
+## It stands on stilts: anything knocks it over, and near an edge it goes over that.
 enum S { HEAP, RISE, HOLD, SCUTTLE, SWELL, SPIT, SPENT, KNOCKED, OVER, DEAD }
-const FULL := 12.0                 # one cut, always
+const FULL := 12.0                 # one long cut, always
 const TUNE := {
 	"wake": 3.5, "rise": 0.75, "first": 0.40,
 	"hold": [0.18, 0.42], "far": 5.6, "pace": 6.4, "leg": 0.62, "shy": 2.1, "shy_rest": 2.6,
@@ -44,7 +44,7 @@ func tick(d: float) -> void:
 	t += d; rest_t -= d; shy_t -= d; shove = shove.move_toward(Vector3.ZERO, 15.0 * d); var v := to_me(); var l := v.length(); var walk := Vector3.ZERO
 	match state:
 		S.HEAP:
-			if bait and l < 0.85: burst_heap(false); go(S.DEAD); dead = true; visible = false
+			if bait and l < 0.85: dead = true; emptied(); world.burst_open(self, Vector3.UP)
 			else: nap(d, l, TUNE.wake)
 			return
 		S.RISE:
@@ -68,7 +68,7 @@ func tick(d: float) -> void:
 		S.SPENT:
 			if t > TUNE.spent: go(S.HOLD); wait = 0.1; rest_t = randf_range(TUNE.again[0], TUNE.again[1])
 		S.KNOCKED:
-			if t > TUNE.knocked: felled = false; go(S.HOLD); wait = 0.1; rest_t = maxf(rest_t, 0.7); high_v = 5.0; plant(0.4)
+			if t > TUNE.knocked: go(S.HOLD); wait = 0.1; rest_t = maxf(rest_t, 0.7); high_v = 5.0; plant(0.4)
 		S.OVER: falling(d); return
 		S.DEAD: return
 	walk_on(walk, d)
@@ -93,19 +93,12 @@ func spit(lead: float) -> void:
 	facing = way; world.bolts.add(global_position + way * 0.6, way * TUNE.speed, Bolts.ITS, 0.17, 2.4, 1.35); squash = 0.7; high_v -= 1.2; Sfx.play("wspit", -4, 0.08); Fx.strike(global_position + way * 0.75 + Vector3.UP * 1.3, way, 0.55, Color("#8fe4ff"), 0.10)
 
 # ------------------------------------------------------------------ what is done to it
-func take(n: int, dir: Vector3, at: Vector3) -> void:
-	if state == S.HEAP: world.stir(self)
-	var hard := open() and not felled; lean += Vector2(-9.0, randf_range(-7, 7)); chip(dir, at, hard, TUNE.push); if state == S.RISE: shove *= 0.4
-	hurt(n * (2 if hard else 1), dir * 6.5); reel(dir, FULL)
-
-## Stilts. You went right through it.
-func bumped(dir: Vector3) -> void:
-	if state in [S.HEAP, S.KNOCKED, S.OVER, S.DEAD] or state == S.RISE and t < 0.25: return
-	topple(dir); flash = 0.8; squash = 1.0; Sfx.play("wknock", 0, 0.08); Fx.dust(global_position, 10, 3.0); Fx.hitstop(50); Fx.shake(0.18); Fx.strike(global_position + Vector3.UP * 0.6, dir, 0.9, Color("#ffe2ad"), 0.14); world.hud.mark(true); hurt(2.0, dir * 7.0)
-
-func topple(dir: Vector3) -> bool: felled = true; go(S.KNOCKED); shove = dir * 4.2; nudged = 0.6; pushed = dir; squash = 1.0; return true
+func topple(dir: Vector3) -> bool:
+	if state in [S.HEAP, S.OVER, S.DEAD]: return false
+	go(S.KNOCKED); shove = dir * 4.2; nudged = 0.6; pushed = dir; squash = 1.0; return true
 func tip_over() -> void: go(S.OVER); super()
 func ended() -> void: go(S.DEAD)
+func emptied() -> void: burst_heap(false); go(S.DEAD); visible = false
 
 # ------------------------------------------------------------------ the picture
 func plant(out: float) -> void: for k in 3: foot[k] = global_position + spread(k, out); step[k] = 1.0

@@ -22,6 +22,8 @@ func _ready() -> void:
 		if a.begins_with("--fire="): for k in a.substr(7).split(","): gifts[k] = true
 		if a.begins_with("--done="): for k in a.substr(7).split(","): done[k] = true
 		if a.begins_with("--at="): var p := a.substr(5).split(","); rest = Vector3(float(p[0]), 0, float(p[1]))
+		if a.begins_with("--have="): patches = Array(a.substr(7).split(","))                      # patches for a test; they are sewn on where there is room
+		if a.begins_with("--teeth="): teeth = int(a.substr(8))
 		if a == "--life": add_child(load("res://scripts/dev_life.gd").new())
 		if a.begins_with("--area="): travel.call_deferred(a.substr(7), "", false)
 
@@ -46,20 +48,30 @@ func fetched(to: String) -> void:
 		var p = JavaScriptBridge.eval("window.emberRoad ? window.emberRoad('%s') : ''" % to); l.text = "The road ahead is being drawn\n%s" % (p if p is String else ""); await get_tree().create_timer(0.25, true, false, true).timeout
 	c.queue_free()
 
-## The first area keeps what you have done between two visits. Version goes up when old notes no longer fit the ground.
+## The fresh start: money, and a coat with things sewn on (first/board.gd). It keeps all of it between two visits.
+var teeth := 0
+var patches: Array = []      # every patch you have
+var sewn := {}               # patch -> [across, down, quarter turns]
+var squares: Array = []      # which squares of the lining are open. None noted: the ones you begin with
+var spare := 0               # lining you have found and not sewn in yet
+var left: Array = []         # where you fell last, and how many teeth lie there
+var deaths := 0
+var played := 0.0
+## Version goes up when old notes no longer fit the ground.
 const NOTES := "user://lowlight.json"
-const VERSION := 2
+const VERSION := 3
 var saving := false
 func save() -> void:
 	if not saving: return
 	var f := FileAccess.open(NOTES, FileAccess.WRITE); if not f: return
-	var i: Image = seen.get("lowlight"); f.store_string(JSON.stringify({"v": VERSION, "done": done.keys(), "rest": [rest.x, rest.z] if rest != null else [], "seen": Marshalls.raw_to_base64(i.save_png_to_buffer()) if i else ""})); f.close()
+	var i: Image = seen.get("lowlight"); f.store_string(JSON.stringify({"v": VERSION, "done": done.keys(), "rest": [rest.x, rest.z] if rest != null else [], "teeth": teeth, "patches": patches, "sewn": sewn, "squares": squares, "spare": spare, "left": left, "deaths": deaths, "played": roundi(played), "seen": Marshalls.raw_to_base64(i.save_png_to_buffer()) if i else ""})); f.close()
 	if OS.has_feature("web"): JavaScriptBridge.eval("try{localStorage.setItem('emberfall_lowlight','%d')}catch(e){}" % VERSION)
 func load_notes() -> void:
 	if not FileAccess.file_exists(NOTES): return
 	var n: Variant = JSON.parse_string(FileAccess.get_file_as_string(NOTES)); if not n is Dictionary or n.get("v") != float(VERSION): return
 	for k in n.done: done[k] = true
 	if n.rest.size() == 2: rest = Vector3(n.rest[0], 0, n.rest[1])
+	teeth = int(n.teeth); patches = n.patches; sewn = n.sewn; squares = n.squares.map(func(q: Variant) -> int: return int(q)); spare = int(n.spare); left = n.left; deaths = int(n.deaths); played = float(n.played)
 	var i := Image.new(); if n.seen != "" and i.load_png_from_buffer(Marshalls.base64_to_raw(n.seen)) == OK: i.convert(Image.FORMAT_L8); seen["lowlight"] = i
 
-func fresh_start() -> void: leap = false; ember = false; max_hp = 10; hp = 10; done = {}; fuel = 0.0; cinders = 0; gifts = {}; rest = null; entry = ""; seen = {}
+func fresh_start() -> void: leap = false; ember = false; max_hp = 10; hp = 10; done = {}; fuel = 0.0; cinders = 0; gifts = {}; rest = null; entry = ""; seen = {}; teeth = 0; patches = []; sewn = {}; squares = []; spare = 0; left = []; deaths = 0; played = 0.0

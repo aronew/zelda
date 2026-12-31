@@ -1,7 +1,7 @@
 class_name Fore extends Node3D
 ## The layer nearest the camera: boughs, wheat and claws that slide past faster than the ground, leaves that hide secrets, and now and then a raven.
 const H := 20.0 * sin(Stage.CAM_PITCH)          # camera height over the floor
-const FOOT := {"bough": 0.0, "ivy": 0.0, "claw": 0.0, "wheat": 1.0, "bramble": 1.0, "canopy": 2.0, "canopy_red": 2.0}
+const FOOT := {"bough": 0.0, "ivy": 0.0, "claw": 0.0, "wheat": 1.0, "bramble": 1.0, "canopy": 2.0, "canopy_red": 2.0, "cage": 3.0}
 var ends: Array[Vector3] = []              # where each of the loose ones grows from
 var covers := []; var loose: Array[ShaderMaterial] = []; var dim := 1.0; var bird: MeshInstance3D; var bird_v := Vector3.ZERO; var bird_t := 9.0; var call_t := 3.0
 var hero: Hero; var near := 0.0; var tense := false
@@ -10,7 +10,7 @@ var hero: Hero; var near := 0.0; var tense := false
 func sheet(kind: String, g: Vector3, h: float, w: float, turn := 0.0, mirror := false, order := 20) -> ShaderMaterial:
 	var tex: Texture2D = load("res://assets/fore/%s.png" % kind); var k := (H - h) / H; var m := MeshInstance3D.new(); var q := QuadMesh.new(); q.size = Vector2(w, w * tex.get_height() / tex.get_width()) * k; m.mesh = q; m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	m.transform = Transform3D(Basis(Vector3.RIGHT, -Stage.CAM_PITCH) * Basis(Vector3.BACK, deg_to_rad(turn)) * Basis.from_scale(Vector3(-1 if mirror else 1, 1, 1)), g + Vector3(0, h, h / tan(Stage.CAM_PITCH)))
-	var s := ShaderMaterial.new(); s.shader = load("res://shaders/fore.gdshader"); s.set_shader_parameter("art", tex); s.set_shader_parameter("foot", FOOT[kind]); s.set_shader_parameter("root", Vector3(-q.size.x * 0.5, 0, 0) if FOOT[kind] < 0.5 else Vector3(0, -q.size.y * 0.5, 0)); s.render_priority = order; m.material_override = s; add_child(m); return s
+	var s := ShaderMaterial.new(); s.shader = load("res://shaders/fore.gdshader"); s.set_shader_parameter("art", tex); s.set_shader_parameter("foot", FOOT[kind]); s.set_shader_parameter("root", Vector3(-q.size.x * 0.5, 0, 0) if FOOT[kind] < 0.5 else Vector3(0, q.size.y * (0.5 if FOOT[kind] > 2.5 else -0.5), 0)); s.render_priority = order; m.material_override = s; add_child(m); return s
 
 func setup(data: Dictionary, leaves: String) -> void:
 	for f in data.fore:

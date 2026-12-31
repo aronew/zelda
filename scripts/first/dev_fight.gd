@@ -1,8 +1,8 @@
 extends Node
 ## A test player. --play=still|walk|fair|sharp, --fights=n, --pics=prefix (needs a window), --seed=n, --limit=seconds.
-## still stands there, walk circles and shoots but never dashes, fair sees late and is clumsy, sharp dashes into things and uses the room.
+## still stands there, walk goes at it and never dashes, fair sees late and is clumsy, sharp dashes into things and uses the room.
 var w: Node3D                    # First or Lowlight
-var me: Kindler
+var me: Hunter
 var it: Hart
 var kind := "fair"
 var fights := 1
@@ -47,7 +47,7 @@ func pic(n: String, who: Node3D = null) -> void:
 var was := -1; var was_me := -1
 
 func _physics_process(d: float) -> void:
-	T += d; var p := me.global_position; var v := it.global_position - p; v.y = 0; var l := v.length(); me.bot_fire = false; wob_t -= d; wobble = lerpf(wobble, wob_to, 1.0 - exp(-6.0 * d))
+	T += d; var p := me.global_position; var v := it.global_position - p; v.y = 0; var l := v.length(); me.bot_hold = false; me.bot_mend = false; wob_t -= d; tap_t -= d; wobble = lerpf(wobble, wob_to, 1.0 - exp(-6.0 * d))
 	if wob_t < 0.0: wob_t = randf_range(0.2, 0.6); wob_to = randfn(0.0, {"sharp": 2.5, "fair": 6.5, "walk": 6.5}.get(kind, 0.0))
 	me.bot_aim = v.rotated(Vector3.UP, deg_to_rad(wobble)) if it.stands() else me.aim
 	if T > limit * fights: print("FIGHTBOT timeout ", kind, " state ", Hart.S.keys()[it.state], " me ", p.snapped(Vector3.ONE * 0.1), " it ", it.global_position.snapped(Vector3.ONE * 0.1), " hp ", it.hp); get_tree().quit(); return
@@ -60,16 +60,34 @@ func _physics_process(d: float) -> void:
 			else: w.again()
 		return
 	if p.z > 26.2:                       # over the first gap
-		if me.mode == Kindler.M.RUN: me.bot_move = (Vector3(20.6, 0, 27.6) - p).normalized() if p.z > 28.9 else Vector3(-0.1, 0, -1)
-		if p.z < 29.0 and me.mode == Kindler.M.RUN: me.press_dash()
+		if me.mode == Hunter.M.RUN: me.bot_move = (Vector3(20.6, 0, 27.6) - p).normalized() if p.z > 28.9 else Vector3(-0.1, 0, -1)
+		if p.z < 29.0 and me.mode == Hunter.M.RUN: me.press_dash()
 		if T > 1.0 and not seen.has("start"): seen.start = true; pic("start")
 		return
-	if it.state == Hart.S.SLEEP: me.bot_move = v.normalized() if l > 2.0 else Vector3.ZERO; if l < 8.0: pic("asleep"); return
+	if it.state == Hart.S.SLEEP:
+		me.bot_move = Vector3.ZERO; if l < 8.0: pic("asleep")
+		if l > 2.0: for a: float in [0.0, 0.5, -0.5, 1.0, -1.0, 1.6, -1.6]: var q := v.normalized().rotated(Vector3.UP, a); if w.ground(p + q * 0.9) > 0.4 and w.empty(p + q * 0.8): me.bot_move = q; return
+		return
 	if it.state == Hart.S.WAKE: me.bot_move = -v.normalized() if l < 5.0 and w.ground(p - v.normalized() * 1.5) > 0.5 else Vector3.ZERO; return
 	if kind == "still": me.bot_move = Vector3.ZERO; return
-	me.bot_fire = l < 13.0 and it.stands(); circle(v, l, d)
+	press_on(v, l - it.girth, d)
 	if kind == "walk": return
 	dodge(v, l)
+
+## In when it is open or resting, back out when it winds up; a tired hand does not tap on the beat.
+var tap_t := 0.0
+func tap(l: float) -> void:
+	if tap_t > 0.0 or l > 2.2: return
+	tap_t = {"sharp": randf_range(0.17, 0.22), "fair": randf_range(0.22, 0.40)}.get(kind, randf_range(0.26, 0.50)); me.press_blow()
+func press_on(v: Vector3, l: float, d: float) -> void:
+	var calm_: bool = it.open() or it.state in [Hart.S.PACE, Hart.S.LANDED, Hart.S.REEL, Hart.S.CAST]; var shots := 0; for b in w.bolts.all: shots += int(b.kind == Bolts.ITS and b.p.distance_to(me.global_position) < 4.0)
+	if me.blood >= Hunter.GULP and me.hp < me.hearts and kind != "walk" and l > 4.5 and shots == 0 and it.state != Hart.S.CHARGE: me.bot_mend = true
+	if kind == "sharp" and me.hour_known and me.blood >= Hunter.FLASK and it.open(): me.start_hour()
+	if me.mode == Hunter.M.HOUR: me.press_blow(); return
+	if calm_ and (shots < 3 or kind == "walk" or it.open()):
+		me.bot_move = v.normalized() if l > 1.1 else Vector3.ZERO; if w.ground(me.global_position + me.bot_move * 0.9) < 0.4: circle(v, l, d)
+	else: circle(v, l, d)
+	if it.stands(): tap(l)
 
 ## Round it at a middling distance, never along an edge.
 func circle(v: Vector3, l: float, d: float) -> void:
@@ -82,8 +100,8 @@ func circle(v: Vector3, l: float, d: float) -> void:
 ## What will reach me soon? A fair player notices late and does the wrong thing now and then.
 func dodge(v: Vector3, l: float) -> void:
 	var sharp := kind == "sharp"; var p := me.global_position
-	if me.ready_cut > 0.0: me.bot_fire = true; return
-	if me.mode != Kindler.M.RUN or me.cool > 0.0: return
+	if me.ready_cut > 0.0: me.press_blow(); return
+	if not me.mode in [Hunter.M.RUN, Hunter.M.BLOW] or me.cool > 0.0: return
 	if it.state == Hart.S.CHARGE:
 		if l < (3.6 if sharp else 4.4) and not seen.has("c%d" % it.times.charge):
 			seen["c%d" % it.times.charge] = true
@@ -108,7 +126,7 @@ func watch(_d: float) -> void:
 		if pics != "": var wait: float = {"wake": 1.3, "cast": 1.0, "crouch": 0.35, "aloft": 0.5, "landed": 0.22, "paw": 0.82, "charge": 0.14, "stuck": 0.7, "teeter": 0.6, "over": 0.25, "reel": 0.1, "pace": 0.3, "dead": 0.05}.get(n, 0.2); get_tree().create_timer(wait, true, true).timeout.connect(pic.bind(n))
 	if me.mode != was_me:
 		was_me = me.mode
-		if pics != "" and was_me == Kindler.M.DASH: get_tree().create_timer(0.08, true, true).timeout.connect(pic.bind("dash"))
-		if pics != "" and was_me == Kindler.M.CUT: get_tree().create_timer(0.03, true, true).timeout.connect(pic.bind("cut")); get_tree().create_timer(0.12, true, true).timeout.connect(pic.bind("cut_after"))
-	if me.ready_cut > 0.0 and me.mode == Kindler.M.DASH and pics != "": pic("held")
+		if pics != "" and was_me == Hunter.M.DASH: get_tree().create_timer(0.08, true, true).timeout.connect(pic.bind("dash"))
+		if pics != "" and was_me == Hunter.M.CUT: get_tree().create_timer(0.03, true, true).timeout.connect(pic.bind("cut")); get_tree().create_timer(0.12, true, true).timeout.connect(pic.bind("cut_after"))
+	if me.ready_cut > 0.0 and me.mode == Hunter.M.DASH and pics != "": pic("held")
 	if w.hud.ending > 0 and w.hud.end_a > 0.8 and not seen.has("card"): seen.card = true; pic("card")

@@ -2,7 +2,7 @@
 
 [ext_resource type="Script" path="res://scripts/first/lowlight.gd" id="1"]
 [ext_resource type="PackedScene" path="res://scenes/hero.tscn" id="3"]
-[ext_resource type="Script" path="res://scripts/first/kindler.gd" id="4"]
+[ext_resource type="Script" path="res://scripts/first/hunter.gd" id="4"]
 [ext_resource type="Script" path="res://scripts/first/low_hud.gd" id="5"]
 
 [sub_resource type="Environment" id="env"]

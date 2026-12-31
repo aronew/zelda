@@ -87,4 +87,23 @@ def bramble():
         for k in range(1, 14): (ax, ay), (bx, by) = p[k], p[k+1] if k < 14 else p[k]; a = math.atan2(by-ay, bx-ax)+r.choice((-1, 1))*r.uniform(1.0, 1.5); L = r.uniform(26, 52)*(1.2-k/16); s.poly([(ax-8, ay-4), (ax+8, ay+4), (ax+math.cos(a)*L, ay+math.sin(a)*L)], c)
         for k in range(4, 14, 3): s.leaf(p[k][0]+r.uniform(-20, 20), p[k][1]+r.uniform(-14, 20), r.uniform(30, 50), r.uniform(-1, 1), tone(r, WINE))
     s.save("bramble", 2.6)
-canopy("canopy", RUST, 3); canopy("canopy_red", WINE, 4); bough("bough", RUST, 5, 9); bough("ivy", WINE, 7, 22); claw(); wheat(); bramble()
+def cage():
+    """A cage on a chain, and what is left of somebody in it. Hung out by the graves; it hangs in from above."""
+    s = Sheet(640, 1280, 31); r = s.r; W = lambda u, v: (320+u, v); y = -20
+    while y < 470:                                                       # links, one seen flat, the next on edge
+        flat = (y//34) % 2; s.limb([W(-9 if flat else 0, y), W(-13 if flat else -2, y+20), W(-9 if flat else 0, y+40)], 8, 8); s.limb([W(9 if flat else 0, y), W(13 if flat else 2, y+20), W(9 if flat else 0, y+40)], 8, 8); y += 34
+    prof = [(470, 14), (505, 70), (565, 128), (660, 156), (800, 160), (930, 146), (1030, 112), (1075, 70)]
+    for a in (-1.0, -.72, -.36, .04, .42, .76, 1.0): s.limb([W(w*a+r.uniform(-3, 3), v) for v, w in prof], 13, 10)
+    for v, w, d in ((512, 78, 20), (664, 157, 34), (806, 161, 34), (948, 142, 30)): s.limb([W(math.cos(k*math.pi/9)*w, v+math.sin(k*math.pi/9)*d) for k in range(10)], 15, 15); s.limb([W(math.cos(k*math.pi/9)*w, v-math.sin(k*math.pi/9)*d*.6) for k in range(10)], 9, 9)
+    s.poly([W(u, v) for u, v in ((-112, 1030), (-60, 1072), (0, 1092), (66, 1074), (114, 1030), (104, 1066), (40, 1112), (-46, 1110), (-100, 1066))], BLACK)
+    # he sits with his knees drawn up, the head has fallen forward, one arm hangs out through the bars
+    s.poly([W(u, v) for u, v in ((-96, 1050), (-112, 930), (-92, 812), (-52, 748), (-8, 728), (36, 744), (74, 800), (104, 900), (108, 1050))], BLACK); s.poly([W(-2+math.cos(k*math.pi/9)*46, 742+math.sin(k*math.pi/9)*54) for k in range(18)], BLACK); s.poly([W(u, v) for u, v in ((-40, 760), (-14, 822), (10, 820), (34, 768))], BLACK)
+    s.limb([W(84, 830), W(150, 872), W(188, 940), W(204, 1040)], 26, 13)
+    for k in range(4): s.limb([W(202, 1032), W(190+k*11, 1070), W(184+k*13, 1104-abs(k-1.5)*8)], 8, 4)
+    for k in range(9): u = -100+k*24+r.uniform(-8, 8); L = r.uniform(40, 128); s.poly([W(u-12, 1040), W(u+14, 1040), W(u+6+r.uniform(-6, 6), 1040+L), W(u-2, 1040+L*.72)], BLACK)      # rags
+    for u, v in ((-20, 748), (12, 750)): s.poly([W(u+math.cos(k)*7, v+math.sin(k)*8) for k in range(6)], (58, 52, 46))
+    k_ = 250; x, y = W(-86, 520); s.poly([(x-STAND[i]*k_, y-STAND[i+1]*k_) for i in range(0, len(STAND), 2)], (9, 8, 9)); s.poly([(x-u*k_, y-v*k_) for u, v in ((.240, .352), (.300, .350), (.372, .306), (.352, .290), (.236, .300))], (9, 8, 9)); s.poly([(x-.196*k_+u*4, y-.336*k_+v*4) for u, v in ((-1, 0), (0, 1), (1, 0), (0, -1))], (190, 160, 104))
+    s.save("cage", 2.0)
+import sys
+if len(sys.argv) > 1: [globals()[n]() for n in sys.argv[1:]]; sys.exit()       # one of them alone: paint_fore.py cage
+canopy("canopy", RUST, 3); canopy("canopy_red", WINE, 4); bough("bough", RUST, 5, 9); bough("ivy", WINE, 7, 22); claw(); wheat(); bramble(); cage()

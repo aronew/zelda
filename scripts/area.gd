@@ -22,6 +22,7 @@ func ground(p: Vector3) -> float:
 	var x := p.x * eq - 0.5; var y := p.z * eq - 0.5; var i := floori(x); var j := floori(y); var u := x - i; var v := y - j
 	var g := lerpf(lerpf(cell(i, j), cell(i + 1, j), u), lerpf(cell(i, j + 1), cell(i + 1, j + 1), u), v)
 	if bridge_up: var a := 1.0 if fall.size.x > fall.size.y else 0.0; var b := 1.0 - a; g = maxf(g, minf(minf(p.x - fall.position.x + a, fall.end.x + a - p.x), minf(p.z - fall.position.y + b, fall.end.y + b - p.z)))      # it lies a little way onto both banks
+	for k in decks: var q := Vector2(p.x, p.z); g = maxf(g, k[2] - Geometry2D.get_closest_point_to_segment(q, k[0], k[1]).distance_to(q))
 	return g
 
 ## The nearest standing place at least r from an edge.
@@ -47,6 +48,7 @@ func landing(from: Vector3, dir: Vector3) -> Variant:
 	return null
 
 ## Ivy is as good as a wall to the wind: nobody leaps round it.
+var decks: Array = []         # trunks that lie over a drop: [from, to, half as wide]
 var barriers: Array = []      # [x, z] of the ivy still standing
 func walled(a: Vector3, b: Vector3) -> bool:
 	for w in barriers: if (a.z - w[1]) * (b.z - w[1]) < 0.0 and absf(lerpf(a.x, b.x, (w[1] - a.z) / (b.z - a.z)) - w[0]) < 8.0: return true

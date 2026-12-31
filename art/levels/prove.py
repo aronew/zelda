@@ -40,7 +40,8 @@ def check(P, edge, Q, solids):
     bad += [f"{k}: cannot be walked to" for k in P.PROMISE["walk"] if not at(lw, walk, k)]+[f"{k}: can be walked to too early" for k in P.PROMISE["not_yet"] if at(lw, walk, k)]
     bad += [f"{k}: cannot be reached with the leap" for k in P.PROMISE["leap"] if not at(ll, leap, k)]+[f"{k}: can be reached without fire" for k in P.PROMISE.get("fire", []) if at(ll, leap, k)]+[f"{k}: cannot be reached with fire" for k in P.PROMISE.get("fire", []) if not at(le, last, k)]
     bad += [f"{a} - {b}: not on foot" for a, b in P.PROMISE.get("feet", []) if lw[cell(P.SPOTS[a])] != lw[cell(P.SPOTS[b])] or not lw[cell(P.SPOTS[a])]]
-    for k, p in P.SPOTS.items():                  # and nowhere is a trap
+    for k, p in P.SPOTS.items():                  # and nowhere is a trap (what waits for a felled tree has its own proof in the plan)
+        if k in getattr(P, "WAIT", {}): continue
         if not re(p)[le[cell(start)]]: bad.append(f"{k}: no way back")
     q = Q*Q; lost = ((edge > .42) & burnt & ~last[le])
     print("PROVED" if not bad else "NOT PROVED", "walk %.0f of %.0f, leap %.0f, unreachable floor %.1f" % ((walk[lw] & (lw > 0)).sum()/q, ((edge > .16) & burnt).sum()/q, (leap[ll] & (ll > 0)).sum()/q, lost.sum()/q), *bad, sep="\n  ")

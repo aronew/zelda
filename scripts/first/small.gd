@@ -1,11 +1,12 @@
 class_name Small extends Creature
-## What the small ones share. Each lies about as something ordinary, wakes with its group, has one attack, and comes apart when it is beaten; then the light it took goes home.
-## Two beats: put it down (sparks, a dash through it, or its own mistake), then the sword. What the sword strikes flies, and whoever it meets goes down too.
+## What the small ones share. Each lies about as something ordinary, wakes with its group, has one attack, and comes apart when it is beaten.
+## Two beats: a blow (or a dash through it, or its own mistake) puts it on its back, the next one sends it flying, and whoever it meets goes down too. What a flying one kills flies as well.
 ## A new one: extend this, build it with settle(), and give it rise(), tick(), busy() and a picture. first.gd decides where it lies.
 signal fell(w: Small)
 var group := 0
 var bait := false                  # only what it looks like
 var lights := 1                    # how many it has taken. One cut, one light
+var purse := 3                     # teeth in it
 var delay := 0.0                   # the others of its group rise a moment later
 var t := 0.0
 var facing := Vector3(0, 0, 1)
@@ -26,8 +27,6 @@ var pool: MeshInstance3D
 var flare := 0.0
 var flash := 0.0
 var squash := 0.0
-var felled := false                 # down because of you, not by its own mistake: no double damage then
-var reeled := false                 # sparks have put it down once already
 var limp := 1.0                    # how long it stays down
 var husk := {}                     # struck by the sword: from here on it is a thing that flies
 var parts: Array = []              # what it falls into
@@ -52,19 +51,41 @@ func open() -> bool: return false                         # it is down: the swor
 func named() -> String: return ""                         # its state, for tests
 func up() -> bool: return not asleep and not dead
 func shows() -> bool: return stands() and not asleep
-func bowled(dir: Vector3, n: float) -> void:              # one of its own has rolled into it
+func can_be_struck() -> bool: return stands() or bait and not dead
+func bowled(dir: Vector3, n: float) -> void:              # one of its own has flown into it, or rolled
 	if not stands(): return
-	if asleep: world.stir(self); return
+	if asleep: world.stir(self); rise()
 	flash = 1.0; Fx.blood.hit(global_position + Vector3.UP * 0.6, dir, 0.8); hurt(n, dir * 7.5)
-	if not dead: bumped(dir)
+	if not dead: topple(dir)
+## What this does not survive, it does not lie down from either: it flies.
 func hurt(n: float, push: Vector3) -> void:
-	hp -= n; if hp <= 0.0: shove = push; finish()
-## It stands in a fire you have left on the ground.
-func scorch(dir: Vector3) -> void:
-	if bait: dead = true; world.burn_up(self); return
-	if not stands(): return
-	if asleep: world.stir(self)
-	flash = 1.0; Sfx.play("burn", -9, 0.12); Fx.burst(global_position + Vector3.UP * 0.5, Color("#ffb45e"), 12, 4.0, 0.045, Vector3.UP, 55.0, -1.5, 0.7); hurt(3.0, dir * 5.0)
+	hp -= n; if hp > 0.0: return
+	shove = push; if over_edge or push.length() < 0.1: finish()
+	else: fling(push.normalized())
+
+## The sword. On its feet it goes over; asleep, or on its back, or worn out, it flies.
+func blow(dir: Vector3, on: Vector3, n: float, great: bool) -> bool:
+	if bait: dead = true; emptied(); world.burst_open(self, dir); return false
+	if great or asleep or open() or n >= hp:
+		if asleep: world.stir(self); rise()
+		flash = 1.3; Fx.blood.hit(global_position + Vector3.UP * 0.8, dir, 1.3 if great else 1.0); Fx.blood.stain(global_position + dir * 0.6, 0.8, dir); Sfx.play("wet", -5); world.hud.mark(true)
+		fling(on, 1.7 if great else 1.0); return true
+	chip(dir, global_position + Vector3.UP * 0.7, false, 0.0); hp -= n; Fx.blood.hit(global_position + Vector3.UP * 0.7, dir, 0.55)
+	if topple(dir): Sfx.play("wknock", -1, 0.08); Fx.dust(global_position, 9, 2.8)
+	else: shove = dir * 4.5
+	return false
+func emptied() -> void: visible = false                   # it was only what it looked like
+## You went right through it. With a sharpened dash that is a cut.
+func bumped(dir: Vector3, sharp := false) -> void:
+	if bait and not dead: dead = true; emptied(); world.burst_open(self, dir); return
+	if not stands() or asleep or open(): return
+	if sharp: world.hud.mark(true); fling(dir); return
+	if topple(dir): flash = 0.8; Sfx.play("wknock", 0, 0.08); Fx.dust(global_position, 10, 3.0); Fx.hitstop(50); Fx.shake(0.18); Fx.strike(global_position + Vector3.UP * 0.6, dir, 0.9, Color("#ffe2ad"), 0.14); world.hud.mark(true); hp = maxf(1.0, hp - 2.0)
+## A shot of yours: one of its own, sent back.
+func take(n: int, dir: Vector3, at: Vector3) -> void:
+	if asleep: world.stir(self); rise()
+	chip(dir, at, n >= 4, 0.0); var down := open(); hurt(n * (2 if down else 1), dir * 6.5)
+	if not dead and n >= 4: topple(dir)
 func to_me() -> Vector3: var v: Vector3 = world.me.global_position - global_position; v.y = 0; return v
 func turn_to(v: Vector3, rate: float, d: float) -> void: if v.length() > 0.05: facing = Fx.turn(facing, v, 1.0 - exp(-rate * d))
 func sees() -> bool:
@@ -106,25 +127,22 @@ func chip(dir: Vector3, at: Vector3, hard: bool, push: float) -> void:
 	Sfx.play("chip", -6 if not hard else -2, 0.12); Fx.strike(at, dir, 0.50 if not hard else 0.8, Color("#ffe2ad"), 0.12); Fx.blood.throw(at, dir, 2, 4.0); Fx.burst(at, crumbs[1], 2, 3.0, 0.07, dir, 50.0, 4.0, 0.7); world.hud.mark(hard)
 
 func cut(dir: Vector3, n: int) -> void:
-	if not stands() or dead: return
+	if dead or bait or over_edge: return
 	if asleep: rise()
 	flash = 1.3; Fx.blood.hit(global_position + Vector3.UP * 0.8, dir, 1.2); Fx.blood.stain(global_position + dir * 0.6, 0.8, dir); Sfx.play("wet", -4); world.hud.mark(true)
-	if n >= hp and not over_edge: fling(dir)
+	if n >= hp: fling(world.way_on(self, dir, true), 1.7)
 	else: hurt(n, dir * 11.0)
-
-## Sparks take half its strength, and down it goes. Once.
-func reel(dir: Vector3, full: float) -> void:
-	if not dead and not reeled and hp <= full * 0.5 and topple(dir): reeled = true; Sfx.play("wknock", -2, 0.08); Fx.dust(global_position, 8, 2.6)
 func topple(_dir: Vector3) -> bool: return false
 
 # ------------------------------------------------------------------ a body in the air
 func flight() -> Array: return [11.0, 1]                  # how far, and how often stone turns it
-## The light is out and goes home at once; what is left of it flies on.
-func fling(dir: Vector3) -> void:
-	dead = true; hp = 0.0; collision_layer = 0; wisp.visible = false; pool.visible = false; velocity = Vector3.ZERO; ended()
-	husk = {"dir": dir, "left": flight()[0] * (1.0 + 0.5 * world.throw_more), "turns": flight()[1] + world.throw_more, "hit": [self], "puff": 0.0, "sink": 0.0, "t": 0.0, "yaw": model.rotation.y, "big": model.scale}; thrown()
+## The light is out at once; what is left of it flies on.
+func fling(dir: Vector3, hard := 1.0) -> void:
+	if dead: return
+	dir.y = 0.0; dir = dir.normalized() if dir.length() > 0.01 else facing; dead = true; hp = 0.0; collision_layer = 0; velocity = Vector3.ZERO; ended()
+	husk = {"dir": dir, "left": flight()[0] * hard * (1.0 + 0.5 * world.throw_more), "turns": flight()[1] + world.throw_more, "fast": 27.0 * (1.0 if hard <= 1.0 else 1.25), "hit": [self], "puff": 0.0, "sink": 0.0, "t": 0.0, "yaw": model.rotation.y, "big": model.scale}; thrown()
 	Sfx.play("wknock", 1, 0.06); for i in 3: Fx.trail(global_position, global_position + dir * 4.6, i)
-	get_tree().call_group("litter", "gust", global_position, 2.4, 4.0); homing(global_position + Vector3.UP); fell.emit(self)
+	get_tree().call_group("litter", "gust", global_position, 2.4, 4.0); goes_out(global_position + Vector3.UP * 0.8); fell.emit(self)
 func thrown() -> void: pass
 func comes_down() -> void: pass
 func tumble(_d: float) -> void:
@@ -136,7 +154,7 @@ func fly(d: float) -> void:
 		husk.sink += 21.0 * d; global_position += (husk.dir * 9.0 + Vector3.DOWN * husk.sink) * d
 		if global_position.y < -7.0: husk = {}; visible = false
 		return
-	var go := minf(husk.left, 23.0 * d); husk.left -= go; husk.puff -= go
+	var go := minf(husk.left, husk.fast * d); husk.left -= go; husk.puff -= go
 	if husk.puff < 0.0: husk.puff = 2.2; Fx.dust(global_position, 5, 1.8)
 	while go > 0.0:
 		var s := minf(0.2, go); go -= s; var was := global_position; var q: Vector3 = was + husk.dir * s
@@ -160,9 +178,9 @@ func rebound(_f: Small) -> void: crash()
 func crash() -> void:
 	var v: Vector3 = husk.dir; shove = v * 5.0; husk = {}; comes_down(); Sfx.play("wbreak", 1, 0.08); Fx.shake(0.36); Fx.blood.stain(global_position, 0.8, v); get_tree().call_group("litter", "gust", global_position, 2.4, 3.6)
 	for i in 3: Fx.burst(global_position + Vector3.UP * 0.7, crumbs[i], 14, 5.5, 0.095, (Vector3.UP + v * 0.5).normalized(), 60.0, 6.0, 1.2)
-	fall_apart()
+	fall_apart(); world.burst_here(self, v)
 
-## It comes apart: that is all it was. The light it took goes back where it belongs.
+## It comes apart: that is all it was.
 func finish() -> void:
 	if dead: return
 	dead = true; hp = 0.0; collision_layer = 0; wisp.visible = false; pool.visible = false; velocity = Vector3.ZERO; ended()
@@ -171,7 +189,7 @@ func finish() -> void:
 	for i in 3: Fx.burst(p, crumbs[i], 14, 5.5, 0.095, (Vector3.UP + shove.normalized() * 0.7).normalized(), 55.0, 6.0, 1.2)
 	if over_edge: visible = false
 	else: fall_apart()
-	homing(p); fell.emit(self)
+	goes_out(p); fell.emit(self)
 func ended() -> void: pass
 
 func fall_apart() -> void:
@@ -189,10 +207,9 @@ func drop(s: Dictionary, d: float) -> void:
 		if s.up > 2: n.rotation.x = snappedf(n.rotation.x, PI) + randf_range(-0.2, 0.2); if n.has_meta("flat"): n.rotation.z = snappedf(n.rotation.z, PI) + randf_range(-0.15, 0.15)
 	elif n.global_position.y < -7.0: s.up = 9; n.visible = false
 
-func homing(p: Vector3) -> void:
-	var m := MeshInstance3D.new(); m.mesh = wisp.mesh; var s: ShaderMaterial = wisp.material_override.duplicate(); s.set_shader_parameter("warm", 1.0); m.material_override = s; m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; world.add_child(m); m.global_position = p; m.scale = Vector3.ONE * 0.6
-	var bow := Vector3(randf_range(-1.6, 1.6), randf_range(1.6, 2.6), randf_range(-1.0, 1.0)); var me: Kindler = world.me; var tw := m.create_tween(); tw.tween_interval(0.12)
-	tw.tween_method(func(k: float): m.global_position = p.lerp(me.lan.global_position, k * k) + bow * sin(PI * k) * (1.0 - 0.3 * k); m.scale = Vector3.ONE * (0.6 - 0.25 * k), 0.0, 1.0, 0.70); tw.tween_callback(func(): me.gather(); m.queue_free())
+## The cold light it lived on goes out, and what it had taken from others lies about.
+func goes_out(p: Vector3) -> void:
+	wisp.visible = false; pool.visible = false; Fx.burst(p, Color("#9fe6fa"), 9, 3.2, 0.030, Vector3.UP, 80.0, 1.0, 0.45); Sfx.play("snuff", -9, 0.1); world.paid(p, purse)
 
 # ------------------------------------------------------------------ the picture
 ## Shared upkeep. False when there is nothing left to draw.

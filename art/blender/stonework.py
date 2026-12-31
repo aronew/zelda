@@ -132,6 +132,25 @@ def build(A):
         for r, h in ((.12, 2.40), (.30, 2.22), (.33, 1.86), (.26, 1.60)): I.tube([(cx+math.cos(k*math.pi/6)*r, cy+math.sin(k*math.pi/6)*r, h) for k in range(13)], [.020]*13, IRON, 4, .012)
         for k in range(8): a = k*math.pi/4; I.tube([(cx+math.cos(a)*r, cy+math.sin(a)*r, h) for r, h in ((.05, 2.44), (.24, 2.32), (.32, 2.05), (.32, 1.82), (.22, 1.58), (.02, 1.54))], [.016]*6, IRON, 4, .011)
         for k in range(5): block(cx+R.uniform(-.12, .12), cy+R.uniform(-.1, .1), 1.60, (.16, .13, .12), SOOT, chops=3, chop=.3, tilt=.2, yaw=R.uniform(0, 3), hatch=0, cracks=0, ink=.01)
+    def gibbet(x, z, side, who):
+        """A crooked post by the graves and a cage on its chain. who: 0 nobody any more, 1 somebody still sits in it, 2 it has fallen."""
+        y = -z; I = ink(x, y); block(x, y, 0, (.80, .74, .34), shade(STONE, .78), coll=True, chops=4, chop=.18, tilt=.04); dark = hexc("#2a221f")
+        P_ = [(x, y, .1), (x-.05*side, y+.02, 1.1), (x+.04*side, y+.04, 2.2), (x-.02*side, y+.02, 3.25), (x+.10*side, y, 3.62)]; I.tube(P_, [.15, .13, .125, .11, .07], dark, 7, .03, False); I.tube([(x-.05*side, y+.02, 3.18), (x+.55*side, y-.06, 3.42), (x+1.20*side, y-.14, 3.30)], [.085, .075, .05], dark, 6, .026, False); I.tube([(x+.02*side, y+.02, 2.45), (x+.62*side, y-.05, 3.36)], [.055, .045], dark, 5, .02, False)
+        for k in range(5): I.stroke([(x-.10+.05*k, y-.14, .5+.5*k), (x-.06+.04*k, y-.14, 1.0+.5*k)], .016, .003, .3)
+        cx, cy = (x+1.08*side, y-.16) if who != 2 else (x+1.15*side, y-.55); low = .62 if who != 2 else -.14; top = low+1.62; lean = Matrix.Translation((cx, cy, 0)) if who != 2 else Matrix.Translation((cx, cy, .30)) @ Matrix.Rotation(1.18*side, 4, 'Y'); q = lambda a, r, h: lean @ Vector((math.cos(a)*r, math.sin(a)*r, h))
+        prof = ((low, .05), (low+.05, .24), (low+.38, .40), (low+.90, .41), (low+1.30, .28), (top, .04))
+        for k in range(9): a = k*math.tau/9; I.tube([q(a, r, h) for h, r in prof], [.021]*6, IRON, 4, .013, False)
+        for h, r in ((low+.06, .25), (low+.40, .405), (low+.90, .415), (low+1.30, .285)): I.tube([q(k*math.tau/14, r, h) for k in range(15)], [.026]*15, IRON, 4, .013)
+        if who != 2:
+            z_ = top
+            while z_ < 3.24: I.tube([(cx, cy, z_), (cx+.03, cy, z_+.07), (cx, cy, z_+.14)], [.016]*3, IRON, 4, .010, False); I.tube([(cx, cy, z_), (cx-.03, cy, z_+.07), (cx, cy, z_+.14)], [.016]*3, IRON, 4, .010, False); z_ += .125
+        else: ground_box(cx+.55*side, cy, .62, .34)
+        if who == 1:                                                     # knees up, head down
+            rag = hexc("#3b2a2a"); I.tube([q(0, 0, low+.08), q(0, .02, low+.42), q(0, .03, low+.78), q(0, .02, low+.92)], [(.27, .24), (.25, .21), (.20, .16), (.08, .07)], rag, 8, .024, False, cols=[rag, shade(rag, .7), shade(rag, 1.2)]*3)
+            skull = lean @ Vector((.03*side, -.12, low+1.0)); I.ball(skull, .135, PALE, 8, 6, .022)
+            for u in (-.05, .05): I.stroke([(skull.x+u, skull.y-.125, skull.z+.02), (skull.x+u+.012, skull.y-.125, skull.z-.02)], .042, .002, .0)
+            I.tube([q(-1.0, .20, low+.72), q(-1.1, .42, low+.55), q(-1.15, .47, low+.22)], [.045, .036, .026], PALE, 5, .014, False)
+        for k in range(4): u = cx+R.uniform(-.22, .22); I.mesh([(u-.05, cy-.2, low+.12), (u+.06, cy-.2, low+.12), (u+R.uniform(-.02, .03), cy-.22, low-R.uniform(.12, .36))], [[0, 2, 1]], hexc("#4a2a2c"), hull=0) if who == 1 else None
     def shut(x, z):
         """The door that was closed on the people outside: iron bands, no handle, and the marks of hands."""
         y = -z; masonry([(x-4.4, z), (x-1.5, z)], 2.5); masonry([(x+1.5, z), (x+4.4, z)], 2.2); I = ink(x, y)
@@ -170,5 +189,5 @@ def build(A):
         else: slab(x-.34, y+.12, w*.86, h, .16+lean, "round"); slab(x+.38, y-.05, w*.8, h*.88, -.20+lean, "round")
         for k in range(4): a = R.uniform(0, 6.28); q = R.uniform(.5, .8); block(x+math.cos(a)*q, y+math.sin(a)*q*.5-.1, 0, (R.uniform(.14, .26), R.uniform(.12, .2), R.uniform(.07, .14)), shade(STONE, R.uniform(.7, .95)), chops=4, chop=.3, tilt=.15, yaw=R.uniform(0, 3), hatch=0, cracks=0, ivy=False)
         ground_box(x, y, .46 if kind != 3 else .78, .26)
-    make = dict(grave=grave, crate=crate, masonry=masonry, candles=candles, cairn=cairn, bell=bell, hearth=hearth, names=names, statue=statue, gate=gate, banner=banner, stall=stall, bench=bench, cage=cage, shut=shut, barrel=barrel, cart=cart)
+    make = dict(grave=grave, crate=crate, masonry=masonry, candles=candles, cairn=cairn, bell=bell, hearth=hearth, names=names, statue=statue, gate=gate, banner=banner, stall=stall, bench=bench, cage=cage, gibbet=gibbet, shut=shut, barrel=barrel, cart=cart)
     for name, *args in A.P.SETS: make[name](*args)

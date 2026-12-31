@@ -11,6 +11,7 @@ var t := 0.0
 var wave := 0
 var due: Array = []                # who is still to come: [when, kind, where, mark]
 var mine: Array[Small] = []
+var last := Vector3.ZERO           # where the last of them came down
 var hedge: Thicket
 var mid := Vector3.ZERO
 var wide := Vector2.ONE
@@ -32,20 +33,22 @@ func tick(dt: float) -> void:
 	t += dt; var me := w.me
 	match state:
 		S.OPEN:
-			if me.mode == Kindler.M.RUN and w.at_ease() and share(me.global_position) < TUNE.inner: shut()
+			if me.mode == Hunter.M.RUN and w.at_ease() and share(me.global_position) < TUNE.inner: shut()
 		S.CLOSING:
 			if t > TUNE.first - TUNE.mark: call_wave()
 		S.FIGHT:
 			for q in due.duplicate():
 				if t > q[0] and q[3] == null: q[3] = w.omen(q[2], 1.0, TUNE.mark); Sfx.play("bcoil", -9, 0.1)
 				if t > q[0] + TUNE.mark: due.erase(q); drop(q)
+			for o in mine: if o.dead: last = o.global_position * Vector3(1, 0, 1)
 			mine = mine.filter(func(o: Small) -> bool: return not o.dead)
-			if due.is_empty() and mine.is_empty(): if wave < d.waves.size(): go(S.BREATH)
-			else: let_go()
+			if due.is_empty() and mine.is_empty():
+				if wave < d.waves.size(): go(S.BREATH)
+				else: let_go()
 		S.BREATH:
 			if t > TUNE.breath: call_wave()
 	# a dash may carry you over a drop and out: whoever is outside is no longer meant
-	if closed() and share(me.global_position) > 1.25 and me.mode == Kindler.M.RUN and t > 0.5: reset()
+	if closed() and share(me.global_position) > 1.25 and me.mode == Hunter.M.RUN and t > 0.5: reset()
 
 func shut() -> void:
 	go(S.CLOSING); wave = 0; w.fighting = true; w.over = false; var v := w.me.global_position - mid; var a := atan2(v.z / wide.y, v.x / wide.x)      # it begins behind you

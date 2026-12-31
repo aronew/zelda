@@ -207,8 +207,8 @@ func charge(d: float) -> void:
 	move_and_slide(); global_position.y = 0; var step := global_position.distance_to(was); ran += step; trail += step; jam = jam + d if step < TUNE.charge * d * 0.4 and t > 0.12 else 0.0
 	if low() and trail > 1.7:                                   # wounded, it sheds light as it runs
 		trail = 0.0; for s: float in [-1.0, 1.0]: var w: Vector3 = Vector3(-road.z, 0, road.x) * s; world.bolts.add(global_position + w * 0.5, w * 3.0, Bolts.ITS, 0.17, 2.6)
-	var me: Kindler = world.me; var c := Geometry3D.get_closest_point_to_segment(me.global_position, was, global_position + road * 0.5); var l := Vector2(me.global_position.x - c.x, me.global_position.z - c.z).length()
-	if l < 1.35 and me.mode == Kindler.M.DASH and me.t < 0.30: me.slip()
+	var me: Hunter = world.me; var c := Geometry3D.get_closest_point_to_segment(me.global_position, was, global_position + road * 0.5); var l := Vector2(me.global_position.x - c.x, me.global_position.z - c.z).length()
+	if l < 1.35 and me.mode == Hunter.M.DASH and me.t < 0.30: me.slip()
 	elif l < 0.88: me.take_hit(global_position - road, 1, 9.0)
 	if ran > TUNE.reach: go(S.SKID)
 
@@ -221,13 +221,23 @@ func show_road(k: float, locked: bool) -> void:
 	omen_mat.set_shader_parameter("lane", 1.0); omen_mat.set_shader_parameter("size", l); omen_mat.set_shader_parameter("life", clampf(k, 0, 1)); omen_mat.set_shader_parameter("set_", float(locked))
 
 # ------------------------------------------------------------------ what is done to it
-func take(n: int, dir: Vector3, at: Vector3) -> void:
+## Its hide is thick: a tap does about what a spark of the old lantern did, so that the fight is as long as it was. It does not stop for one either, only for the long cut.
+const HIDE := {"tap": 0.18, "great": 0.26, "back": 0.5}
+func can_be_struck() -> bool: return stands() and not watching
+func shows() -> bool: return stands() and not watching
+func take(_n: int, dir: Vector3, at: Vector3) -> void:
+	if watching: return
 	if state == S.SLEEP: world.rouse()
-	if state == S.TEETER:
-		tipping += 1; if tipping >= 5: over(road * 3.0)
-	var hard := open(); hurt_by(n * (2 if hard else 1)); flash = maxf(flash, 0.75); squash = maxf(squash, 0.35); if state in [S.PACE, S.REEL, S.LANDED]: shove += dir * 0.9
+	bitten(HIDE.back, dir, at)
+func blow(dir: Vector3, _on: Vector3, n: float, great: bool) -> bool:
+	if state == S.SLEEP: world.rouse()
+	bitten(n * (HIDE.great if great else HIDE.tap), dir, global_position + Vector3.UP * 1.1 - dir * 0.4); Fx.blood.hit(global_position + Vector3.UP * 1.1, dir, 1.1 if great else 0.6); return false
+func bitten(n: float, dir: Vector3, at: Vector3) -> void:
+	var hard := open(); if state == S.TEETER: tipping += 1; if tipping >= 3 or n > 5.0: over(road * 3.0)
+	hurt_by(n * (2.0 if hard else 1.0)); flash = maxf(flash, 0.75); squash = maxf(squash, 0.35); if state in [S.PACE, S.REEL, S.LANDED]: shove += dir * 0.9
 	Sfx.play("chip", -6 if not hard else -2, 0.1); Fx.strike(at, dir, 0.55 if not hard else 0.85, Color("#ffe2ad"), 0.12); Fx.blood.throw(at, dir, 3, 4.5); if randf() < 0.3: Fx.blood.stain(at + dir * 0.8, 0.26, dir)
 	world.hud.mark(hard)
+func hour(dir: Vector3, n: int) -> void: cut(dir, mini(n, 5) * 6)
 
 func cut(dir: Vector3, n: int) -> void:
 	if not stands() or dead: return

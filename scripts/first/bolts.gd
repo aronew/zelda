@@ -32,7 +32,7 @@ func _ready() -> void:
 func many(m: Mesh, shader: String, order: int) -> MultiMesh:
 	var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.use_custom_data = true; mm.mesh = m; mm.instance_count = MAX; mm.visible_instance_count = 0
 	var mat := ShaderMaterial.new(); mat.shader = load(shader); mat.render_priority = order
-	var i := MultiMeshInstance3D.new(); i.multimesh = mm; i.material_override = mat; i.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; i.custom_aabb = AABB(Vector3(-20, -8, -20), Vector3(260, 22, 170)); add_child(i)
+	var i := MultiMeshInstance3D.new(); i.multimesh = mm; i.material_override = mat; i.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; i.custom_aabb = AABB(Vector3(-20, -8, -20), Vector3(320, 22, 170)); add_child(i)
 	return mm
 
 func add(p: Vector3, v: Vector3, kind: float, r := 0.17, life := 3.2, h := 0.72) -> Bolt:
@@ -41,7 +41,7 @@ func add(p: Vector3, v: Vector3, kind: float, r := 0.17, life := 3.2, h := 0.72)
 	return b
 
 func tick(d: float) -> void:
-	var me: Kindler = world.me; var space := get_world_3d().direct_space_state; var i := 0
+	var me: Hunter = world.me; var space := get_world_3d().direct_space_state; var i := 0
 	while i < all.size():
 		var b := all[i]; b.age += d; b.life -= d; b.h = lerpf(b.h, 0.72, 1.0 - exp(-9.0 * d))
 		var was := b.p; b.p += b.v * d; var gone := b.life <= 0.0

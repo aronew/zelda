@@ -1,7 +1,7 @@
 class_name Mock extends Small
 ## The Mock: a raven that is not one. When the others fly up, it stays and looks at you.
 ## It has one attack: it hangs above you, a little behind where you are, and drops, beak first. The beak stays in the stone for a moment.
-## It asks you never to stand still. In the air nothing reaches it; on the ground anything does.
+## It asks you never to stand still. In the air nothing reaches it; on the ground, beak in the stone, one blow is enough.
 enum S { PERCH, RISE, HANG, DROP, STUCK, HOP, DEAD }
 const FULL := 9.0
 const TUNE := {
@@ -53,7 +53,7 @@ func tick(d: float) -> void:
 			return
 		S.STUCK:
 			high = 0.0
-			if t > limp: felled = false; go(S.HOP); goal = better(3.6, 1.0, 2.2); squash = 0.8; Fx.dust(global_position, 6, 2.0); Sfx.play("mflap", -10, 0.1)
+			if t > limp: go(S.HOP); goal = better(3.6, 1.0, 2.2); squash = 0.8; Fx.dust(global_position, 6, 2.0); Sfx.play("mflap", -10, 0.1)
 		S.HOP:
 			var w := goal - global_position; w.y = 0; turn_to(v, 7.0, d); walk = w.limit_length(1.0) * 3.4
 			if t > TUNE.hop: go(S.RISE); rest_t = randf_range(TUNE.again[0], TUNE.again[1]); Sfx.play("mflap", -4, 0.08); Fx.dust(global_position, 8, 3.0); feathers(4)
@@ -74,21 +74,14 @@ func safe_spot(p: Vector3) -> Vector3:
 	return global_position
 
 func land() -> void:
-	high = 0.0; global_position = Vector3(spot.x, 0, spot.z); omen.visible = false; go(S.STUCK); limp = TUNE.stuck; felled = false; squash = 1.0; Sfx.play("mstick", 0, 0.05); Fx.shake(0.34); Fx.dust(global_position, 14, 4.0); feathers(6); Air.ring = Vector4(spot.x, spot.z, 0.0, 0.5); get_tree().call_group("litter", "gust", spot, 2.4, 3.6); Fx.burst(spot + Vector3.UP * 0.1, Color("#8f8468"), 10, 4.4, 0.06, Vector3.UP, 70.0, 11.0, 0.5)
-	var l := to_me().length(); var me: Kindler = world.me
-	if l < 1.7 and me.mode == Kindler.M.DASH and me.t < 0.30: me.slip()
+	high = 0.0; global_position = Vector3(spot.x, 0, spot.z); omen.visible = false; go(S.STUCK); limp = TUNE.stuck; squash = 1.0; Sfx.play("mstick", 0, 0.05); Fx.shake(0.34); Fx.dust(global_position, 14, 4.0); feathers(6); Air.ring = Vector4(spot.x, spot.z, 0.0, 0.5); get_tree().call_group("litter", "gust", spot, 2.4, 3.6); Fx.burst(spot + Vector3.UP * 0.1, Color("#8f8468"), 10, 4.4, 0.06, Vector3.UP, 70.0, 11.0, 0.5)
+	var l := to_me().length(); var me: Hunter = world.me
+	if l < 1.7 and me.mode == Hunter.M.DASH and me.t < 0.30: me.slip()
 	elif l < TUNE.wide: world.hits_me(self, global_position, 6.5)
 
-func take(n: int, dir: Vector3, at: Vector3) -> void:
-	if state == S.PERCH: world.stir(self)
-	var hard := open() and not felled; chip(dir, at, hard, 0.6 if hard else TUNE.push); if randf() < 0.5: feathers(1)
-	hurt(n * (2 if hard else 1), dir * 6.5); reel(dir, FULL)
-func bumped(dir: Vector3) -> void:
-	if not topple(dir): return
-	flash = 0.8; squash = 1.0; feathers(6); Sfx.play("wknock", -3, 0.1); Fx.hitstop(50); Fx.shake(0.18); world.hud.mark(true); hurt(2.0, dir * 7.0)
 func topple(dir: Vector3) -> bool:
-	if state != S.HOP or t < 0.12: return false
-	go(S.STUCK); limp = 1.8; felled = true; shove = dir * 4.0; return true
+	if state != S.HOP and not (state == S.RISE and t < 0.22): return false
+	go(S.STUCK); limp = 1.8; high = 0.0; shove = dir * 4.0; feathers(6); return true
 func ended() -> void: omen.visible = false; feathers(14); go(S.DEAD)
 
 # ------------------------------------------------------------------ the picture
