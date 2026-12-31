@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://cn5n5b6g2viwa"
-path="res://.godot/imported/lowlight_5.glb-23767cafbe12e74f0621b41c7e639ded.scn"
+uid="uid://b8mu44uap5w1l"
+path="res://.godot/imported/stones.glb-6b1c71f989aab778c8f9a7ee245d4d9b.scn"
 
 [deps]
 
-source_file="res://assets/models/lowlight_5.glb"
-dest_files=["res://.godot/imported/lowlight_5.glb-23767cafbe12e74f0621b41c7e639ded.scn"]
+source_file="res://assets/models/stones.glb"
+dest_files=["res://.godot/imported/stones.glb-6b1c71f989aab778c8f9a7ee245d4d9b.scn"]
 
 [params]
 

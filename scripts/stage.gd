@@ -20,6 +20,8 @@ func v3(a: Array) -> Vector3: return Vector3(a[0], a[1], a[2])
 
 ## How far p is inside the floor; negative over a drop. Places without drops are all floor.
 func ground(_p: Vector3) -> float: return 99.0
+## The same for whatever is falling: there may be earth where nobody can walk.
+func under(p: Vector3) -> float: return ground(p)
 func keep(p: Vector3, _r: float) -> Vector3: return p
 func clear(_a: Vector3, _b: Vector3) -> bool: return true
 func landing(_from: Vector3, _dir: Vector3) -> Variant: return null

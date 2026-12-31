@@ -75,7 +75,7 @@ func _process(dt: float) -> void:
 			var v := aim - o.p; o.v = o.v.lerp(v.normalized() * (7.0 + 20.0 * clampf(o.t, 0.0, 0.9)), 1.0 - exp(-8.0 * dt)); o.p += o.v * dt; o.turn += o.spin * dt
 			if v.length() < 0.55 + o.v.length() * dt: all[i] = all[-1]; all.pop_back(); got(o); continue
 		elif not o.down:
-			o.v.y -= 19.0 * dt; o.p += o.v * dt; o.turn += o.spin * dt; var floor_ := w.ground(o.p) > 0.0
+			o.v.y -= 19.0 * dt; o.p += o.v * dt; o.turn += o.spin * dt; var floor_ := w.under(o.p) > 0.0
 			if floor_ and o.p.y < 0.09 and o.v.y < 0.0:
 				o.p.y = 0.09; o.v = Vector3(o.v.x * 0.5, -o.v.y * 0.42, o.v.z * 0.5); o.spin *= 0.5; if o.v.y < 1.2: o.down = true; o.turn.x = PI * 0.5
 			elif o.p.y < -1.8: o.lies = 0.0; o.down = true

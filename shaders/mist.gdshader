@@ -13,4 +13,5 @@ void fragment() {
 	float line = smoothstep(0.010, 0.004, abs(n - 0.507)) * step(0.45, vnoise(p * 5.0 + 2.0));     // a drawn contour, here and there
 	vec3 c = mix(MIST, mix(MIST * 1.65, MIST * 2.08, b), day);
 	ALBEDO = mix(c, MIST * 0.75, line * 0.8); ALPHA = max(a * thick, line * 0.5 * day);
+	vec4 f = smoke(wp); ALBEDO = mix(ALBEDO, f.rgb, f.a); ALPHA = mix(ALPHA, 1.0, smoothstep(0.0, 0.6, f.a));
 }

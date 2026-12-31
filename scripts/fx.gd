@@ -98,7 +98,7 @@ func mark(p: Vector3, radius: float, time: float) -> MeshInstance3D:
 func blast(p: Vector3, r: float) -> void:
 	var m := MeshInstance3D.new(); var q := QuadMesh.new(); q.size = Vector2.ONE * r * 2.35; m.mesh = q; var s := ShaderMaterial.new(); s.shader = load("res://shaders/blast.gdshader"); s.set_shader_parameter("seed", randf() * 40.0); s.render_priority = 12; m.material_override = s; m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	world.add_child(m); m.global_transform = Transform3D(Basis(Vector3.RIGHT, -Stage.pitch), Vector3(p.x, 0.75, p.z)); var t := m.create_tween(); t.tween_method(func(a: float): s.set_shader_parameter("age", a), 0.0, 1.0, 0.52); t.parallel().tween_property(m, "position:y", 1.25, 0.52); t.tween_callback(m.queue_free)
-	if world.ground(p) < 0.4: return
+	if world.under(p) < 0.4: return
 	var o := MeshInstance3D.new(); var f := PlaneMesh.new(); f.size = Vector2.ONE * r * 1.9; o.mesh = f; var c := ShaderMaterial.new(); c.shader = load("res://shaders/scorch.gdshader"); c.set_shader_parameter("seed", randf() * 40.0); c.render_priority = -1; o.material_override = c; o.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; world.add_child(o); o.global_position = Vector3(p.x, 0.018, p.z)
 	var u := o.create_tween(); u.tween_interval(24.0); u.tween_method(func(a: float): c.set_shader_parameter("left", a), 1.0, 0.0, 6.0); u.tween_callback(o.queue_free)
 

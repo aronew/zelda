@@ -76,5 +76,5 @@ func _process(_d: float) -> void:
 	for i in n:
 		var b := all[i]; var x := b.v - z * b.v.dot(z); x = x.normalized(); var grow := minf(1.0, 0.35 + b.age * 8.0); var s := b.r * 1.95 * grow; var long := 1.45 if b.kind == ITS else 2.3
 		dabs.set_instance_transform(i, Transform3D(Basis(x * s * long, z.cross(x) * s, z), b.p + Vector3.UP * b.h - x * s * (long - 1.0) * 0.44)); var c := Color(b.seed_, b.kind, b.age, 0); dabs.set_instance_custom_data(i, c)
-		var over: float = world.ground(b.p); var g := b.r * (5.4 if b.kind == ITS else 6.5) if over > 0.0 else 0.001
+		var over: float = world.under(b.p); var g := b.r * (5.4 if b.kind == ITS else 6.5) if over > 0.0 else 0.001
 		pools.set_instance_transform(i, Transform3D(Basis.from_scale(Vector3(g, 1, g)), Vector3(b.p.x, 0.05, b.p.z))); pools.set_instance_custom_data(i, c)

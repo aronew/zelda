@@ -41,15 +41,17 @@ var save_t := -1.0
 var colds: Array[Vector3] = []
 var cold_lamps: Array[OmniLight3D] = []
 var hell := Hell.new()                       # where you come from
+var yard := Yard.new()                     # the graveyard, the first place up here
 var grave: Grave                             # yours
 var whom: Node3D                             # who would talk to you: the Tailor, or somebody down there
 
 func _enter_tree() -> void:
-	Game.place = "lowlight"; Game.entry = ""; Game.leap = false; Game.ember = false; litter_most = 700; super(); hell.read(self); add_child(hell)
+	Game.place = "lowlight"; Game.entry = ""; Game.leap = false; Game.ember = false; litter_most = 700; super(); hell.read(self); add_child(hell); yard.read(self); add_child(yard)
 	if Game.rest == null: $Hero.position = flat(data.mark.spawn) if Game.done.has("climbed") else hell.spot(hell.data.mark.spawn)
 ## You are in Hell.
 func below() -> bool: return ($Hero as Node3D).global_position.z > Hell.FROM
 func ground(p: Vector3) -> float: return hell.ground(p) if p.z > Hell.FROM else super(p)
+func under(p: Vector3) -> float: var g := ground(p); return g if g > 0.0 or p.x < 160.0 or p.z > Hell.FROM else maxf(g, yard.seen(p))
 
 func is_done(k: String) -> bool: return Game.done.has(k)
 func mark_done(k: String) -> void: Game.done[k] = true; save_t = 0.4
@@ -79,7 +81,7 @@ func dress() -> void:
 	for c in M.weak: var n := Weak.new(); add_child(n); n.setup(self, c); stuff.append(n)
 	for f in M.finds: if not is_done("found_" + f.id): var n := Find.new(); add_child(n); n.setup(self, f); finds.append(n)
 	var cage := Cage.new(); add_child(cage); cage.setup(self, M.raven); stuff.append(cage); lessons.setup(self); earned_once = Game.teeth > 0
-	jars = Jars.new(); add_child(jars); jars.setup(self, M.jars); trader = Trader.new(); add_child(trader); var home_ := hell.spot(hell.data.mark.stall); M.trader.below = [home_.x, home_.z]; trader.setup(self, M.trader); hell.setup(); grave = Grave.new(); add_child(grave); grave.setup(self, M.grave); stuff.append(grave); burn_cold(); lay_heap()
+	jars = Jars.new(); add_child(jars); jars.setup(self, M.jars); trader = Trader.new(); add_child(trader); var home_ := hell.spot(hell.data.mark.stall); M.trader.below = [home_.x, home_.z]; trader.setup(self, M.trader); hell.setup(); grave = Grave.new(); add_child(grave); grave.setup(self, M.grave); stuff.append(grave); yard.setup(); burn_cold(); lay_heap()
 	if not is_done("hart"): it = Hart.new(); add_child(it); it.setup(self, flat(M.hart.at)); it.woke.connect(hart_up); it.fell_dead.connect(hart_down); foes.append(it); stand_him()
 	elif not is_done("found_antler"): lay_antler(flat(M.hart.mid))
 	for p: String in Game.patches: if not Game.sewn.has(p) and "--have" in " ".join(OS.get_cmdline_user_args()): var r := Board.room_for(p); if not r.is_empty(): Board.sew(p, r[0], r[1])
@@ -98,15 +100,9 @@ func first_sight(p: Vector3) -> void:
 	for i in Hart.LIGHTS: if it and it.watching: it.lit = i + 1; it.flare[i] = 1.3; Sfx.play("kindle", -15, 0.15); await soon(0.16)
 	await soon(1.4); if it and it.watching: it.lit = 0; Sfx.play("snuff", -10, 0.1)
 
-## Two cold flames in every clump of candles among the graves, and a few lights that go along with you from one to the next.
+## A few lights that go along with you from one blue flame to the next: they are for whoever walks about, the stones have theirs painted on.
 func burn_cold() -> void:
-	for c in M.cold:
-		var p := flat(c); colds.append(p)
-		for k in 3:
-			var m := MeshInstance3D.new(); var q := QuadMesh.new(); q.size = Vector2(0.62, 1.0); q.center_offset = Vector3(0, 0.36, 0); m.mesh = q; var s := ShaderMaterial.new(); s.shader = load("res://shaders/wisp.gdshader"); s.set_shader_parameter("tear", 1.0); m.material_override = s; m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(m)
-			m.position = p + Vector3(randf_range(-0.28, 0.28), randf_range(0.16, 0.30), randf_range(-0.16, 0.2)); m.scale = Vector3.ONE * randf_range(0.24, 0.36); m.set_instance_shader_parameter("seed_", randf() * 9.0)
-		var f := MeshInstance3D.new(); var g := PlaneMesh.new(); g.size = Vector2(2, 2); f.mesh = g; var h := ShaderMaterial.new(); h.shader = load("res://shaders/pool.gdshader"); f.material_override = h; f.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(f); f.position = p + Vector3.UP * 0.045; f.scale = Vector3(1.25, 1, 1.05)
-	for i in 3: cold_lamps.append(lamp(Vector3(-50, 1, 0), Color("#6fc6ee"), 5.4, 0.0))
+	colds = yard.fires; for i in 3: cold_lamps.append(lamp(Vector3(-50, 1, 0), Color("#58c8f4"), 5.4, 0.0))
 func cold_near(p: Vector3, d: float) -> void:
 	var near_ := colds.filter(func(c: Vector3) -> bool: return c.distance_to(p) < 16.0); near_.sort_custom(func(a: Vector3, b: Vector3) -> bool: return a.distance_to(p) < b.distance_to(p)); near_.resize(mini(near_.size(), 3)); var free_ := near_.duplicate()
 	for l in cold_lamps: free_ = free_.filter(func(c: Vector3) -> bool: return Vector2(c.x - l.position.x, c.z - l.position.z).length() > 0.5)
@@ -400,5 +396,5 @@ func colour(p: Vector3, _d: float) -> void:
 		var k := pow(maxf(0.0, 1.0 - l / 13.0), 2.0) + 1e-5; var m: Array = MOOD[q.id]; sum += k; b += k * float(m[0]); c += Vector3(m[1].r, m[1].g, m[1].b) * k
 	b /= sum; c /= sum; var own := Color(c.x, c.y, c.z).lerp(MOOD.graves[1], graves * 0.85); var warm := (WARM.tint as Color) * Color.WHITE.lerp(own, 0.35); var k := b * (1.0 - 0.6 * graves)
 	sun.light_energy = lerpf(COLD.sun, WARM.sun, b); sun.light_color = ((COLD.tint as Color) * own).lerp(warm, k); sun.light_color.a = 1.0; env.ambient_light_energy = lerpf(COLD.sky, WARM.sky, b); light_r = COLD.reach.lerp(WARM.reach, b)
-	env.ambient_light_color = Color(0.70, 0.76, 0.94).lerp(Color(0.50, 0.74, 1.08), graves); var m: Vector3 = MIST[0].lerp(MIST[1], graves); if m.distance_to(air_mist) < 0.0004: return
-	air_mist = m; air_night = NIGHT[0].lerp(NIGHT[1], graves); RenderingServer.global_shader_parameter_set("mist_col", air_mist); RenderingServer.global_shader_parameter_set("night_col", air_night); var col := Color(m.x, m.y, m.z); env.background_color = col; abyss.albedo_color = col
+	env.ambient_light_color = Color(0.70, 0.76, 0.94).lerp(Color(0.50, 0.74, 1.08), graves); var y := Yard.dusk(p); yard.colour(y); yard.visible = p.x > 128.0; var m: Vector3 = MIST[0].lerp(MIST[1], graves).lerp(Yard.MIST, y); if m.distance_to(air_mist) < 0.0004: return
+	air_mist = m; air_night = NIGHT[0].lerp(NIGHT[1], graves).lerp(Yard.NIGHT, y); RenderingServer.global_shader_parameter_set("mist_col", air_mist); RenderingServer.global_shader_parameter_set("night_col", air_night); var col := Color(m.x, m.y, m.z); var b_ := m.lerp(Yard.BEHIND, y); env.background_color = Color(b_.x, b_.y, b_.z); abyss.albedo_color = col

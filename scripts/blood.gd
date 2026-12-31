@@ -47,7 +47,7 @@ func throw(p: Vector3, dir: Vector3, n: int, speed: float) -> void:
 		drops.append([p, v, randf_range(0.035, 0.095), [Color("#99211f"), Color("#7a181b"), Color("#c23a30")][randi() % 3], randf() < 0.42])
 
 func stain(p: Vector3, size: float, dir := Vector3.ZERO) -> void:
-	if amount <= 0.0 or Fx.world.ground(p) < size * 0.45: return      # nothing to land on
+	if amount <= 0.0 or Fx.world.under(p) < size * 0.45: return      # nothing to land on
 	next = (next + 1) % STAINS; made += 1; var b := Basis(Vector3.UP, randf() * TAU).scaled(Vector3(size, 1, size))
 	if dir.length() > 0.1: b = Basis(Vector3.UP, -atan2(dir.z, dir.x)) * Basis().scaled(Vector3(size * 1.45, 1, size * 0.85))
 	floor_.set_instance_transform(next, Transform3D(b, Vector3(p.x, 0.022 + 0.0002 * next, p.z))); floor_.set_instance_custom_data(next, Color(randf(), Air.t, randf_range(16, 24), size))
@@ -56,7 +56,7 @@ func _process(d: float) -> void:
 	var z := get_viewport().get_camera_3d().global_basis.z; var i := 0
 	while i < drops.size():
 		var b: Array = drops[i]; b[1] += (Vector3.DOWN * 15.0 + Air.DIR * Air.at(b[0]) * 4.0) * d; b[0] += b[1] * d
-		if b[0].y < 0.03 and (b[0].y > -0.3 and Fx.world.ground(b[0]) > 0.0 or b[0].y < -4.0):
+		if b[0].y < 0.03 and (b[0].y > -0.3 and Fx.world.under(b[0]) > 0.0 or b[0].y < -4.0):
 			if b[4] and b[0].y > -1.0: stain(b[0], b[2] * randf_range(1.8, 3.6), Vector3(b[1].x, 0, b[1].z) * 0.3)
 			drops.remove_at(i); continue
 		var x: Vector3 = b[1] - z * b[1].dot(z); var l := x.length(); x = x / l if l > 0.01 else Vector3.RIGHT; var w: float = b[2]

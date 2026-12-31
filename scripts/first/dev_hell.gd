@@ -19,7 +19,7 @@ func _process(_d: float) -> void:
 func do_opening() -> void:
 	var was := 0.0
 	for k: float in [2.0, 3.2, 4.6, 5.6, 7.4, 12.0, 19.0, 26.0, 33.0]: await since(k - was); was = k; print("HELL at %4.1f: dark %.2f, frozen %s, mode %d, says %s, near %s" % [k, w.hud.fade.color.a, me.frozen, me.mode, w.hud.talk.lines, w.hell.devil.far]); await pic("open%02d" % int(k))
-	await going(at([44, 47.0])); await since(2.0); await pic("open_mid"); var n := 0.0
+	await going(at([41.0, 55.0])); await since(2.0); await pic("open_mid"); var n := 0.0
 	while n < 14.0 and not w.hud.big: await since(0.25); n += 0.25
 	print("HELL name after %.1f s more: %s" % [n, w.hud.big.text if w.hud.big else "none"]); await since(0.8); await pic("open_name")
 ## Up to somebody, and through all he has to say.
@@ -30,6 +30,9 @@ func listen(o: Folk, from_: Array) -> void:
 func do_talks() -> void:
 	await from(at([44, 47.0])); await listen(w.hell.clerk, [40.4, 40.6]); me.bot_aim = w.hell.clerk.global_position - me.global_position; me.press_blow(); await since(0.5); await pic("clerk_struck")
 	await listen(w.hell.devil, [44, 40.4]); me.bot_aim = Vector3(0, 0, -1); await going(at([44, 39.0])); me.press_blow(); await since(0.5); await pic("devil_struck")
+## Only once he is down. --part=guest --done=hart,...
+func do_guest() -> void:
+	await from(at([53.0, 60.6])); await since(0.8); await pic("guest_far"); await listen(w.hell.guest, [56.6, 62.6]); me.bot_aim = w.hell.guest.global_position - me.global_position; me.press_blow(); await since(0.5); await pic("guest_struck"); await since(5.0); await pic("guest_after")
 func do_imp() -> void:
 	var o: Imp = w.hell.imp; await from(at([48.6, 48.6])); await going(at([53.6, 48.6])); await since(1.6); await pic("imp_hello"); print("HELL imp wants %s, lesson '%s'" % [o.wants(), w.lessons.now])
 	for k in 14: await since(0.5); if not o.mine(): break; w.use()
@@ -50,7 +53,7 @@ func do_stall() -> void:
 	while n < 40 and w.hud.talk.on(): w.use(); n += 1; await since(0.45)
 	for i in 5: await going(a + Vector3(-4 + 2 * i, 0, 3.0)); await since(1.3); print("HELL good %d: %s, says %s" % [i, w.trader.near_.get("d", {}).get("id", ""), w.hud.talk.lines]); await pic("stall_good%d" % i)
 func do_stone() -> void:
-	await from(at([51.0, 58.2])); await since(0.5); await going(at([55.0, 59.0])); await since(0.8); await pic("stone"); print("HELL hand '%s'" % w.hand); me.bot_aim = Vector3(0.1, 0, -1); me.press_blow(); await since(4.0); print("HELL rested: rest %s, done %s" % [Game.rest, w.is_done("rested")]); await pic("stone_after")
+	await from(at([51.0, 58.2])); await since(0.5); await going(at([55.0, 59.0])); await since(0.8); await pic("stone"); print("HELL hand '%s'" % w.hand); me.hp = 1; me.bot_aim = Vector3(0.1, 0, -1); me.press_blow(); await since(4.0); print("HELL rested: %d of %d hearts, wakes at %s" % [me.hp, me.hearts, Game.rest]); await pic("stone_after")
 func do_up() -> void:
 	await from(at([37.0, 47.6])); await going(at([33.8, 44.6])); await pic("up0"); var n := 0
 	for q: Array in [[33.4, 41.4], [31.4, 38.0], [28.4, 35.0]]: await going(at(q))

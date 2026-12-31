@@ -294,7 +294,7 @@ func fly(d: float) -> void:
 			if bz or not bx: v.z = -v.z
 			husk.dir = v; Sfx.play("bbounce", 0, 0.1); Fx.shake(0.3); Fx.strike(was + Vector3.UP * 0.6, v, 0.9, Color("#ffe2ad"), 0.12); Fx.burst(was + Vector3.UP * 0.5, Color("#8f8468"), 8, 4.4, 0.06, v, 65.0, 10.0, 0.5); break
 		global_position = q
-		if world.ground(q) < -0.10: husk.sink = 0.5; Sfx.play("plunge", -9, 0.2); return
+		if world.under(q) < -0.10: husk.sink = 0.5; Sfx.play("plunge", -9, 0.2); return
 	if husk.left <= 0.0: crash()
 func strike(f: Small) -> void:
 	Sfx.play("bbounce", 2, 0.08); Sfx.play("wet", -6, 0.1); Fx.hitstop(70); Fx.jolt(husk.dir, 0.28, 5.0, 0.27); Fx.strike(f.global_position + Vector3.UP * 0.7, husk.dir, 1.3, Color("#ffe2ad"), 0.16); world.bowls += 1; f.bowled(husk.dir, 12.0); rebound(f)
@@ -322,7 +322,7 @@ func sweep_up() -> void:
 	scraps.clear(); queue_free()
 func drop(s: Dictionary, d: float) -> void:
 	if s.up > 2 or not is_instance_valid(s.n): return
-	var n: Node3D = s.n; s.v.y -= 19.0 * d; n.global_position += s.v * d; n.rotation += s.s * d; var g: float = world.ground(n.global_position)
+	var n: Node3D = s.n; s.v.y -= 19.0 * d; n.global_position += s.v * d; n.rotation += s.s * d; var g: float = world.under(n.global_position)
 	if n.global_position.y < s.y and g > 0.0:
 		n.global_position.y = s.y; s.up += 1; s.v = Vector3(s.v.x * 0.45, absf(s.v.y) * 0.30, s.v.z * 0.45); s.s *= 0.4
 		if s.up > 2: n.rotation.x = snappedf(n.rotation.x, PI) + randf_range(-0.2, 0.2); if n.has_meta("flat"): n.rotation.z = snappedf(n.rotation.z, PI) + randf_range(-0.15, 0.15)

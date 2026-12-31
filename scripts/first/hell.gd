@@ -25,7 +25,7 @@ var lights := Node3D.new()
 var sparks: CPUParticles3D
 var lava: ShaderMaterial
 var folk: Array[Folk] = []
-var devil: Devil; var clerk: Clerk; var imp: Imp
+var devil: Devil; var clerk: Clerk; var imp: Imp; var guest: Guest
 var stone: Whetstone
 var playing := false               # two of them are talking, and you stand there
 var chilled := 0.0                 # how far you are on the way up, 0 to 1
@@ -56,8 +56,8 @@ func setup() -> void:
 	for f: Array in data.flames: fire(Vector3(f[0], f[1], f[2]), f[3], i * 3.7); i += 1
 	for f: Array in data.eyes: eyes.append(halo(Vector3(f[0], f[1], f[2]), 0.50, Color(1.0, 0.42, 0.10)))
 	air(); shaft()
-	devil = Devil.new(); clerk = Clerk.new(); imp = Imp.new(); for o: Folk in [devil, clerk, imp]: w.add_child(o); folk.append(o); w.stuff.append(o)
-	devil.setup(w, things.get_node("Devil")); clerk.setup(w, things.get_node("Clerk")); imp.setup(w, things.get_node("Imp"), things.get_node("ImpPole")); things.free()
+	devil = Devil.new(); clerk = Clerk.new(); imp = Imp.new(); guest = Guest.new(); for o: Folk in [devil, clerk, imp, guest]: w.add_child(o); folk.append(o); w.stuff.append(o)
+	devil.setup(w, things.get_node("Devil")); clerk.setup(w, things.get_node("Clerk")); imp.setup(w, things.get_node("Imp"), things.get_node("ImpPole")); guest.setup(w); things.free()
 	stone = Whetstone.new(); w.add_child(stone); var s: Dictionary = data.mark.stone.duplicate(); s.at = [s.at[0] + position.x, s.at[1] + position.z]; stone.setup(w, s); w.stuff.append(stone); w.stones.append(stone)
 	show_(false)
 func quad(size: Vector2, shader: String) -> MeshInstance3D:
@@ -79,6 +79,7 @@ func shaft() -> void:
 func show_(yes: bool) -> void:
 	visible = yes; lights.visible = yes; sparks.emitting = yes; if stone: stone.visible = yes
 	for o in folk: o.visible = yes
+	if guest and guest.body: guest.come()
 ## You have come down, or gone up. All that differs between the two is changed here, in the dark.
 func turn(yes: bool) -> void:
 	on = yes; show_(yes); Stage.pitch = PITCH if yes else Stage.CAM_PITCH; w.cam.fov = FOV if yes else 32.0; (w.hud as LowHud).use_map("hell" if yes else "lowlight", data if yes else w.data, position if yes else Vector3.ZERO)

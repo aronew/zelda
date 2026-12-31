@@ -26,5 +26,5 @@ func _process(dt: float) -> void:
 	for s in loose:
 		if s.up > 2: continue
 		var n: Node3D = s.n; s.v.y -= 20.0 * dt; n.global_position += s.v * dt; n.rotation += s.s * dt
-		if n.global_position.y < 0.12 and w.ground(n.global_position) > 0.0: n.global_position.y = 0.12; s.up += 1; s.v = Vector3(s.v.x * 0.4, absf(s.v.y) * 0.25, s.v.z * 0.4); s.s *= 0.35
+		if n.global_position.y < 0.12 and w.under(n.global_position) > 0.0: n.global_position.y = 0.12; s.up += 1; s.v = Vector3(s.v.x * 0.4, absf(s.v.y) * 0.25, s.v.z * 0.4); s.s *= 0.35
 		elif n.global_position.y < -7.0: s.up = 9; n.visible = false

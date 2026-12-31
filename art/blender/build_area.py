@@ -39,6 +39,8 @@ def block(x, y, z, size, col=STONE, coll=False, ivy=True, kind="Stone", **kw):
 flip = lambda pts: Polygon([(x, -z) for x, z in pts]); turn = lambda g: shapely.transform(g, lambda a: a*[1, -1])
 bridges = {k: (flip(q), d) for k, (q, d) in P.BRIDGES.items()}; courts = [flip(c) for c in P.COURTS.values()]+([turn(P.FLOOR)] if hasattr(P, "FLOOR") else []); fall = flip(P.FALLING) if hasattr(P, "FALLING") else None
 floor = unary_union(courts+[b for b, _ in bridges.values()]).buffer(0); deck = unary_union([b for b, _ in bridges.values()]).buffer(.02)
+full, away = floor, None                                                 # full: all there is to walk on. away: what somebody else builds
+if hasattr(P, "YARD"): away = turn(P.yard.ZONE); bridges = {k: v for k, v in bridges.items() if not away.contains(v[0])}; deck = unary_union([b for b, _ in bridges.values()]).buffer(.02); floor = floor.difference(away)
 parts = list(floor.geoms) if floor.geom_type == "MultiPolygon" else [floor]
 
 # paving: recursive cuts, slightly off square, clipped to the outline
@@ -186,9 +188,9 @@ while rubble < (floor.area*.055 if THEME == "stone" else 26):                   
     if not floor.buffer(-.35).contains(Point(x, y)) or deck.contains(Point(x, y)): rubble += .2; continue
     s = R.uniform(.14, .36); block(x, y, 0, (s, s*.8, s*.55), shade(STONE, R.uniform(.85, 1)), chops=4, chop=.3, tilt=.1, yaw=R.uniform(0, 3), hatch=0, cracks=0, ivy=False, ink=.016); rubble += 1
 # stumps of other piers, far below: they give the drop its depth
-stumps = 0; whole = floor.union(fall) if fall else floor
+stumps = 0; whole = full.union(fall) if fall else full; free_of = unary_union([whole, turn(P.YARD["field"]).buffer(1.5)]) if away else whole
 for _ in range(int(P.SIZE[0]*P.SIZE[1]*.2)):
-    x, y = R.uniform(-6, P.SIZE[0]+6), -R.uniform(-4, P.SIZE[1]+5); d = whole.distance(Point(x, y))
+    x, y = R.uniform(-6, P.SIZE[0]+6), -R.uniform(-4, P.SIZE[1]+5); d = free_of.distance(Point(x, y))
     if d < 2.2 or any(math.hypot(x-a, y-b) < 5.4 for a, b in [c[:2] for c in colliders if len(c) == 2]): continue
     colliders.append((x, y)); top = -R.uniform(2.0, 4.6); w = R.uniform(1.2, 2.4)
     if THEME == "field" and stumps % 3 != 2: field.barn(sys.modules[__name__], x, y, w, top, R.uniform(-.6, .6)+(math.pi/2 if R.random() < .4 else 0)); stumps += 1; continue
@@ -226,7 +228,7 @@ if PART != "data": export(os.path.join(OUT, "models", NAME+("_"+PART if PART els
 if PART.isdigit(): print("OK", NAME, "part", PART, "tris", sum(len(f)-2 for I in inks.values() for f in I.F), "cells", len(inks), "%.0fs" % (time.time()-T0)); sys.stdout.flush(); os._exit(0)
 # how far every point is from the edge: + on stone, - over the drop. The game walks, slides and leaps by this.
 Q = 4; w, h = P.SIZE[0]*Q, P.SIZE[1]*Q; X, Y = np.meshgrid((np.arange(w)+.5)/Q, -(np.arange(h)+.5)/Q); pts = shapely.points(X, Y)
-d = shapely.distance(floor.boundary, pts)*np.where(shapely.contains(floor, pts), 1, -1); enc = np.clip(d*32+128, 0, 255).astype(np.uint8)
+d = shapely.distance(full.boundary, pts)*np.where(shapely.contains(full, pts), 1, -1); enc = np.clip(d*32+128, 0, 255).astype(np.uint8)
 json.dump({"size": P.SIZE, "q": Q, "edge": base64.b64encode(enc.tobytes()).decode(), "fall": [round(v, 3) for v in (fall.bounds[0], -fall.bounds[3], fall.bounds[2], -fall.bounds[1])] if fall else [], "mark": P.MARK, "ivy": ivy, "grass": P.GRASS, "perches": P.PERCHES,
     "exits": P.EXITS, "fore": P.FORE, "covers": getattr(P, "COVERS", []), "parts": len(getattr(P, "PARTS", [])), **(field.data(sys.modules[__name__]) if THEME == "field" else {})}, open(os.path.join(OUT, "models", NAME+".json"), "w"))
 import prove; prove.check(P, enc.reshape(h, w)/32.0-4.0, Q, [[(x, -y) for x, y in c] for c in colliders])

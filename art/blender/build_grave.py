@@ -4,15 +4,15 @@ import sys, os, math, random
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = [HERE]
 import numpy as np, inkkit, hellkit; from hellkit import *
 inkkit.CAM = Vector(VIEW); inkkit.reset(); inkkit.STEP[0] = .2
-hellkit.GLOW[0] = np.array([.30, 1.02, 1.30]); hellkit.BELOW[0] = np.array([1.10, .16, .20]); hellkit.COOLER[0] = np.array([.84, .94, 1.30]); cool[0] = lambda x, y: np.ones(np.shape(x)); flames.append((-1.75, 1.15, .75, 1.0))
-hx = lambda h: np.array(hexc(h)); ST, SO, SOL = hexc("#55515c"), hexc("#3b3036"), hexc("#54434a")
+hellkit.GLOW[0] = np.array([.30, 1.02, 1.30]); hellkit.BELOW[0] = np.array([1.10, .16, .20]); hellkit.COOLER[0] = np.array([.97, .94, 1.10]); cool[0] = lambda x, y: np.ones(np.shape(x)); flames.append((-1.75, 1.15, .75, 1.0))
+hx = lambda h: np.array(hexc(h)); ST, SO, SOL = hexc("#6a666c"), hexc("#4a3a36"), hexc("#54434a")
 def block(I, at, size, c, yaw=0.0, back=0.0, side=0.0, seed=None, **kw): a = {k: kw.pop(k) for k in ("chops", "chop", "taper", "tilt", "top") if k in kw}; V, F = hewn(size, R.randrange(10**6) if seed is None else seed, **{"chops": 4, "chop": .2, **a}); V = place(V, at, yaw, back, side); solid(I, V, F, c, **kw); return V
 # ---- the stone: broad, tall, a cross cut out above it, and a face big enough to read
 I = Stone(1); block(I, (0, 0, -.1), (2.15, 1.0, .46), shade(ST, .86), chops=4, chop=.14, tilt=.03, foot=.3, line=.02); block(I, (.02, .02, .33), (1.78, .74, .20), shade(ST, 1.0), chops=3, chop=.12, tilt=.03)
 back = .16; X = lambda p: place(np.atleast_2d(p), (0, .04, .50), .03, back, .025); w, h, d = 1.42, 1.62, .34
 o = [(-w/2, 0), (-w/2*1.02, h*.70)]+[(-math.cos(a)*w/2*1.02, h*.70+math.sin(a)*h*.24) for a in [k*math.pi/10 for k in range(1, 10)]]+[(w/2*1.02, h*.70), (w/2, 0)]; o = [(u+R.uniform(-.014, .014), v+(R.uniform(-.014, .014) if v else 0)) for u, v in o]; n = len(o)
-V = X(np.array([(u, s, v) for s in (-d/2, d/2) for u, v in o])); solid(I, V, [list(range(n)), list(range(2*n-1, n-1, -1))]+[[(k+1) % n, k, n+k, n+(k+1) % n] for k in range(n)], ST, .046, .020, .5)
-q = [(u*.86, v*.90+.055) for u, v in o]; V2 = X(np.array([(u, -d/2-.004, v) for u, v in q])); I.lay(V2, [list(range(n))], lit(V2, np.tile(norm((0, -1, .16)), (n, 1)), shade(ST, 1.26))); I.stroke([V2[k] for k in list(range(n))+[0]], .018, .004, .04)
+V = X(np.array([(u, s, v) for s in (-d/2, d/2) for u, v in o])); F = [list(range(n)), list(range(2*n-1, n-1, -1))]+[[(k+1) % n, k, n+k, n+(k+1) % n] for k in range(n)]; F = [f if face_normal(V, f)@(V[f].mean(0)-V.mean(0)) > 0 else f[::-1] for f in F]; solid(I, V, F, ST, .046, .020, .5)
+q = [(u*.86, v*.90+.055) for u, v in o]; V2 = X(np.array([(u, -d/2-.004, v) for u, v in q])); I.lay(V2, [list(range(n)) if face_normal(V2, range(n))[1] < 0 else list(range(n))[::-1]], lit(V2, np.tile(norm((0, -1, .16)), (n, 1)), shade(ST, 1.16))); I.stroke([V2[k] for k in list(range(n))+[0]], .018, .004, .04)
 for u0, v0, u1, v1, a in ((0, 0, 0, .86, .13), (-.30, .52, .30, .56, .12)):          # the cross on top of it, leaning a little
     p, r = np.array([u0*1.0, 0, h*.90+v0]), np.array([u1, 0, h*.90+v1]); V = [];
     for e, g in ((p, a), (r, a*1.12)):
