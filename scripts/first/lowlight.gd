@@ -1,6 +1,6 @@
 class_name Lowlight extends Field
-## The first area: six rooms laid out by the kit's generator (art/levels/area_one.json, rooms 0 to 5), redrawn as ground in art/levels/lowlight.py, and the Hart's court at the end of them.
-## Nobody hurries you. The Hart can be seen from near where you wake up, and the way to him is open from the first minute: nothing is locked, no ability is a key.
+## Hell (hell.gd), and above it the first area: six rooms laid out by the kit's generator (art/levels/area_one.json, rooms 0 to 5), redrawn as ground in art/levels/lowlight.py, and the Hart's court at the end of them.
+## You come out of your own grave in the east and walk through the graveyard into the red leaves. Nobody hurries you. The Hart can be seen from the first grindstone, across the drop, and the way to him is open from the first minute: nothing is locked, no ability is a key.
 ## What lies beside that way makes you stronger: teeth, patches for your coat, hearts, somebody who sells and talks. What you put down gets up again when you rest.
 ## How bright and what colour it is goes by where you stand, never by a line you cross: the next place is always already a little here.
 const COLD := {"sun": 0.21, "sky": 0.095, "reach": Vector2(0.80, 0.60), "tint": Color(0.80, 0.86, 1.0)}
@@ -40,9 +40,16 @@ var look_dist := 20.0
 var save_t := -1.0
 var colds: Array[Vector3] = []
 var cold_lamps: Array[OmniLight3D] = []
+var hell := Hell.new()                       # where you come from
+var grave: Grave                             # yours
+var whom: Node3D                             # who would talk to you: the Tailor, or somebody down there
 
 func _enter_tree() -> void:
-	Game.place = "lowlight"; Game.entry = ""; Game.leap = false; Game.ember = false; litter_most = 700; super()
+	Game.place = "lowlight"; Game.entry = ""; Game.leap = false; Game.ember = false; litter_most = 700; super(); hell.read(self); add_child(hell)
+	if Game.rest == null: $Hero.position = flat(data.mark.spawn) if Game.done.has("climbed") else hell.spot(hell.data.mark.spawn)
+## You are in Hell.
+func below() -> bool: return ($Hero as Node3D).global_position.z > Hell.FROM
+func ground(p: Vector3) -> float: return hell.ground(p) if p.z > Hell.FROM else super(p)
 
 func is_done(k: String) -> bool: return Game.done.has(k)
 func mark_done(k: String) -> void: Game.done[k] = true; save_t = 0.4
@@ -50,7 +57,7 @@ func soon(s: float) -> Signal: return get_tree().create_timer(s, false).timeout
 func solid(at: Vector3, size: Vector3) -> StaticBody3D:
 	var b := StaticBody3D.new(); var c := CollisionShape3D.new(); var s := BoxShape3D.new(); s.size = size; c.shape = s; b.add_child(c); b.position = at + Vector3.UP * size.y * 0.5; add_child(b); return b
 func place_at(p: Vector3) -> String:
-	for q in M.places: if p.x > q.zone[0] and p.z > q.zone[1] and p.x < q.zone[2] and p.z < q.zone[3]: return q.id
+	for q in hell.data.mark.places if p.z > Hell.FROM else M.places: if p.x > q.zone[0] and p.z > q.zone[1] and p.x < q.zone[2] and p.z < q.zone[3]: return q.id
 	return ""
 func ring_on() -> Ring:
 	for r in rings: if r.closed(): return r
@@ -72,7 +79,7 @@ func dress() -> void:
 	for c in M.weak: var n := Weak.new(); add_child(n); n.setup(self, c); stuff.append(n)
 	for f in M.finds: if not is_done("found_" + f.id): var n := Find.new(); add_child(n); n.setup(self, f); finds.append(n)
 	var cage := Cage.new(); add_child(cage); cage.setup(self, M.raven); stuff.append(cage); lessons.setup(self); earned_once = Game.teeth > 0
-	jars = Jars.new(); add_child(jars); jars.setup(self, M.jars); trader = Trader.new(); add_child(trader); trader.setup(self, M.trader); burn_cold(); lay_heap()
+	jars = Jars.new(); add_child(jars); jars.setup(self, M.jars); trader = Trader.new(); add_child(trader); var home_ := hell.spot(hell.data.mark.stall); M.trader.below = [home_.x, home_.z]; trader.setup(self, M.trader); hell.setup(); grave = Grave.new(); add_child(grave); grave.setup(self, M.grave); stuff.append(grave); burn_cold(); lay_heap()
 	if not is_done("hart"): it = Hart.new(); add_child(it); it.setup(self, flat(M.hart.at)); it.woke.connect(hart_up); it.fell_dead.connect(hart_down); foes.append(it); stand_him()
 	elif not is_done("found_antler"): lay_antler(flat(M.hart.mid))
 	for p: String in Game.patches: if not Game.sewn.has(p) and "--have" in " ".join(OS.get_cmdline_user_args()): var r := Board.room_for(p); if not r.is_empty(): Board.sew(p, r[0], r[1])
@@ -82,11 +89,8 @@ func set_group(g: int) -> void: for q in M.groups[g].who: lay(q[0], Vector3(q[1]
 func begin() -> void:
 	Sfx.loop("drums", -60)
 	var play := Array(OS.get_cmdline_user_args()).any(func(a: String) -> bool: return a.begins_with("--play="))
-	if play: add_child(load("res://scripts/first/dev_low.gd").new())
-	if not is_done("arrived") and (not play or "--intro" in OS.get_cmdline_user_args()): intro()
-## You open your eyes. Wind, leaves. After a while, where you are. Nobody says what to do.
-func intro() -> void:
-	mark_done("arrived"); mark_done("seen_landing"); where = "landing"; await get_tree().process_frame; hud.fade.color.a = 1.0; hud.fade_to(0.0, 3.6); await soon(3.4); hud.place_name("Lowlight", 3.4)
+	if play: add_child(load("res://scripts/first/dev_%s.gd" % ("hell" if "--play=hell" in OS.get_cmdline_user_args() else "low")).new())
+	if not is_done("arrived") and (not play or "--intro" in OS.get_cmdline_user_args()): hell.opening()
 ## Where the ground ends you see him for the first time, across the drop. He sees you too. That is all.
 func first_sight(p: Vector3) -> void:
 	if not it or not it.watching or not at_ease() or p.distance_to(it.global_position) > 22.0 or p.z > 101.0: return
@@ -161,7 +165,7 @@ func sew_new(d: Dictionary) -> void:
 func show_all() -> void:
 	var img: Image = Game.seen.lowlight
 	for y in img.get_height(): for x in img.get_width(): var p := Vector3(x + 0.5, 0, y + 0.5); if img.get_pixel(x, y).r < 0.62 and ground(p) > -1.6 and not hidden(p): img.set_pixel(x, y, Color(0.62, 0.62, 0.62))
-	Chart.ink.update(img)
+	Chart.inks.lowlight.update(img)
 
 ## You hold it up, the world waits, and one sentence says what it does.
 func take(d: Dictionary, n: Node3D, from: Vector3) -> void:
@@ -187,25 +191,49 @@ func secret_near(p: Vector3, far: float) -> Vector3:
 
 # ------------------------------------------------------------------ resting, sewing, buying
 func at_hand() -> bool: return hand != ""
-func hand_word() -> String: return {"coat": "COAT", "buy": "BUY", "talk": "TALK"}.get(hand, "MEND")
+func hand_word() -> String: return {"coat": "COAT", "buy": "BUY", "talk": "TALK", "next": "NEXT", "down": "DOWN", "up": "UP"}.get(hand, "MEND")
 func use() -> void:
 	if hand == "coat": open_coat()
 	elif hand == "buy": trader.buy()
-	elif hand == "talk": trader.answer()
+	elif hand == "talk": whom.answer()
+	elif hand == "next": hud.talk.press()
+	elif hand == "down": go_down()
+	elif hand == "up": go_up()
 func _unhandled_input(e: InputEvent) -> void: if e.is_action_pressed("mend") and not e.is_echo() and hand != "": use()
 func open_coat(fresh := "") -> void:
 	mark_done("knows_coat"); await hud.show_coat(fresh); equip(); save_t = 0.1
 func whats_near(p: Vector3) -> void:
-	hand = ""; if not at_ease(): return
+	hand = ""; whom = null; if hell.playing and hud.talk.on(): hand = "next"; return
+	if not at_ease(): return
 	if not trader.near_.is_empty(): hand = "buy"
-	elif trader.within: hand = "talk"
+	elif trader.within: hand = "talk"; whom = trader
+	elif hell.near_one(): hand = "talk"; whom = hell.near_one()
+	elif stones.any(func(s: Whetstone) -> bool: return s.at_crack(p)): hand = "down"
 	elif stones.any(func(s: Whetstone) -> bool: return s.here(p)): hand = "coat"
+	elif hell.on and is_done("climbed") and p.distance_to(hell.spot(hell.data.mark.gate)) < 2.0: hand = "up"
 func rest_at(o: Whetstone) -> void:
-	var down := alive().size() < pack.size(); me.frozen = true; set_rest(keep(o.position + Vector3(0, 0, 1.35), 0.7)); hud.fade_to(1.0, 0.8); await soon(1.7)
-	all_back(); me.hp = me.hearts; me.hp_changed.emit(me.hp); hud.hurt = 0.0; me.guard = 0.0; Sfx.play("heal", -8, 0.03); hud.fade_to(0.0, 1.1); await soon(0.5); me.frozen = false; Game.save()
+	var down := alive().size() < pack.size(); me.frozen = true; if not hell.on: set_rest(keep(o.position + Vector3(0, 0, 1.35), 0.7))
+	hud.fade_to(1.0, 0.8); await soon(1.7)
+	all_back(); me.hp = me.hearts; me.hp_changed.emit(me.hp); hud.hurt = 0.0; me.guard = 0.0; Sfx.play("heal", -8, 0.03); hud.fade_to(0.0, 1.1); await soon(0.5); me.frozen = false; Game.save(); if hell.on: return
 	if not is_done("rested"): mark_done("rested"); await soon(0.8); hud.tell("If you fall, you wake here.", 4.2)
 	elif down and not is_done("told_up"): mark_done("told_up"); await soon(0.8); hud.tell("Your wounds have closed. What you put down has got up again.", 4.6)
 func set_rest(p: Vector3) -> void: Game.rest = p; save_t = 0.4
+## Where the way up lets you out: at the stone you rested at last, or out of your grave.
+func wake() -> Vector3: return Game.rest if Game.rest != null else flat(M.spawn)
+## All at once you stand somewhere else. Only ever in the dark.
+func put_me(p: Vector3, way := Vector3(0, 0, -1)) -> void:
+	me.stand_up(p); me.facing = way; me.aim = way; me.model.rotation.y = atan2(way.x, way.z); lead = Vector3.ZERO; look = Vector3.INF; showing = false; focus = p; where = ""; if hell.on != below(): hell.turn(below())
+	dist = calm; for f in friends: f.position = p + Vector3(-2, 3, -1); f.go(Friend.S.FLY)
+## Down through the crack beside a grindstone: home is one press away from everywhere you can rest.
+func go_down() -> void:
+	var o: Whetstone = stones.filter(func(s: Whetstone) -> bool: return s.at_crack(me.global_position))[0]; set_rest(keep(o.position + Vector3(0, 0, 1.35), 0.7)); me.frozen = true; me.guard = 9.0; hud.talk.hush(); Sfx.play("soil", -5, 0.05); Fx.shake(0.3); Fx.dust(o.crack_spot(), 14, 2.6); await hud.fade_to(1.0, 0.7).finished
+	all_back(); put_me(hell.spot(hell.data.mark.land)); me.frozen = true; await soon(0.5); hud.fade_to(0.0, 1.2); await soon(0.4); me.frozen = false; Game.save(); hell.welcome(false)
+## And up again. The first time it is your own grave you come out of.
+func go_up() -> void:
+	if me.frozen: return
+	me.frozen = true; me.guard = 9.0; hud.talk.hush(); Sfx.play("dig", -4, 0.05); await hud.fade_to(1.0, 0.8).finished
+	if not is_done("climbed"): mark_done("climbed"); mark_done("arrived"); await grave.rise(); Game.save(); return
+	put_me(wake()); me.frozen = true; await soon(0.6); hud.fade_to(0.0, 1.2); Sfx.play("soil", -9, 0.05); Fx.dust(me.global_position, 12, 2.4); await soon(0.4); me.frozen = false; Game.save()
 ## Everything you put down gets up again.
 func all_back() -> void:
 	teeth.gather(); bolts.clear(); fighting = false; far_dash = true; for r in rings: r.reset()
@@ -233,10 +261,10 @@ func omen(p: Vector3, r: float, time: float) -> MeshInstance3D:
 	var tw := m.create_tween(); tw.tween_method(func(v: float) -> void: s.set_shader_parameter("life", v), 0.0, 1.0, time); tw.tween_interval(0.06); tw.tween_callback(m.queue_free); return m
 
 # ------------------------------------------------------------------ the Hart
-## From the west side you see him standing in the mist. Once you have come round, he is in his court, and asleep.
-func stand_him(far: bool = me.global_position.x < 152.0) -> void:
+## From the graves in the east you see him standing in the mist, across the drop. Once you have come round, he is in his court, and asleep.
+func stand_him(far: bool = me.global_position.x > 183.0) -> void:
 	it.home = flat(M.hart.watch if far else M.hart.at); it.reset(true); it.watching = far; gone_t = 0.0
-	if far: it.collision_layer = 0; it.facing = Vector3(-0.92, 0, 0.40).normalized(); it.model.rotation.y = atan2(it.facing.x, it.facing.z)
+	if far: it.collision_layer = 0; it.facing = Vector3(0.94, 0, 0.34).normalized(); it.model.rotation.y = atan2(it.facing.x, it.facing.z)
 func rouse() -> void:
 	if not it or it.state != Hart.S.SLEEP or it.watching: return
 	it.asleep = false; it.go(Hart.S.WAKE); get_tree().call_group("birds", "scare", it.global_position, 40.0); Sfx.play("flap", -3); Sfx.play("caw", -5); Sfx.play("creak", -4); hud.banner("The Hart", "", 1.0)
@@ -260,6 +288,14 @@ func sword(p: Vector3, dir: Vector3, far: float, arc: float, great: bool, struck
 		if o.over or struck_.has(o): continue
 		var v := o.position - p; v.y = 0; if o.away(p) > far - 0.55 or o.away(p) > 0.35 and rad_to_deg(dir.angle_to(v)) > arc: continue
 		struck_[o] = true; o.struck(dir, great)
+## The long cut goes through everything in its way but a grindstone.
+func cut_things(a: Vector3, b: Vector3, dir: Vector3) -> bool:
+	var hit_ := false
+	for o in stuff:
+		if o.over or o is Whetstone or not o.visible: continue
+		var c := Geometry3D.get_closest_point_to_segment(o.position, a, b + dir * 1.0); if Vector2(o.position.x - c.x, o.position.z - c.z).length() < o.girth + 0.7: o.struck(dir, true); hit_ = true
+	return hit_
+func swallow(p: Vector3) -> bool: return hell.on and hell.swallow(p)
 func brush_by(p: Vector3, r: float, dir: Vector3) -> void:
 	jars.sweep(p, r, dir); for o in stuff: if not o.over and o.away(p) < r - 0.2: o.hit_by(dir)
 func dash_over(p: Vector3, way: Vector3) -> void: jars.sweep(p + way * 0.45, 0.62, way)
@@ -268,16 +304,22 @@ func stone_hit(what: Object, b: Bolts.Bolt) -> void: if what.has_meta("jar"): ja
 
 # ------------------------------------------------------------------ falling, and getting up
 func on_died() -> void:
-	fighting = false; over = true; me.frozen = true; teeth.gather(); Game.deaths += 1; var n := ceili(Game.teeth / 2.0)
+	Game.killer = slayer(); fighting = false; over = true; me.frozen = true; teeth.gather(); Game.deaths += 1; var n := ceili(Game.teeth / 2.0)
 	if n > 0: Game.left = [me.firm.x, me.firm.z, n]; Game.teeth -= n
 	await get_tree().create_timer(1.25, true, false, true).timeout; await hud.fade_to(1.0, 0.35).finished
 	if quiet: print("LOW died in %s, by %s" % [place_at(me.global_position), me.stats.by])
 	come_back(); await get_tree().create_timer(0.15, true, false, true).timeout; hud.fade_to(0.0, 0.5); Game.save()
+	if below(): hell.welcome(true); return
 	if n > 0 and not is_done("knows_heap"): mark_done("knows_heap"); await soon(0.8); hud.tell("Half your teeth lie where you fell. Go and get them.", 4.0)
-## Up again at the last stone you struck.
+## Who it was, for somebody who will want to know.
+func slayer() -> String:
+	if hunting(): return "hart"
+	var o: Creature = hitter if is_instance_valid(hitter) else null
+	if culprit == "": for q: Small in pack: if q.up() and (q is Wick or q is Hermit) and (not o or not (o is Wick or o is Hermit) or q.global_position.distance_to(me.global_position) < o.global_position.distance_to(me.global_position)): o = q          # a shot
+	return "wick" if o is Wick else "burr" if o is Burr else "mock" if o is Mock else "hermit" if o is Hermit else ""
+## Up again at the last stone you struck. Only the first fall of all lands you before the throne once more.
 func come_back() -> void:
-	over = false; loud = 0.0; clock = 0.0; look = Vector3.INF; me.stand_up(Game.rest if Game.rest != null else flat(M.spawn)); all_back(); me.facing = Vector3(0, 0, -1); me.aim = me.facing; focus = me.global_position; lead = Vector3.ZERO; dist = calm; lay_heap()
-	for f in friends: f.position = me.global_position + Vector3(-2, 3, -1); f.go(Friend.S.FLY)
+	over = false; loud = 0.0; clock = 0.0; var home_ := not is_done("fell"); mark_done("fell"); put_me(hell.spot(hell.data.mark.land) if home_ else wake()); all_back(); lay_heap()
 func lay_heap() -> void:
 	if heap: heap.queue_free(); heap = null
 	if Game.left.size() != 3: return
@@ -295,8 +337,8 @@ func _physics_process(d: float) -> void:
 	if at != "" and at != where:
 		where = at; naming = "" if is_done("seen_" + at) else at
 	if naming != "" and at_ease() and glance_t <= 0.0: name_it()
-	if it: him(p, d)
-	if not is_done("seen_hart"): first_sight(p)
+	if hell.on and at_ease() and p.distance_to(hell.top()) < 1.5: go_up()
+	if it and not hell.on: him(p, d); if not is_done("seen_hart"): first_sight(p)
 	# whoever is up and has lost you goes home, and about its own business
 	if not ring_on():
 		var up := pack.filter(func(o: Small) -> bool: return o.up() and o.group < M.groups.size()); far_t = far_t + d if not up.is_empty() and up.all(func(o: Small) -> bool: return o.global_position.distance_to(p) > (16.0 if o.sees() else 12.0)) else 0.0
@@ -304,13 +346,13 @@ func _physics_process(d: float) -> void:
 	lessons.tick(d); if save_t > -1.0: save_t -= d; if save_t <= 0.0: save_t = -1.0; Game.save()
 ## Where you are is said in peace, never over a fight.
 func name_it() -> void:
-	mark_done("seen_" + naming); var l: Array = M.places.filter(func(q: Dictionary) -> bool: return q.id == naming); naming = ""
+	mark_done("seen_" + naming); var l: Array = (M.places + hell.data.mark.places).filter(func(q: Dictionary) -> bool: return q.id == naming); naming = ""
 	if not l.is_empty() and l[0].name != "": hud.place_name(l[0].name)
 func him(p: Vector3, d: float) -> void:
 	won_t = maxf(0.0, won_t - d); if it.dead: return
 	if it.state == Hart.S.SLEEP:
-		if it.watching and p.x > 176.0: stand_him(false)
-		elif not it.watching and p.x < 150.0: stand_him(true)
+		if it.watching and p.x < 160.0: stand_him(false)
+		elif not it.watching and p.x > 183.0: stand_him(true)
 		elif not it.watching and p.distance_to(it.global_position) < 5.6: rouse()
 		return
 	var z: Array = M.hart.zone; var out := maxf(maxf(z[0] - p.x, p.x - z[2]), maxf(z[1] - p.z, p.z - z[3])); gone_t = gone_t + d if out > 2.0 and me.hp > 0 else 0.0            # you have walked out on him
@@ -320,6 +362,7 @@ func him(p: Vector3, d: float) -> void:
 func quiet_enough() -> bool: return not over and not me.frozen and me.hp > 0 and look == Vector3.INF and not hunting() and not get_tree().paused
 ## Where the eyes go when nothing is up: to the counter while you stand before it, to him when you see him first, and to whoever is about its business over there, long before it sees you.
 func view(p: Vector3) -> Array:
+	if hell.on: return hell.view(p)
 	var v := view_of(p); return v if v else super(p)
 func view_of(p: Vector3) -> Array:
 	if glance_t > 0.0: return [((glance - p) * 0.52).limit_length(9.8) * smoothstep(0.0, 1.0, glance_t), calm + 7.6 * smoothstep(0.0, 1.0, glance_t), 1.5]
@@ -329,13 +372,15 @@ func view_of(p: Vector3) -> Array:
 # ------------------------------------------------------------------ what you see
 func track(d: float) -> void:
 	if not me or not jars: super(d); return
+	if hell.on != below(): hell.turn(below())
 	var r := ring_on(); var s := d / maxf(Engine.time_scale, 0.2)
 	if look != Vector3.INF: dist = lerpf(dist, look_dist, 1.0 - exp(-2.6 * s)); aim_camera(look, dist, d, 3.4); lead = focus - me.global_position; lit_round()
 	elif r:                                   # all of the ring you can have
 		var p := me.global_position; p.y = 0; var pull := (r.mid - p) * Vector3(0.34, 0, 0.42) + me.aim * 0.5; lead = lead.lerp(pull, 1.0 - exp(-3.0 * s)); dist = lerpf(dist, 20.6 - (1.6 if me.mode == Hunter.M.CUT else 0.0), 1.0 - exp(-2.4 * s)); aim_camera(p + lead + Vector3(0, 0, -0.3), dist, d, 7.0); lit_round()
 	elif hunting() or it and won_t > 0.0: track_him(d)
 	else: track_small(d)
-	colour(focus, d); cold_near(me.global_position, d)
+	if hell.on: hell.colour(focus)
+	else: colour(focus, d); cold_near(me.global_position, d)
 ## The same picture he always had.
 func track_him(d: float) -> void:
 	var p := me.global_position; p.y = 0; var v := it.global_position - p; v.y = 0; var c := 1.0 - smoothstep(10.0, 17.0, v.length()); var pull := v.limit_length(9.0) * 0.36 * c; lead = lead.lerp(pull, 1.0 - exp(-3.2 * d)); zoom = NEAR + 3.4 * c * smoothstep(4.0, 10.0, v.length())

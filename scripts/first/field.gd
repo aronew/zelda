@@ -8,6 +8,7 @@ var foes: Array[Creature] = []               # everything that can be hit
 var pack: Array[Small] = []                  # the small ones
 var home := 0                                # lights that are out
 var culprit := ""                            # what it was that hit you
+var hitter: Creature                         # and who
 var bowls := 0                               # how often one of them was thrown into another
 var act_t := 0.0                             # they do not all attack at once
 var last_seen: Node3D
@@ -36,7 +37,7 @@ func _enter_tree() -> void:
 	if ResourceLoader.exists("res://assets/models/%s.glb" % Game.place): r.add_child(load("res://assets/models/%s.glb" % Game.place).instantiate())
 	while ResourceLoader.exists("res://assets/models/%s_%d.glb" % [Game.place, i]): r.add_child(load("res://assets/models/%s_%d.glb" % [Game.place, i]).instantiate()); i += 1
 	air_mist = Vector3(0.082, 0.100, 0.118); air_night = Vector3(0.070, 0.074, 0.084)
-	for n in ["chip", "whisk", "inhale", "stroke", "ouch", "kindle", "loose", "snuff", "paw", "bellow", "waken", "crash", "alight", "scrabble", "plunge", "lastbreath", "drums", "wburst", "wtick1", "wtick2", "wtick3", "wswell", "wspit", "wknock", "wbreak", "whome", "bcoil", "broll", "bbounce", "mflap", "mcry", "mdrop", "mstick", "hgrind", "hsit", "hcrack", "catch", "roar", "loosen", "groan", "whisper", "keepsake", "jar1", "jar2", "gulp", "draught", "tooth1", "tooth2", "tooth3", "teeth", "whet", "fit", "unfit", "lid", "rubble", "felling", "heed", "mumble1", "mumble2", "mumble3"]: Sfx.bank[n] = load("res://assets/audio/first/%s.wav" % n)
+	for n in ["chip", "whisk", "inhale", "stroke", "ouch", "kindle", "loose", "snuff", "paw", "bellow", "waken", "crash", "alight", "scrabble", "plunge", "lastbreath", "drums", "wburst", "wtick1", "wtick2", "wtick3", "wswell", "wspit", "wknock", "wbreak", "whome", "bcoil", "broll", "bbounce", "mflap", "mcry", "mdrop", "mstick", "hgrind", "hsit", "hcrack", "catch", "roar", "loosen", "groan", "whisper", "keepsake", "jar1", "jar2", "gulp", "draught", "tooth1", "tooth2", "tooth3", "teeth", "whet", "fit", "unfit", "lid", "rubble", "felling", "heed", "mumble1", "mumble2", "mumble3", "hell", "sizzle", "knuckle", "sigh", "page", "mattress", "laugh", "dig", "soil"]: Sfx.bank[n] = load("res://assets/audio/first/%s.wav" % n)
 	super(); dist = NEAR; zoom = NEAR
 
 func bind_keys() -> void:
@@ -92,7 +93,7 @@ func may_act() -> bool:
 func one_less(w: Small) -> void: last_seen = w; home += 1
 ## Something other than a shot has reached you. True when it hurt.
 func hits_me(who: Creature, at: Vector3, push: float) -> bool:
-	culprit = who.doing(); var r := me.take_hit(at, 1, push) == "hit"; culprit = ""; return r
+	culprit = who.doing(); hitter = who; var r := me.take_hit(at, 1, push) == "hit"; culprit = ""; return r
 ## From here to there without stepping over a drop. One court is one floor; whoever has more than one says how they hang together.
 func road_to(_a: Vector3, b: Vector3) -> Vector3: return b
 
@@ -118,6 +119,8 @@ func meant(p: Vector3, move: Vector3, far: float) -> Creature:
 		var m := v.length() + (2.4 * move.angle_to(v) if move.length() > 0.2 else 0.0) + (3.0 if f is Small and not (f as Small).sees() else 0.0); if m < l: l = m; best = f
 	return best
 func blame() -> String: return culprit if culprit != "" else "shot"
+func swallow(_p: Vector3) -> bool: return false          # what is down there, and does it burn?
+func cut_things(_a: Vector3, _b: Vector3, _dir: Vector3) -> bool: return false
 func hush() -> void: hud.held = 1.0
 ## The blade has gone round. Things that are not alive can be in its way too.
 func sword(_p: Vector3, _dir: Vector3, _far: float, _arc: float, _great: bool, _struck: Dictionary) -> void: pass

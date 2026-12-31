@@ -26,8 +26,10 @@ func _ready() -> void:
 	super(); purse = Game.teeth
 	map = TextureRect.new(); map.size = Vector2.ONE * BOX; map.mouse_filter = Control.MOUSE_FILTER_IGNORE; add_child(map); player = pic("map_player", Vector2(26, 26), map); talk.touch = touch; add_child(talk); move_child(fade, -1); get_viewport().size_changed.connect(layout); layout()
 func layout() -> void: map.position = Vector2(screen().x - BOX - 26.0, 24.0)
-func use_map(place: String, data: Dictionary) -> void:
-	chart = Chart.new(); map.add_child(chart); map.move_child(chart, 0); chart.setup(place, data, 46.0, Vector2.ONE * BOX); player.z_index = 1
+var charts := {}
+func use_map(place: String, data: Dictionary, off := Vector3.ZERO) -> void:
+	if not charts.has(place): var c := Chart.new(); c.off = off; map.add_child(c); map.move_child(c, 0); c.setup(place, data, 46.0, Vector2.ONE * BOX); charts[place] = c
+	chart = charts[place]; player.z_index = 1; for k: String in charts: charts[k].visible = k == place; charts[k].set_process(k == place)
 ## A card you close yourself, but not by accident: not in the first moment.
 func show_gift(name_: String, does: String, more := "", kind := "", what := "") -> void: gift = {"name": name_, "does": does, "more": more, "kind": kind, "what": what}; gift_t = 0.0; talk.hush(); if lore: lore.modulate.a = 0.0; lore_back.modulate.a = 0.0
 const HOLD := 1.9                  # so long a found card stays, whatever you press
@@ -51,12 +53,12 @@ func _process(d: float) -> void:
 	if has_gift(): gift_t += d; if hero is Hunter and (hero as Hunter).bot and gift_t > 2.3: shut_gift()
 	gift_a = move_toward(gift_a, 1.0 if has_gift() else 0.0, d * 4.0); earned = maxf(0.0, earned - d * 3.0); plus_t -= d; if plus_t <= 0.0: plus = move_toward(plus, 0.0, d * maxf(9.0, plus * 3.0))
 	purse = move_toward(purse, Game.teeth - plus, d * maxf(14.0, absf(Game.teeth - plus - purse) * 5.0))
-	super(d); if hero and chart: chart.hero = hero; player.position = chart.at(hero.global_position) - Vector2(13, 13)
+	super(d); if hero and chart: chart.hero = hero; player.position = chart.at(hero.global_position - chart.off) - Vector2(13, 13)
 	var w := Fx.world as Lowlight; if not w or not w.trader: return
 	var g: Dictionary = w.trader.near_.get("d", {}); if not g.is_empty(): offer = g
 	purse_a = move_toward(purse_a, 0.0 if Game.teeth < 1 and not w.is_done("met_tailor") else 1.0 if plus > 0.0 or w.trader.within or not g.is_empty() else 0.72, d * 3.0)
 	offer_a = move_toward(offer_a, 1.0 if not g.is_empty() and w.hand == "buy" and not has_gift() else 0.0, d * 6.0)
-	var say_: String = w.lessons.now if offer_a <= 0.0 and not has_gift() and not coat and not sheet and not w.showing and not (talk.on() and talk.who == w.trader.man) else ""
+	var say_: String = w.lessons.now if offer_a <= 0.0 and not has_gift() and not coat and not sheet and not w.showing and not (talk.on() and not (w.whom is Folk and (w.whom as Folk).teaches)) else ""
 	if say_ != "" and say_ != said and said_a <= 0.0: said = say_
 	said_a = move_toward(said_a, 1.0 if say_ != "" and say_ == said else 0.0, d * 2.6)
 	var fight: bool = w.fighting; if fight and not fought and lore and lore.modulate.a > 0.0: if lore_tween: lore_tween.kill()
@@ -115,7 +117,8 @@ func paint() -> void:
 	if purse_a > 0.0: money()
 	if gift_a <= 0.0 and said_a > 0.0: lesson(s, said_a)
 	elif gift_a <= 0.0 and w.hand == "coat" and offer_a <= 0.0 and not sheet: lesson_line(s, ["E"], "Your coat" if Game.spare < 1 and pile_empty() else "Your coat: something to sew in", 1.0, touch)
-	if w.hand == "talk" and not talk.on() and gift_a <= 0.0: ask(w)
+	elif gift_a <= 0.0 and w.hand in ["down", "up"] and not sheet and not w.showing: lesson_line(s, ["E"], {"down": "Down to Hell", "up": "Up to where you last rested"}[w.hand], 1.0, touch)
+	if w.hand == "talk" and w.whom and not talk.on() and gift_a <= 0.0: ask(w)
 	if offer_a > 0.0 and gift_a <= 0.0: sale(s, w)
 	if gift_a > 0.0: found_card(s)
 func pile_empty() -> bool: return not Game.patches.any(func(p: String) -> bool: return not Game.sewn.has(p))
@@ -147,9 +150,9 @@ func lesson_line(s: Vector2, caps: Array, says: String, a: float, bare: bool, to
 	write(says, Vector2(x + k, y + 9), 28, font, PAPER, a)
 ## Over his head: he would talk to you.
 func ask(w: Lowlight) -> void:
-	var cam := get_viewport().get_camera_3d(); var m := cam.unproject_position(w.trader.man.global_position + Vector3.UP * 2.35) + Vector2(54, -44 + 3.0 * sin(Air.t * 3.4)); var b := Talk.blob(m, Vector2(34, 27), 3); var tail := PackedVector2Array([m + Vector2(-20, 16), m + Vector2(-4, 22), m + Vector2(-32, 44)])
+	var cam := get_viewport().get_camera_3d(); var m := (cam.unproject_position(w.whom.man.global_position + Vector3.UP * (w.whom.high + 0.25)) + Vector2(54, -44 + 3.0 * sin(Air.t * 3.4))).clamp(Vector2(60, 50), screen() - Vector2(60, 60)); var b := Talk.blob(m, Vector2(34, 27), 3); var tail := PackedVector2Array([m + Vector2(-20, 16), m + Vector2(-4, 22), m + Vector2(-32, 44)])
 	for p: PackedVector2Array in [b, tail]: o.draw_polyline(Talk.round_(p), INK, 9.0, true)
-	var c := GOLD if w.trader.more() else PAPER; o.draw_colored_polygon(tail, c); o.draw_colored_polygon(b, c); write("E" if not touch else "...", m + Vector2(-34, 10), 29, font, INK, 1.0, 68, HORIZONTAL_ALIGNMENT_CENTER)
+	var c := GOLD if w.whom.more() else PAPER; o.draw_colored_polygon(tail, c); o.draw_colored_polygon(b, c); write("E" if not touch else "...", m + Vector2(-34, 10), 29, font, INK, 1.0, 68, HORIZONTAL_ALIGNMENT_CENTER)
 
 ## What it is, what it does, and what he wants for it.
 func sale(s: Vector2, w: Lowlight) -> void:

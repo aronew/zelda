@@ -24,12 +24,13 @@ var wide := 0.0
 var side := 1.0
 var mumbled := 0
 var touch := false
+var hushed := false                # it did not come to its end: somebody walked away
 var font: Font = load("res://assets/fonts/body.woff2")
 
 func _ready() -> void: set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT); mouse_filter = Control.MOUSE_FILTER_IGNORE
 func on() -> bool: return not lines.is_empty()
 func say(by: Node3D, what: Array, passing := true, high_ := 1.0, pitch_ := 1.0) -> void:
-	who = by; lines = what; at = -1; by_itself = passing; high = high_; pitch = pitch_; if open_ > 0.5: open_ = 0.5
+	hushed = false; who = by; lines = what; at = -1; by_itself = passing; high = high_; pitch = pitch_; if open_ > 0.5: open_ = 0.5
 	next()
 func next() -> void:
 	at += 1; if at >= lines.size(): lines = []; shut.emit(); return
@@ -42,7 +43,7 @@ func press() -> void:
 	if not on(): return
 	if whole(): Sfx.play("rustle", -20, 0.1); next()
 	else: shown = letters()
-func hush() -> void: if on(): lines = []; shut.emit()
+func hush() -> void: if on(): hushed = true; lines = []; shut.emit()
 ## The line in rows, broken where a word ends.
 func folded(s: String) -> Array[String]:
 	var r: Array[String] = []; var row := ""

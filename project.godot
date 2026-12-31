@@ -52,6 +52,22 @@ night_col={
 "type": "vec3",
 "value": Vector3(0.098, 0.096, 0.096)
 }
+deep_zone={
+"type": "vec2",
+"value": Vector2(-7.2, -0.7)
+}
+smoke_zone={
+"type": "vec4",
+"value": Vector4(0, 1, 0, 0)
+}
+smoke_near={
+"type": "vec3",
+"value": Vector3(0.49, 0.23, 0.17)
+}
+smoke_far={
+"type": "vec3",
+"value": Vector3(0.16, 0.115, 0.108)
+}
 day_zone={
 "type": "vec4",
 "value": Vector4(0.4, -0.9, 11.6, 8.9)

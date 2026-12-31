@@ -110,9 +110,9 @@ func let_go() -> void:
 func open_sheet() -> void:
 	if not chart or get_tree().paused and not sheet: return
 	if sheet: sheet.get_parent().queue_free(); sheet = null; map.visible = true; get_tree().paused = false; Sfx.play("rustle", -10); return
-	var s := screen(); var back := ColorRect.new(); back.color = Color(0.045, 0.040, 0.038, 0.94); back.set_anchors_preset(Control.PRESET_FULL_RECT); add_child(back); sheet = Chart.new(); back.add_child(sheet); map.visible = false; let_go(); get_tree().paused = true; Sfx.play("rustle", -8)
+	var s := screen(); var back := ColorRect.new(); back.color = Color(0.045, 0.040, 0.038, 0.94); back.set_anchors_preset(Control.PRESET_FULL_RECT); add_child(back); sheet = Chart.new(); sheet.off = chart.off; back.add_child(sheet); map.visible = false; let_go(); get_tree().paused = true; Sfx.play("rustle", -8)
 	var k := minf((s.x - 120.0) / chart.size_.x, (s.y - 250.0) / chart.size_.y); sheet.setup(chart.place, chart.data, 0.0, chart.size_ * k); sheet.position = Vector2((s.x - chart.size_.x * k) / 2, 130 + (s.y - 250.0 - chart.size_.y * k) / 2); sheet.hero = hero
-	for l in [[text(52, 34), {"viaduct": "The Broken Viaduct", "harvest": "The Hollow Harvest", "lowlight": "Lowlight"}.get(chart.place, "")], [text(24, s.y - 82), "%s        %s" % [chart.count(), "Tap to close" if touch else "M to close"]]]: l[0].text = l[1]; l[0].reparent(back, false)
+	for l in [[text(52, 34), {"viaduct": "The Broken Viaduct", "harvest": "The Hollow Harvest", "lowlight": "Lowlight", "hell": "Hell"}.get(chart.place, "")], [text(24, s.y - 82), "%s        %s" % [chart.count(), "Tap to close" if touch else "M to close"]]]: l[0].text = l[1]; l[0].reparent(back, false)
 
 ## Something said, or read, or remembered. Stays low on the screen, out of the way of the eyes.
 func tell(msg: String, time := 0.0) -> void:

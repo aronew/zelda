@@ -41,7 +41,7 @@ func jolted() -> Vector3: var v := jolt_way * jolt_far * left_of_it() * cos(PI *
 ## A blow that landed, drawn as a star at the place it hit. Red ones are warnings: whoever wears one is about to strike.
 func strike(p: Vector3, way: Vector3, size := 1.0, tint := Color("#ffe2ad"), time := 0.17) -> void:
 	var m := MeshInstance3D.new(); var q := QuadMesh.new(); q.size = Vector2.ONE * size * 2.0; m.mesh = q; var s := ShaderMaterial.new(); s.shader = preload("res://shaders/strike.gdshader"); s.set_shader_parameter("seed", randf() * 60.0); s.set_shader_parameter("tint", Vector3(tint.r, tint.g, tint.b)); s.render_priority = 20; m.material_override = s; m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	world.add_child(m); m.global_transform = Transform3D(Basis(Vector3.RIGHT, -Stage.CAM_PITCH) * Basis(Vector3.BACK, atan2(-way.z * 0.73, way.x) + randf_range(-0.25, 0.25)), p); var t := m.create_tween(); t.tween_method(func(v: float): s.set_shader_parameter("life", v), 0.0, 1.0, time); t.tween_callback(m.queue_free)
+	world.add_child(m); m.global_transform = Transform3D(Basis(Vector3.RIGHT, -Stage.pitch) * Basis(Vector3.BACK, atan2(-way.z * 0.73, way.x) + randf_range(-0.25, 0.25)), p); var t := m.create_tween(); t.tween_method(func(v: float): s.set_shader_parameter("life", v), 0.0, 1.0, time); t.tween_callback(m.queue_free)
 func warn(p: Vector3) -> void: strike(p, Vector3.RIGHT, 0.62, Color(1.25, 0.24, 0.16), 0.26)
 
 func slash(parent: Node3D, radius: float, a0: float, a1: float, tint: Color, time := 0.24, y := 0.75, width := 0.62, tilt := 0.0) -> MeshInstance3D:
@@ -97,7 +97,7 @@ func mark(p: Vector3, radius: float, time: float) -> MeshInstance3D:
 ## A drawn explosion and what it leaves on the ground.
 func blast(p: Vector3, r: float) -> void:
 	var m := MeshInstance3D.new(); var q := QuadMesh.new(); q.size = Vector2.ONE * r * 2.35; m.mesh = q; var s := ShaderMaterial.new(); s.shader = load("res://shaders/blast.gdshader"); s.set_shader_parameter("seed", randf() * 40.0); s.render_priority = 12; m.material_override = s; m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	world.add_child(m); m.global_transform = Transform3D(Basis(Vector3.RIGHT, -Stage.CAM_PITCH), Vector3(p.x, 0.75, p.z)); var t := m.create_tween(); t.tween_method(func(a: float): s.set_shader_parameter("age", a), 0.0, 1.0, 0.52); t.parallel().tween_property(m, "position:y", 1.25, 0.52); t.tween_callback(m.queue_free)
+	world.add_child(m); m.global_transform = Transform3D(Basis(Vector3.RIGHT, -Stage.pitch), Vector3(p.x, 0.75, p.z)); var t := m.create_tween(); t.tween_method(func(a: float): s.set_shader_parameter("age", a), 0.0, 1.0, 0.52); t.parallel().tween_property(m, "position:y", 1.25, 0.52); t.tween_callback(m.queue_free)
 	if world.ground(p) < 0.4: return
 	var o := MeshInstance3D.new(); var f := PlaneMesh.new(); f.size = Vector2.ONE * r * 1.9; o.mesh = f; var c := ShaderMaterial.new(); c.shader = load("res://shaders/scorch.gdshader"); c.set_shader_parameter("seed", randf() * 40.0); c.render_priority = -1; o.material_override = c; o.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; world.add_child(o); o.global_position = Vector3(p.x, 0.018, p.z)
 	var u := o.create_tween(); u.tween_interval(24.0); u.tween_method(func(a: float): c.set_shader_parameter("left", a), 1.0, 0.0, 6.0); u.tween_callback(o.queue_free)

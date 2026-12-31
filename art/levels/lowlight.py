@@ -1,8 +1,8 @@
 """Lowlight, the first area: rooms 0 to 5 of the generated map (area_one.json: seed 11), as one piece of ground, and the Hart's court at the end of it. x to the right, z towards the camera, in game units.
-The generator decided the shape: a loop of four rooms, a save place one door from the start, a fight that closes in, and behind it two rooms that are a graveyard now.
+The generator decided the shape: a loop of four rooms, a fight that closes in, and two rooms that are a graveyard. You walk it from the east: out of your own grave, through the graveyard and the ring into the red leaves, and the Hart lies at the end of them.
 Drawn by hand on top: what you dash across. A way between two courts is a run of stones over the drop more often than a bridge, and more stones lie across the big hole in the middle, so that every court has more than two ways out.
-Nothing here is locked. The Hart stands in sight of where you wake up, and the road to him is open from the first minute. The west half makes you stronger: a trader, a coat to sew patches into, hearts.
-There is no hurry in it: every kind comes alone first, between two fights there is ground with nothing on it, and what is worth having lies minutes apart.
+Nothing here is locked. The Hart stands in sight of the first grindstone, across the drop, and the road to him is open from the first minute: it is only long. The west half makes you stronger: a stall, a coat to sew patches into, hearts.
+There is no hurry in it: every kind comes alone first, among the graves, and the mixed ones wait in the leaves; between two fights there is ground with nothing on it, and what is worth having lies minutes apart.
 A dash carries 4.5 and the landing forgives about 1.1 more, so a drop is under 4 (cross it) or over 6 (do not even try).
 python3 art/levels/lowlight.py checks it. art/blender/build_area.py lowlight builds it."""
 import functools, math, random
@@ -26,9 +26,8 @@ ISLES = {                                                                # stone
     "north": (80.0, 42.4, 2.0, 1.9),                                                                      # from the roost to the yard
     "home1": (123.6, 67.7, 1.9, 1.6), "home2": (125.6, 62.6, 1.9, 1.6),                                   # from the first rooms straight up to the yard
     "mid1": (88.0, 78.8, 2.2, 1.9), "mid2": (82.2, 75.2, 2.3, 1.9), "mid3": (75.0, 69.6, 4.4, 3.4), "mid4": (71.4, 61.9, 2.2, 1.8), "mid5": (69.2, 77.0, 2.1, 1.9),      # straight through the hole in the middle
-    "south1": (127.2, 107.8, 2.0, 1.7), "south2": (121.2, 110.8, 2.0, 1.7), "south3": (113.8, 111.8, 3.1, 2.2),                                                       # behind your back when you start
-    "fork": (218.8, 50.4, 2.1, 1.7),                                                                      # among the graves
-    "hart1": (187.2, 101.9, 2.3, 1.8), "hart2": (181.6, 104.6, 2.2, 1.8), "hart3": (175.7, 107.0, 2.0, 1.7)}                                                          # to him
+    "south1": (127.2, 107.8, 2.0, 1.7), "south2": (121.2, 110.8, 2.0, 1.7), "south3": (113.8, 111.8, 3.1, 2.2),                                                       # behind the last grindstone
+    "fork": (218.8, 50.4, 2.1, 1.7)}                                                                      # among the graves. From there nothing leads over to him: the drop is too wide
 OWN = {"tree": court(19.5, 72.2, 4.3, 3.2, 32, 20, 2.4, .3), "wall": court(46.2, 26.2, 4.2, 3.1, 33, 20, 2.4, .3),
     **{k: court(x, z, a, b, 60+i, 18, 2.5, .22) for i, (k, (x, z, a, b)) in enumerate(ISLES.items())}}
 # whoever lives somewhere needs room to walk about in, and you to fight in: where the generator left a strip or a ledge there is a court now
@@ -46,53 +45,54 @@ PARTS = [(0, 58, 80, 120), (80, 58, 184, 120), (0, 0, 88, 58), (88, 0, 172, 58),
 # in: what a chest has in it, or what lies on a stone. teeth are money, a patch is sewn into the coat and does something, lining is room for two squares more
 # thin on purpose. The maker, of the first version: "I got too much too quick". What makes you stronger is two minutes apart at the least, and most jaws have nothing but teeth in them
 CHESTS = [
-    {"id": "behind", "at": (113.8, 111.4), "in": {"teeth": 5}}, {"id": "upper", "at": (110.4, 76.8), "in": {"teeth": 8}}, {"id": "middle", "at": (75.0, 68.6), "in": {"teeth": 10}},
+    {"id": "corner", "at": (253.0, 82.4), "in": {"teeth": 5}}, {"id": "under", "at": (220.8, 107.8), "in": {"teeth": 10}}, {"id": "upper", "at": (110.4, 76.8), "in": {"teeth": 8}}, {"id": "middle", "at": (75.0, 68.6), "in": {"teeth": 10}},
     {"id": "south", "at": (59.4, 114.6), "in": {"patch": "wrist"}}, {"id": "tree", "at": (19.4, 71.6), "in": {"lining": 1}}, {"id": "nest", "at": (29.4, 31.4), "in": {"patch": "edge"}}, {"id": "yard", "at": (97.4, 31.4), "in": {"teeth": 12}},
-    {"id": "far", "at": (242.6, 37.2), "in": {"patch": "long"}}, {"id": "shut", "at": (228.6, 57.6), "in": {"lining": 1, "teeth": 8}}, {"id": "corner", "at": (253.0, 82.4), "in": {"teeth": 14}}]
+    {"id": "far", "at": (242.6, 37.2), "in": {"patch": "long"}}, {"id": "shut", "at": (228.6, 57.6), "in": {"lining": 1, "teeth": 8}}]
 FINDS = [
-    {"id": "wall", "kind": "heart", "at": (46.2, 25.8)}, {"id": "hour", "kind": "hour", "at": (123.6, 9.4)}, {"id": "pocket", "kind": "patch", "what": "spite", "at": (210.6, 75.2)}, {"id": "under", "kind": "heart", "at": (220.8, 107.8)}]
+    {"id": "wall", "kind": "heart", "at": (46.2, 25.8)}, {"id": "hour", "kind": "hour", "at": (123.6, 9.4)}, {"id": "pocket", "kind": "patch", "what": "spite", "at": (210.6, 75.2)}, {"id": "behind", "kind": "heart", "at": (113.8, 111.4)}]
 RAVEN = {"id": "raven", "at": (65.4, 84.0)}                              # in a cage, in the open, and it can be heard
-# the shop: he stands at "at", behind a counter ten and a half wide, and his goods stand on it. From the west you find him at home, later he has gone on ahead to the last ground before the Hart
-TRADER = {"at": (25.4, 85.8), "later": (206.4, 90.2), "goods": [
+# the shop: he stands at "at", behind a counter ten and a half wide, and his goods stand on it. He lives in Hell (hell.py); up here he has a stall in the west as well
+TRADER = {"at": (25.4, 85.8), "goods": [
     {"id": "map", "kind": "map", "price": 8}, {"id": "thirst", "kind": "patch", "what": "thirst", "price": 15}, {"id": "heart", "kind": "heart", "price": 35}, {"id": "lining", "kind": "lining", "price": 20}, {"id": "burst", "kind": "patch", "what": "burst", "price": 30}],
     "then": {"map": {"id": "greed", "kind": "patch", "what": "greed", "price": 12}, "thirst": {"id": "last", "kind": "patch", "what": "last", "price": 25}, "lining": {"id": "lining2", "kind": "lining", "price": 30}}}      # what he lays out when a place is free
 SHOP = lambda p: box(p[0]-5.6, p[1]-2.5, p[0]+5.6, p[1]+1.75)            # stall and counter: nobody walks there
 FRONT = lambda p: box(p[0]-5.2, p[1]+1.75, p[0]+5.2, p[1]+5.2)           # the rug before it: nothing stands there
-RESTS = [{"id": "start", "at": (134.2, 103.0), "side": -1}, {"id": "stall", "at": (23.4, 99.0)}, {"id": "yard", "at": (120.4, 51.2)}, {"id": "graves", "at": (185.4, 32.4)}, {"id": "hart", "at": (194.2, 91.6)}]      # a grindstone, and a frame to sew at
-SNAGS = [{"id": "tree", "at": (19.6, 82.8), "to": (19.6, 74.0)}, {"id": "hart", "at": (157.2, 94.6), "to": (146.6, 93.2), "after": "hart"}]      # dead trees that lean over a drop. Bring one down and it is a bridge for good
+GRAVE = {"at": (254.4, 91.4)}                                             # yours. Here you come up, the first time through the earth
+RESTS = [{"id": "first", "at": (194.2, 91.6)}, {"id": "graves", "at": (185.4, 32.4)}, {"id": "yard", "at": (120.4, 51.2)}, {"id": "stall", "at": (23.4, 99.0)}, {"id": "hart", "at": (134.2, 103.0), "side": -1}]      # a grindstone, a frame to sew at, and on its other side the crack that goes down to Hell
+SNAGS = [{"id": "tree", "at": (19.6, 82.8), "to": (19.6, 74.0)}, {"id": "hart", "at": (146.6, 93.2), "to": (157.2, 94.6)}, {"id": "back", "at": (178.4, 96.0), "to": (188.9, 95.2), "after": "hart"}]      # dead trees that lean over a drop. Bring one down and it is a bridge for good: over to him, and once he is dead from him to where you began
 WEAK = [{"id": "wall", "at": (46.2, 31.0), "way": "z"}, {"id": "shut", "at": (225.0, 56.9), "way": "x"}]                              # walls that are only just standing: a body thrown into one is enough
-HART = {"at": hart(23.6, 13.4), "watch": (158.6, 91.4), "mid": hart(20.6, 16.2), "islet": hart(22.4, 31.4), "zone": (156.0, 84.0, 180.4, 101.6)}
+HART = {"at": hart(23.6, 13.4), "watch": (175.6, 88.8), "mid": hart(20.6, 16.2), "islet": hart(22.4, 31.4), "zone": (156.0, 84.0, 180.4, 101.6)}
 # ---------------------------------------------------------------- who is where
 # eleven, and each has its own ground: a new kind comes alone, then two of what you know, then a mixture. What lies between them is empty, and meant to be
 # where they stand: seen a good ten steps off from every way in, never at a door or where you land, never at an edge, on open floor, and there is a reason for them to be there
 GROUPS = [
-    {"id": "leaf", "who": [("wick", 111.8, 93.4)]},                                                               # the first Wick, alone, and a great deal of room. Before it there is nobody at all: you wake, you walk, you see him across the drop
-    {"id": "upper", "who": [("burr", 104.6, 79.0)]},                                                              # the first Burr, alone, and a jaw it digs around
-    {"id": "ravens", "who": [("mock", 60.6, 94.2)]},                                                              # the first Mock, alone, below the cage with the raven in it
-    {"id": "south", "who": [("burr", 54.4, 110.6), ("wick", 64.6, 112.0)]},
+    {"id": "field", "who": [("wick", 236.4, 91.6)]},                                                              # the first Wick, alone, on the widest floor there is. Before it there is nobody at all: you climb out, you look about you, you walk
+    {"id": "wait", "who": [("burr", 207.4, 91.0)]},                                                               # the first Burr, alone, between you and the first grindstone. Behind the stone the ground ends, and across the drop you see him
+    {"id": "first", "who": [("mock", 199.4, 51.2)]},                                                              # the first Mock, alone
+    {"id": "low", "who": [("burr", 223.0, 32.0), ("wick", 226.6, 34.6)]},                                         # two of what you know, off the road, and a jaw behind them
+    {"id": "yard", "who": [("burr", 101.6, 34.2), ("wick", 96.4, 37.4), ("mock", 106.2, 37.6)]},                  # from here on they are mixed
     {"id": "round", "who": [("mock", 53.6, 41.0), ("burr", 44.4, 42.6)]},
     {"id": "nest", "who": [("wick", 17.6, 31.2), ("mock", 18.6, 37.0), ("burr", 23.2, 31.4)]},
-    {"id": "yard", "who": [("burr", 101.6, 34.2), ("wick", 96.4, 37.4), ("mock", 106.2, 37.6)]},
-    {"id": "first", "who": [("wick", 202.0, 50.4), ("mock", 196.8, 54.2)]},
-    {"id": "low", "who": [("burr", 223.0, 32.0), ("wick", 226.6, 34.6), ("mock", 218.0, 34.6)]},
-    {"id": "field", "who": [("hermit", 236.4, 91.6)]},                                                            # the first Hermit, alone, on the widest floor there is
-    {"id": "corner", "who": [("wick", 258.8, 86.8), ("burr", 254.8, 90.6), ("mock", 258.4, 95.4)]}]
+    {"id": "ravens", "who": [("mock", 60.6, 94.2)]},                                                              # below the cage with the raven in it
+    {"id": "south", "who": [("burr", 54.4, 110.6), ("wick", 64.6, 112.0)]},
+    {"id": "upper", "who": [("burr", 102.2, 79.0), ("mock", 114.4, 79.6)]},
+    {"id": "leaf", "who": [("hermit", 111.4, 93.6)]}]                                                             # the one Hermit, alone, in the big court before the last grindstone
 ARENAS = [                                                               # the ground closes round you, they come in waves, and it never closes again. One of these is enough
     {"id": "ring", "at": put(3, 66.5, 30.4), "r": (11.2, 9.2), "pays": 12, "waves": [[("wick", 137.4, 31.4), ("burr", 147.6, 34.0)], [("mock", 137.0, 37.0), ("wick", 148.4, 30.6), ("mock", 143.6, 40.2)], [("burr", 136.8, 33.6), ("wick", 142.4, 27.6), ("burr", 148.6, 36.4)]]}]
-PLACES = [{"id": "landing", "name": "Lowlight", "zone": (124, 84, 152, 120)}, {"id": "leaf", "name": "The Leaf Court", "zone": (94, 84, 124, 106)}, {"id": "upper", "name": "", "zone": (90, 70, 134, 84)}, {"id": "south", "name": "", "zone": (106, 106, 124, 120)},
-    {"id": "middle", "name": "", "zone": (66, 58, 90, 81)}, {"id": "home", "name": "The Last Stall", "zone": (8, 67, 82, 118)}, {"id": "roost", "name": "The Roost", "zone": (10, 20, 79, 67)}, {"id": "top", "name": "", "zone": (112, 4, 134, 20)}, {"id": "yard", "name": "The Broken Yard", "zone": (82, 20, 131, 66)}, {"id": "ring", "name": "", "zone": (131, 17, 167, 56)},
-    {"id": "hart", "name": "The Hart's Court", "zone": (152, 82, 183, 114)}, {"id": "wait", "name": "", "zone": (183, 82, 217, 108)}, {"id": "graves", "name": "The Graves", "zone": (167, 20, 262, 62)}, {"id": "low", "name": "The Low Graves", "zone": (204, 62, 264, 116)}]
+PLACES = [{"id": "low", "name": "The Graveyard", "zone": (204, 62, 264, 116)}, {"id": "wait", "name": "", "zone": (183, 82, 217, 108)}, {"id": "graves", "name": "The Upper Graves", "zone": (167, 20, 262, 62)}, {"id": "ring", "name": "", "zone": (131, 17, 167, 56)}, {"id": "yard", "name": "Lowlight", "zone": (82, 20, 131, 66)}, {"id": "top", "name": "", "zone": (112, 4, 134, 20)},
+    {"id": "roost", "name": "The Roost", "zone": (10, 20, 79, 67)}, {"id": "home", "name": "The Last Stall", "zone": (8, 67, 82, 118)}, {"id": "middle", "name": "", "zone": (66, 58, 90, 81)}, {"id": "upper", "name": "", "zone": (90, 70, 134, 84)}, {"id": "leaf", "name": "The Leaf Court", "zone": (94, 84, 124, 106)}, {"id": "south", "name": "", "zone": (106, 106, 124, 120)}, {"id": "landing", "name": "", "zone": (124, 84, 152, 120)},
+    {"id": "hart", "name": "The Hart's Court", "zone": (152, 82, 183, 114)}]
 LAMPS = [{"id": k, "at": p} for k, p in {"start": (140.2, 104.6), "way": (91.4, 91.0), "home": (42.8, 87.4), "roost": (35.4, 53.4), "yard": (127.4, 49.0), "graves": (189.6, 30.4), "hart": (190.4, 96.4)}.items()]      # they burn, so that you can see where people still are
 def _snap(p, m):
     g = WHOLE.buffer(-m); q = Point(p); return tuple(p) if g.contains(q) else tuple(round(v, 2) for v in nearest_points(g, q)[0].coords[0])
 for l in LAMPS: l["at"] = _snap(l["at"], .85)
-MARK = {"spawn": (137.0, 104.8), "groups": GROUPS, "arenas": ARENAS, "lamps": LAMPS, "places": PLACES, "rests": RESTS, "rest": [r["at"] for r in RESTS], "finds": FINDS, "raven": RAVEN, "chests": CHESTS, "trader": TRADER, "snags": SNAGS, "weak": WEAK, "hart": HART}
+MARK = {"spawn": (GRAVE["at"][0], GRAVE["at"][1]+2.6), "grave": GRAVE, "groups": GROUPS, "arenas": ARENAS, "lamps": LAMPS, "places": PLACES, "rests": RESTS, "rest": [r["at"] for r in RESTS], "finds": FINDS, "raven": RAVEN, "chests": CHESTS, "trader": TRADER, "snags": SNAGS, "weak": WEAK, "hart": HART}
 # ---------------------------------------------------------------- what stands about. Set pieces by hand, the rest strewn along the rims
 _in = functools.lru_cache(None)(lambda m: WHOLE.buffer(-m))
 _big = WHOLE.buffer(-2.7).buffer(2.75).difference(_theirs.buffer(.5))    # courts, not ways
 _ways = _deck.buffer(1.5)
-_graves = box(168, 0, 268, 120); _shops = unary_union([g(p) for p in (TRADER["at"], TRADER["later"]) for g in (SHOP, FRONT)]).buffer(.4)
-_taken = [(*l["at"], 1.5) for l in LAMPS]+[(*f["at"], 1.7) for f in FINDS]+[(*c["at"], 1.9) for c in CHESTS]+[(*RAVEN["at"], 2.0)]+[(p[0]+k*1.2, p[1]+z, 1.5) for p in (TRADER["at"], TRADER["later"]) for k in range(-5, 6) for z in (-2.4, -1.2, 0, 1.2, 2.4, 3.6, 4.8)]+[(*r["at"], 3.0) for r in RESTS]+[(*s["at"], 2.0) for s in SNAGS]+[(*w["at"], 2.8) for w in WEAK]+[(w[1], w[2], 3.4) for g in GROUPS for w in g["who"]]+[(w[1], w[2], 1.8) for a in ARENAS for q in a["waves"] for w in q]+[(*MARK["spawn"], 2.0)]
+_graves = box(168, 0, 268, 120); _shops = unary_union([g(TRADER["at"]) for g in (SHOP, FRONT)]).buffer(.4)
+_taken = [(*l["at"], 1.5) for l in LAMPS]+[(*f["at"], 1.7) for f in FINDS]+[(*c["at"], 1.9) for c in CHESTS]+[(*RAVEN["at"], 2.0)]+[(TRADER["at"][0]+k*1.2, TRADER["at"][1]+z, 1.5) for k in range(-5, 6) for z in (-2.4, -1.2, 0, 1.2, 2.4, 3.6, 4.8)]+[(*r["at"], 3.0) for r in RESTS]+[(*s["at"], 2.0) for s in SNAGS]+[(*w["at"], 2.8) for w in WEAK]+[(w[1], w[2], 3.4) for g in GROUPS for w in g["who"]]+[(w[1], w[2], 1.8) for a in ARENAS for q in a["waves"] for w in q]+[(*MARK["spawn"], 2.4), (GRAVE["at"][0], GRAVE["at"][1]-2.2, 2.4), (*GRAVE["at"], 3.0)]
 _ring = unary_union([affinity.scale(Point(a["at"]).buffer(1, 40), a["r"][0], a["r"][1]).boundary.buffer(1.0) for a in ARENAS])
 band = lambda a, b: _in(a).difference(_in(b)).intersection(_big).difference(_ways).difference(_ring).difference(_shops)
 SETS = [("statue", 131.6, 94.8), ("candles", 130.0, 95.6, 5), ("banner", 141.2, 87.6, 2.4, 0), ("cairn", 133.4, 107.6, 0), ("banner", 120.6, 75.8, 2.6, 2),
@@ -134,9 +134,9 @@ _gaps = unary_union([LineString(nearest_points(a, b)).buffer(2.4) for i, a in en
 def _off_gaps(l, n=0.0): return [q for q in l if not _gaps.contains(Point(q[:2]))]
 PILLARS, TREES, ROCKS = _off_gaps(PILLARS), _off_gaps(TREES), _off_gaps(ROCKS); SETS = [q for q in SETS if q[0] not in ("grave", "candles", "cairn", "cage", "gibbet", "banner", "crate", "barrel") or not _gaps.contains(Point(q[1:3]))]; MARK["cold"] = COLD = _off_gaps(COLD)
 WALLS = [w for w in _low_walls(84) if not LineString(w[0]).intersects(_gaps)]; _taken += [(x, z, 1.1) for w, _ in WALLS for x, z in (w[0], ((w[0][0]+w[1][0])/2, (w[0][1]+w[1][1])/2), w[1])]
-# his court, as it always was, without the one tree that can fall now
+# his court, as it always was, without the tree that would lie under the bridge and the one that can fall now
 PILLARS += [(*hart(x, z), h, w) for x, z, h, w in _hart.PILLARS]; WALLS += [([hart(*p) for p in l], h) for l, h in _hart.WALLS]; ROCKS += [(*hart(x, z), *k) for x, z, *k in _hart.ROCKS]
-TREES += [(*hart(x, z), *k) for x, z, *k in _hart.TREES if (x, z) != (12.2, 19.6)]; SETS += [(n, *hart(x, z), *k) for n, x, z, *k in _hart.SETS]
+TREES += [(*hart(x, z), *k) for x, z, *k in _hart.TREES if (x, z) not in ((12.2, 19.6), (33.4, 21.0))]; SETS += [(n, *hart(x, z), *k) for n, x, z, *k in _hart.SETS]
 _taken += [(*hart(q[0], q[1]), 1.4) for q in _hart.PILLARS+_hart.ROCKS+_hart.TREES]
 # ---------------------------------------------------------------- jars: where the generator put its breakables, in little crowds against the rims
 JARS = []; _lairs = unary_union([Point(w[1:3]).buffer(3.2) for g in GROUPS for w in g["who"]])          # a dark thing among dark jars is hard to make out
@@ -170,9 +170,9 @@ for k, p in enumerate([(160, 38), (188, 33), (209, 57), (222, 41), (219, 74), (2
 FORE += [(k, *hart(x, z), *q) for k, x, z, *q in _hart.FORE]
 COVERS = [{"name": "pocket", "zone": (211.0, 75.2, 5.6, 4.4), "blobs": [(208.4, 74.0, 9.0), (213.6, 75.4, 8.8), (210.4, 78.2, 7.6)]}, {"name": "under", "zone": (220.8, 107.0, 4.6, 5.2), "blobs": [(219.0, 105.0, 8.2), (222.6, 107.8, 8.4), (220.0, 110.4, 7.4)]}]
 # ---------------------------------------------------------------- what must be true
-SOLIDS = [(*l["at"], .22, .22) for l in LAMPS]+[(*f["at"], .4, .4) for f in FINDS]+[(*RAVEN["at"], .6, .6)]+[(*c["at"], .6, .45) for c in CHESTS]+[(*r["at"], .8, .5) for r in RESTS]
-SPOTS = {"start": MARK["spawn"], **{"chest "+c["id"]: (c["at"][0], c["at"][1]+1.2) for c in CHESTS}, **{"find "+f["id"]: (f["at"][0], f["at"][1]+1.1) for f in FINDS}, **{"rest "+r["id"]: (r["at"][0], r["at"][1]+1.3) for r in RESTS}, "raven": (RAVEN["at"][0], RAVEN["at"][1]+1.4), **{"shop "+k: (p[0], p[1]+2.6) for k, p in (("home", TRADER["at"]), ("later", TRADER["later"]))}, "hart": HART["mid"], "islet": HART["islet"]}
-WAIT = {"chest tree": "a tree to fell"}                                  # what needs something else first
+SOLIDS = [(*l["at"], .22, .22) for l in LAMPS]+[(*f["at"], .4, .4) for f in FINDS]+[(*RAVEN["at"], .6, .6)]+[(*c["at"], .6, .45) for c in CHESTS]+[(*r["at"], .8, .5) for r in RESTS]+[(GRAVE["at"][0], GRAVE["at"][1]-.4, 1.0, 2.2)]
+SPOTS = {"start": MARK["spawn"], **{"chest "+c["id"]: (c["at"][0], c["at"][1]+1.2) for c in CHESTS}, **{"find "+f["id"]: (f["at"][0], f["at"][1]+1.1) for f in FINDS}, **{"rest "+r["id"]: (r["at"][0], r["at"][1]+1.3) for r in RESTS}, "raven": (RAVEN["at"][0], RAVEN["at"][1]+1.4), "shop": (TRADER["at"][0], TRADER["at"][1]+2.6), "hart": HART["mid"], "islet": HART["islet"]}
+WAIT = {"chest tree": "a tree to fell", "hart": "a tree to fell", "islet": "a tree to fell"}                                  # what needs something else first
 PROMISE = {"walk": ["start"], "not_yet": [], "leap": [k for k in SPOTS if k not in WAIT]}
 
 if __name__ == "__main__":
@@ -186,7 +186,7 @@ if __name__ == "__main__":
         near = sorted((round(a.distance(b), 1), name(b)) for b in P if b is not a and a.distance(b) < 6.4); print("  %-18s %5.0f  %s" % (name(a), a.area, ", ".join("%s %.1f%s" % (n, d, " ??" if 4.0 < d < 6.0 else "") for d, n in near)))
     # ---- the dash, by the rules of hunter.gd: 4.5 far, and set on the stone when it lands less than 1.15 beside it
     Q = 4; w, h = SIZE[0]*Q, SIZE[1]*Q; X, Z = np.meshgrid((np.arange(w)+.5)/Q, (np.arange(h)+.5)/Q); d = shapely.distance(WHOLE.boundary, shapely.points(X, Z))*np.where(shapely.contains(WHOLE, shapely.points(X, Z)), 1, -1)
-    solid = [(x, z, .75) for x, z, *_ in PILLARS]+[(x, z, .5) for x, z, *_ in TREES]+[(x, z, .65) for x, z, *_ in ROCKS]+[(x, z, {"statue": .95, "bench": 1.2, "stall": 1.5, "crate": .5, "cage": .55, "gibbet": .55, "grave": .5}.get(n, .4)) for n, x, z, *_ in SETS if n not in ("candles", "masonry")]+[(p[0]+k, p[1]+1.15, .6) for p in (TRADER["at"], TRADER["later"]) for k in range(-5, 6)]
+    solid = [(x, z, .75) for x, z, *_ in PILLARS]+[(x, z, .5) for x, z, *_ in TREES]+[(x, z, .65) for x, z, *_ in ROCKS]+[(x, z, {"statue": .95, "bench": 1.2, "stall": 1.5, "crate": .5, "cage": .55, "gibbet": .55, "grave": .5}.get(n, .4)) for n, x, z, *_ in SETS if n not in ("candles", "masonry")]+[(TRADER["at"][0]+k, TRADER["at"][1]+1.15, .6) for k in range(-5, 6)]+[(GRAVE["at"][0], GRAVE["at"][1]+z, 1.0) for z in (-2.2, -.8, .6)]
     def flood(start, fallen=(), shut=()):
         g = d.copy()
         for s in fallen: (x0, z0), (x1, z1) = s["at"], s["to"]; a = LineString([(x0, z0), (x1, z1)]); m = .95-shapely.distance(a, shapely.points(X, Z)); g = np.maximum(g, m)
@@ -206,11 +206,11 @@ if __name__ == "__main__":
             return lambda p: bool(seen[at(p)])
         return from_(link), from_(link.T)                                # where you can get to from here, and from where you can get here
     def out_of(how): to, back = flood(MARK["spawn"], **how); return sorted(k for k, p in SPOTS.items() if not to(p)), [k for k, p in SPOTS.items() if not back(p)]
-    with multiprocessing.get_context("fork").Pool(2) as pool: (no, _), (never, trapped) = pool.map(out_of, [{"shut": WEAK}, {"fallen": SNAGS[:1]}])
-    print("from the start, walls standing, no tree felled: out of reach", no); bad += no != sorted(["chest tree", "chest shut", "find wall"])
-    print("walls broken, one tree felled: out of reach", never); bad += bool(never); print("no way back from", trapped); bad += len(trapped)
+    with multiprocessing.get_context("fork").Pool(2) as pool: (no, _), (never, trapped) = pool.map(out_of, [{"shut": WEAK}, {"fallen": SNAGS[:2]}])
+    print("from the start, walls standing, no tree felled: out of reach", no); bad += no != sorted([*WAIT, "chest shut", "find wall"])
+    print("walls broken, two trees felled: out of reach", never); bad += bool(never); print("no way back from", trapped); bad += len(trapped)
     # ---- nothing stands in anything else
-    who = [(l["id"], l["at"]) for l in LAMPS]+[("chest "+c["id"], c["at"]) for c in CHESTS]+[("find "+f["id"], f["at"]) for f in FINDS]+[("raven", RAVEN["at"])]+[("before the counter", (p[0]+k*2.0, p[1]+2.6)) for p in (TRADER["at"], TRADER["later"]) for k in range(-2, 3)]+[("rest "+q["id"], q["at"]) for q in RESTS]+[(g["id"], w_[1:]) for g in GROUPS for w_ in g["who"]]+[(a["id"], w_[1:]) for a in ARENAS for q in a["waves"] for w_ in q]+[("spawn", MARK["spawn"])]
+    who = [(l["id"], l["at"]) for l in LAMPS]+[("chest "+c["id"], c["at"]) for c in CHESTS]+[("find "+f["id"], f["at"]) for f in FINDS]+[("raven", RAVEN["at"])]+[("before the counter", (TRADER["at"][0]+k*2.0, TRADER["at"][1]+2.6)) for k in range(-2, 3)]+[("tree "+s["id"], s["at"]) for s in SNAGS]+[("crack "+r["id"], (r["at"][0]-1.7*r.get("side", 1), r["at"][1]+.55)) for r in RESTS]+[("rest "+q["id"], q["at"]) for q in RESTS]+[(g["id"], w_[1:]) for g in GROUPS for w_ in g["who"]]+[(a["id"], w_[1:]) for a in ARENAS for q in a["waves"] for w_ in q]+[("spawn", MARK["spawn"])]
     for n, (x, z) in who:
         for a, b, r0 in solid:
             if math.dist((x, z), (a, b)) < r0+.42: bad += 1; say("in each other's way:", n, (x, z), (a, b))
@@ -222,7 +222,7 @@ if __name__ == "__main__":
         for n, x, z in g_["who"]:
             for q in dark:
                 if math.dist((x, z), q[1:3]) < 3.0: bad += 1; say("hard to make out:", g_["id"], n, (x, z), "beside", q)
-    for p in (TRADER["at"], TRADER["later"]):
+    for p in (TRADER["at"],):
         g = SHOP(p).union(FRONT(p)); off = g.difference(WHOLE.buffer(-.25)).area
         if off > .05: bad += 1; say("the shop hangs over the edge:", p, "%.1f" % off)
         for q in [("lamp", *l["at"]) for l in LAMPS]+[q[:3] for q in SETS if q[0] != "masonry"]+[("pillar", *q[:2]) for q in PILLARS]+[("tree", *q[:2]) for q in TREES]+[("rock", *q[:2]) for q in ROCKS]+[("jar", *q) for q in JARS]+[("rest", *r["at"]) for r in RESTS]:
@@ -236,7 +236,7 @@ if __name__ == "__main__":
                 if not e.buffer(-1.2).contains(Point(w_[1:])): bad += 1; say("outside its ring:", w_)
     # ---- what there is to earn, by how far you have come. The first visit to the shop has to leave most of it on the counter
     per = {"wick": 1, "burr": 2, "mock": 1, "hermit": 8}; of = lambda l: sum(per[w_[0]] for w_ in l); kills = sum(of(g["who"]) for g in GROUPS); rings = sum(a["pays"]+sum(of(q) for q in a["waves"]) for a in ARENAS); jaws = sum(c["in"].get("teeth", 0) for c in CHESTS); goods = [g["price"] for g in TRADER["goods"]]; late = [g["price"] for g in TRADER["then"].values()]
-    first = sum(of(g["who"]) for g in GROUPS if g["id"] in ("leaf", "upper", "ravens"))+sum(c["in"].get("teeth", 0) for c in CHESTS if c["id"] in ("behind", "upper")); print("money: before the shop at most %d; in all: jaws %d, every group once %d, the ring %d, jars %d; his goods cost %d at first and %d after that" % (first, jaws, kills, rings, len(JARS)//8, sum(goods), sum(late)))
+    first = sum(of(g["who"]) for g in GROUPS if g["id"] in ("field", "wait", "first"))+sum(c["in"].get("teeth", 0) for c in CHESTS if c["id"] in ("corner", "under")); print("money: before the second grindstone at most %d; in all: jaws %d, every group once %d, the ring %d, jars %d; his goods cost %d at first and %d after that" % (first, jaws, kills, rings, len(JARS)//8, sum(goods), sum(late)))
     if first > sum(sorted(goods)[:2])+4: bad += 1; say("too much money too early")
     print("creatures %d in %d groups, and %d in the ring; things to find %d" % (sum(len(g["who"]) for g in GROUPS), len(GROUPS), sum(len(q) for a in ARENAS for q in a["waves"]), len(CHESTS)+len(FINDS)+1))
     print("PLAN HOLDS" if not bad else "%d WRONG" % bad)

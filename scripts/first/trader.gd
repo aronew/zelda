@@ -1,5 +1,5 @@
 class_name Trader extends Node3D
-## The Tailor and his stall: a striped awning, a board that says what he does, five things on the counter with a tag before each, and he himself, who has something to say.
+## The Tailor and his stall. He lives in Hell, and up in the west he has a second one: a striped awning, a board that says what he does, five things on the counter with a tag before each, and he himself, who has something to say.
 ## He takes teeth. Step up to a thing and a card says what it is. Anywhere else near him you can talk.
 const FOR := 4.1                   # from how far before the counter you look at what lies on it
 const HEARS := 8.4                 # and from how far you can talk to him
@@ -13,13 +13,15 @@ const PITCH := {"map": "I drew that myself. Every jaw I know of is on it.", "hea
 	"burst": "Nobody wants to stand next to it. That is the idea.", "greed": "I should not sell this one.", "last": "For people who wait too long. I sell many."}
 ## What he has to tell, in this order: each once, as soon as it is true.
 const TELLS := {
-	"hello": ["You walk. Good. Most who come by here do not.", "I am the Tailor. What I sew into a coat stays in.", "Money rots out here. Teeth do not. So I take teeth.", "Walk along the counter. I will tell you what things are."],
+	"hello": ["There you are. Hold still.", "No, it holds. I sewed you up again while you were out.", "That was the fifth time. I know your seams by heart.", "I am the Tailor. What I sew into a coat stays in.", "Money burns down here. Teeth do not. So I take teeth.", "Walk along the counter. I will tell you what things are."],
 	"back": ["He is down? Then the road is open.", "I thought I would die before I saw that. I may still."],
-	"east": ["I took the long way round. It is safer than the short one.", "That is him over there. Spend what you have."],
+	"last": ["I took the long way round. It is safer than the short one.", "Yes, I am down there as well. I have a good many needles in the fire."],
 	"fell": ["You fell. It happens.", "Half of your teeth lie where you dropped them. No, I did not touch them."],
-	"teeth": ["The small ones carry teeth. Not many.", "The jaws by the wayside have more. One good blow, and they open."],
+	"teeth": ["Up there the small ones carry teeth. Not many.", "The jaws by the wayside have more. One good blow, and they open."],
+	"crack": ["Beside every grindstone the ground has a crack, and it is red in there.", "That is the way home. Come down whenever you like. The way up lets you out where you last rested."],
+	"cut": ["You want to ask me who it was. I only see the stitches.", "But I know a hand when I see one. Whoever made the first cut was afraid."],
 	"coat": ["You have a patch. Good. In your pocket it does nothing.", "By every grindstone hangs a frame. That is where you sew it in.", "Every patch takes up room. When the room runs out, you choose."],
-	"raven": ["Hear that? They put a raven in a cage, back the way you came, behind the red leaves.", "It has been shouting for days. I sew. I do not open cages.", "One blow would do it."],
+	"raven": ["Hear that? They put a raven in a cage, over there, where the red leaves begin.", "It has been shouting for days. I sew. I do not open cages.", "One blow would do it."],
 	"free": ["Ah. You let it out.", "It will show you where things are hidden. Ravens cannot keep a secret."],
 	"tree": ["There is a jaw across the drop, behind my stall.", "That dead tree leans right over. Somebody only has to help it."],
 	"hart": ["You will have seen the Hart. Eight lights between his horns.", "He lay down on the only road out when the leaves came down. Nobody has left since.", "Go and look at him whenever you like. Nothing is locked.", "But I would go there in a better coat."],
@@ -43,7 +45,8 @@ var pitched := ""                          # what he has just said a word about
 var looked := {}                           # what you are looking at, and for how long now
 var dwell := 0.0
 var telling := ""                          # which of his stories he is in: it counts as told once he comes to the end of it
-var east := false                          # he has gone on ahead of you, to the last ground before the Hart
+var down := false                          # he is at home, in Hell
+var high := 2.1; var voice := 0.86          # his mouth
 var body: StaticBody3D
 
 func setup(w_: Lowlight, d_: Dictionary) -> void:
@@ -62,7 +65,7 @@ func letter(on: Node3D, s: String, p: Vector3, px: float, c: Color, big: bool, h
 	var l := Label3D.new(); l.text = s; l.font = load("res://assets/fonts/%s.woff2" % ("title" if big else "body")); l.font_size = 72; l.pixel_size = px; l.modulate = c; l.outline_modulate = Color("#0d0b0a"); l.outline_size = 16 if big else 0; l.horizontal_alignment = how; l.position = p; l.rotation.x = -PI * 0.25; l.double_sided = false; l.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	on.add_child(l); words.append(l); return l
 ## Nobody sees him move: one place is far out of sight of the other.
-func be_there(there: bool) -> void: east = there; position = w.flat(d.later if east else d.at); body.position = position + Vector3(0, 1.1, -0.42); near_ = {}; shine(1.0 if east else 0.55)
+func be_there(home: bool) -> void: down = home; position = w.flat(d.below if down else d.at); body.position = position + Vector3(0, 1.1, -0.42); near_ = {}; within = false; shine(0.55)
 func lies(i: int) -> Vector3: return Vector3(-4.0 + 2.0 * i, 1.36, 1.20)
 func lay(g: Dictionary, fresh: bool) -> void:
 	var i: int = g.i if g.has("i") else d.goods.find(g)
@@ -93,7 +96,7 @@ func fill_bowl() -> void:
 
 func _process(dt: float) -> void:
 	if not w.me: return
-	var p := w.me.global_position; if d.has("later") and east != (p.x > 166.0): be_there(not east)
+	var p := w.me.global_position
 	var q := p - position; var l := Vector2(q.x, q.z).length(); near_ = {}; within = false; visible = l < 46.0; if l > 32.0: return
 	t += dt; nod = move_toward(nod, 0.0, dt * 1.3); wave = maxf(0.0, wave - dt); var ease_: bool = w.at_ease(); var says: Talk = w.hud.talk; var mine := says.on() and says.who == man
 	for k in words: k.modulate.a = 1.0 - smoothstep(10.0, 17.0, k.global_position.distance_to(w.focus)); k.outline_modulate.a = k.modulate.a
@@ -119,23 +122,24 @@ func speak(l: float, says: Talk, mine: bool) -> void:
 	if says.on(): return
 	if l < 13.5 and l > HEARS and not w.is_done("called"): w.mark_done("called"); wave = 2.8; say(CALL)
 	elif l < HEARS and not w.is_done("met_tailor"): w.mark_done("met_tailor"); tell_("hello", true)
-	elif l < HEARS and east and not w.is_done("met_east"): w.mark_done("met_east"); wave = 1.6; tell_("east", true)
 	elif dwell > 0.3:                                        # not while you only walk by
 		var k := kind_of(near_.d); if PITCH.has(k) and not w.is_done("pitched_" + k): w.mark_done("pitched_" + k); pitched = k; say([PITCH[k]])
-func say(lines: Array, passing := true) -> void: pitched = "" if near_.is_empty() else kind_of(near_.d); w.hud.talk.say(man, lines, passing, 2.1, 0.86)
+func say(lines: Array, passing := true) -> void: pitched = "" if near_.is_empty() else kind_of(near_.d); w.hud.talk.say(man, lines, passing, high, voice)
 func tell_(id: String, passing := false) -> void: telling = id; say(TELLS[id], passing)
 func true_now(id: String) -> bool:
 	match id:
 		"hello": return true
 		"back": return w.is_done("hart")
-		"east": return east
 		"fell": return Game.deaths > 0 and Game.left.size() == 3
-		"teeth": return not east
+		"teeth": return true
+		"last": return not down
+		"crack": return w.is_done("climbed")
+		"cut": return w.is_done("climbed") and w.is_done("said_crack")
 		"coat": return not Game.patches.is_empty()
-		"raven": return not east and not w.is_done("found_raven")
+		"raven": return not down and not w.is_done("found_raven")
 		"free": return w.is_done("found_raven")
-		"tree": return not east and not w.is_done("chest_tree")
-		"hart": return not w.is_done("hart")
+		"tree": return not down and not w.is_done("chest_tree")
+		"hart": return not w.is_done("hart") and w.is_done("seen_hart")
 		"stone": return w.is_done("rested")
 	return false
 func more() -> bool: return TELLS.keys().any(func(id: String) -> bool: return not w.is_done("said_" + id) and true_now(id))

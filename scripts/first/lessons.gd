@@ -57,16 +57,16 @@ func wanted(id: String) -> bool:
 	match id:
 		"teeth": return w.earned_once
 		"walk": return awake > 6.0
-		"strike": return up_near(8.0) > 0 or beside(Whetstone, 1.9)
+		"strike": return up_near(8.0) > 0 or beside(Whetstone, 1.9) or w.hell.asks() == "strike"
 		"jaw": return beside(Chest, 3.2)
 		"cage": return beside(Cage, 3.2)
 		"snag": return w.stuff.any(func(o: Thing) -> bool: return o is Snag and not o.over and o.away(me.global_position) < 3.0 and (not o.d.has("after") or w.is_done(o.d.after)))
-		"dodge": return w.fighting and int(me.stats.hits) > 0 and up_near(10.0) > 0
+		"dodge": return w.fighting and int(me.stats.hits) > 0 and up_near(10.0) > 0 or w.hell.asks() == "dodge"
 		"dash": return gap
-		"great": return w.fighting and up_near(7.0) > 1 and int(me.stats.blows) > 5
+		"great": return w.fighting and up_near(7.0) > 1 and int(me.stats.blows) > 5 or w.hell.asks() == "great"
 		"back": return knows("dodge") and w.pack.any(func(o: Small) -> bool: return o is Wick and o.up() and o.global_position.distance_to(me.global_position) < 9.0)
 		"drink": return me.blood >= Hunter.GULP and me.hp < me.hearts and not w.at_hand()
-		"rest": return beside(Whetstone, 3.0) and w.home > 0
+		"rest": return beside(Whetstone, 3.0) and w.home > 0 and not w.hell.on
 		"coat": return w.hand == "coat" and (not Game.patches.is_empty() or Game.spare > 0)
 		"hour": return me.hour_known and me.blood >= Hunter.FLASK and w.fighting
 	return false
@@ -78,8 +78,8 @@ func learned(id: String) -> bool:
 		"strike": return int(me.stats.blows) > 1
 		"jaw": return w.M.chests.any(func(c: Dictionary) -> bool: return w.is_done("chest_" + c.id))
 		"cage": return w.is_done("found_raven")
-		"snag": return w.is_done("felled_tree")
-		"dodge": return fight_dash > 1
+		"snag": return w.is_done("felled_tree") or w.is_done("felled_hart")
+		"dodge": return fight_dash > 1 or w.is_done("imp_taught")
 		"dash": return crossed
 		"great": return int(me.stats.greats) > 0
 		"back": return int(me.stats.back) > 0

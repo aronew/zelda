@@ -117,3 +117,21 @@ print("OK blood and teeth")
 # somebody has noticed you: a breath drawn in through wood. And the way the Tailor talks: low, through a closed mouth, one syllable to every few letters
 d = .95; T = t(d); u = T/d; save("heed", (bp(n(d), 260, 1300)*np.sin(np.pi*u)**1.6*u*1.8+.45*np.tanh(1.8*voice(64+26*u**2, 1.1, 8))*np.sin(np.pi*u)**2+.5*bp(n(d), 700, 2600)*(np.sin(2*np.pi*(5+9*u)*T) > .72)*u*(1-u)*3)*np.minimum(1, T/.03), .5)
 for i, (f0, f1, lo, hi, d) in enumerate(((104, 92, 240, 760, .17), (118, 126, 320, 1050, .14), (92, 80, 200, 620, .21))): T = t(d); u = T/d; save(f"mumble{i+1}", (bp(np.tanh(1.6*voice(f0+(f1-f0)*u+3*np.sin(2*np.pi*27*T), .8, 14)), lo, hi)*1.6+.10*bp(n(d), 500, 1800))*np.minimum(1, T/.018)*(1-u)**.7, .42)
+# ------------------------------------------------ Hell. A river of fire far below, a bored giant, a mattress that has waited two hundred years, and soil. Nothing here screams.
+g = np.random.default_rng(606)
+def seamless(x, over): a = int(R*over); y = x[:-a].copy(); u = np.linspace(0, 1, a); y[:a] = y[:a]*np.sqrt(u)+x[-a:]*np.sqrt(1-u); return y
+def blub(f, d=.34): T = t(d); return np.sin(2*np.pi*np.cumsum(f*(1+1.5*(T/d)**2))/R)*np.exp(-((T-.08)/.07)**2)+.35*bp(n(d), 240, 900)*np.exp(-((T-.15)/.03)**2)
+d = 9.0; T = t(d); x = 1.5*lp(n(d), 95)*(.75+.25*np.sin(2*np.pi*.21*T))+.55*bp(n(d), 90, 330)*(.6+.4*np.sin(2*np.pi*.13*T+1))+.10*bp(n(d), 900, 2600)*(.5+.5*np.sin(2*np.pi*.17*T+2))
+for k in range(26): m = int(g.uniform(0, d-.5)*R); y = blub(g.uniform(48, 120), g.uniform(.26, .5)); x[m:m+len(y)] += y*g.uniform(.15, .55)
+c = crackle(d, 46, 61, .22)[:len(x)]; save("hell", seamless(x+c, 1.5), .75, True)
+d = 1.1; T = t(d); save("sizzle", 1.2*sweep(d, 160, 44, 16)*env(d, .001, 11)+1.3*bp(n(d), 1500, 7600)*(.6+.4*np.sin(2*np.pi*23*T))*np.minimum(1, T/.02)*np.exp(-T*4.2)+.6*bp(n(d), 300, 1200)*np.exp(-((T-.10)/.08)**2), .8)
+d = .12; save("knuckle", 1.2*sweep(d, 230, 96, 46)*env(d, .0006, 38)+.6*bp(n(d), 500, 2100)*env(d, .0005, 80), .6)
+d = 2.3; T = t(d); u = T/d; save("sigh", bp(n(d), 130, 900)*(.9*np.exp(-((u-.20)/.13)**2)*.55+1.25*np.exp(-((u-.60)/.18)**2))+.40*np.tanh(1.7*voice(46-9*u, 1.0, 12))*np.exp(-((u-.60)/.17)**2), .7)
+d = .55; T = t(d); u = T/d; save("page", bp(n(d), 900, 5600)*(np.exp(-((u-.22)/.10)**2)*.7+np.exp(-((u-.62)/.12)**2))*(.6+.4*(lp(n(d), 60)*9 > 0))+.3*lp(n(d), 500)*np.exp(-((u-.74)/.05)**2), .4)
+d = .42; T = t(d); save("mattress", 1.7*sweep(d, 128, 44, 24)*env(d, .003, 12)+1.0*lp(n(d), 520)*env(d, .004, 17)+.35*bp(n(d), 1400, 5200)*np.exp(-((T-.07)/.05)**2), .9)
+x = np.zeros(int(R*1.5))                            # he laughs through his teeth, falling over
+for k in range(8): dd = .15; T = t(dd); f = 250-13*k+36*np.sin(np.pi*T/dd); y = (np.tanh(2.0*voice(f, .85, 11))*.8+.5*bp(n(dd), 700, 2800))*np.sin(np.pi*np.minimum(1, T/dd))**.6; m = int(R*(.02+.158*k+.010*g.standard_normal())); m = max(0, m); x[m:m+len(y)] += bp(y, 260, 2300)*(1-.085*k)
+save("laugh", x, .55)
+d = 1.0; T = t(d); u = T/d; save("dig", (bp(n(d), 220, 1500)*(.45+.55*(lp(n(d), 34)*14 > .1))*np.exp(-((u-.34)/.20)**2)*1.4+.8*lp(n(d), 260)*np.exp(-((u-.40)/.22)**2)+.5*bp(n(d), 900, 3600)*(n(d) > 1.6)*np.exp(-((u-.62)/.22)**2)), .7)
+d = 1.5; T = t(d); save("soil", 1.7*sweep(d, 140, 34, 13)*env(d, .002, 6)+1.2*lp(n(d), 720)*env(d, .003, 7)+.9*bp(n(d), 350, 2400)*np.exp(-T*3.0)*(n(d) > 1.0)*1.5+.5*bp(n(d), 200, 900)*np.exp(-((T-.30)/.2)**2), .95)
+print("OK Hell")

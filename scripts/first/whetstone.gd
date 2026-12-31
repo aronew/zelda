@@ -6,11 +6,15 @@ var hide_: Node3D
 var spin := 0.0
 var cool := 0.0
 var light: OmniLight3D
+var crack: Crack                   # the way home
 
 func setup(w_: Lowlight, d_: Dictionary) -> void:
 	w = w_; d = d_; position = w.flat(d.at); girth = 0.55; var n: Node3D = w.things.get_node("Stone").duplicate(); add_child(n); wheel = n.find_child("Wheel", true, false); w.solid(position, Vector3(0.95, 1.2, 0.8))
 	var side: float = d.get("side", 1.0); hide_ = w.things.get_node("Frame").duplicate(); add_child(hide_); hide_.position = Vector3(1.75 * side, 0, -0.55); hide_.rotation.y = -0.22 * side; w.solid(position + hide_.position, Vector3(1.25, 1.8, 0.4))
+	if d.get("id", "") != "hell": crack = Crack.new(); add_child(crack); crack.position = Vector3(-1.70 * side, 0.03, 0.55); crack.setup(w, 1.5, int(position.x)); w.lamp(position + crack.position + Vector3(0, 0.7, 0.1), Color("#ff4a1e"), 3.0, 0.7)
 	light = w.lamp(position + Vector3(0.7 * side, 1.7, 0.9), Color("#ffbe72"), 5.2, 0.62)
+func crack_spot() -> Vector3: return position + crack.position if crack else Vector3.INF
+func at_crack(p: Vector3) -> bool: return crack != null and w.is_done("climbed") and Vector2(p.x - position.x - crack.position.x, p.z - position.z - crack.position.z).length() < 1.05
 func here(p: Vector3) -> bool: return away(p) < 1.55 or Vector2(p.x - position.x - hide_.position.x, p.z - position.z - hide_.position.z).length() < 1.9
 func _process(dt: float) -> void:
 	cool -= dt; if not w.me: return

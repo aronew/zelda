@@ -5,11 +5,12 @@ var edge: PackedByteArray; var ew := 0; var eh := 0; var eq := 4.0
 var fall: Rect2; var bridge_up := true
 var litter: Litter; var fore: Fore; var canopy := "canopy_red"
 var abyss: StandardMaterial3D; var litter_most := 420
+var veils: Array[MeshInstance3D] = []             # what fills the drop: the ground of it, and three sheets of mist
 var zoom := DIST; var look := Vector3.INF         # an event may borrow the camera
 @onready var room: Node3D = $Room
 
 func _enter_tree() -> void:
-	mood(); bind_keys(); Fx.world = self; Fx.blood = Blood.new(); add_child(Fx.blood); Air.reset(self); Engine.time_scale = 1.0
+	Stage.pitch = CAM_PITCH; mood(); bind_keys(); Fx.world = self; Fx.blood = Blood.new(); add_child(Fx.blood); Air.reset(self); Engine.time_scale = 1.0
 	data = JSON.parse_string(FileAccess.get_file_as_string("res://assets/models/%s.json" % Game.place))
 	edge = Marshalls.base64_to_raw(data.edge); eq = data.q; ew = int(data.size[0] * eq); eh = int(data.size[1] * eq); var f: Array = data.fall; if f: fall = Rect2(f[0], f[1], f[2] - f[0], f[3] - f[1])
 	bridge_up = not f.is_empty() and not Game.done.has("bridge")
@@ -88,10 +89,10 @@ func dress() -> void:
 	grass(gr); drift(Vector3.ZERO, Vector3(11, 0.5, 7), 14)
 	for p in data.perches: var c := Crow.new(); add_child(c); c.setup(flat(p))
 	fore = Fore.new(); add_child(fore); fore.setup(data, canopy)
-	var deep := MeshInstance3D.new(); var dq := PlaneMesh.new(); dq.size = Vector2(400, 300); deep.mesh = dq; deep.position = Vector3(data.size[0] / 2, -7.6, data.size[1] / 2); var dm := StandardMaterial3D.new(); abyss = dm; dm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; dm.albedo_color = Color(air_mist.x, air_mist.y, air_mist.z); deep.material_override = dm; deep.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(deep)
+	var deep := MeshInstance3D.new(); var dq := PlaneMesh.new(); dq.size = Vector2(400, 300); deep.mesh = dq; deep.position = Vector3(data.size[0] / 2, -7.6, data.size[1] / 2); var dm := StandardMaterial3D.new(); abyss = dm; dm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; dm.albedo_color = Color(air_mist.x, air_mist.y, air_mist.z); deep.material_override = dm; deep.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(deep); veils.append(deep)
 	for s in [[-2.7, 0.55, 0.5, 0.0], [-4.3, 0.7, 0.32, 4.0], [-6.4, 0.95, 0.18, 9.0]]:
 		var m := MeshInstance3D.new(); var q := PlaneMesh.new(); q.size = Vector2(maxf(150.0, data.size[0] + 50.0), maxf(110.0, data.size[1] + 50.0)); m.mesh = q; m.position = Vector3(data.size[0] / 2, s[0], data.size[1] / 2); var mat := ShaderMaterial.new(); mat.shader = load("res://shaders/mist.gdshader")
-		mat.set_shader_parameter("thick", s[1]); mat.set_shader_parameter("speed", s[2]); mat.set_shader_parameter("seed", s[3]); mat.render_priority = int(s[0]); m.material_override = mat; m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(m)
+		mat.set_shader_parameter("thick", s[1]); mat.set_shader_parameter("speed", s[2]); mat.set_shader_parameter("seed", s[3]); mat.render_priority = int(s[0]); m.material_override = mat; m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(m); veils.append(m)
 	for m: MeshInstance3D in room.find_children("Tree*", "MeshInstance3D", true, false):
 		for i in m.mesh.get_surface_count(): var b: ShaderMaterial = m.mesh.surface_get_material(i).duplicate(); b.set_shader_parameter("tree_bend", 1.0); m.set_surface_override_material(i, b)
 	if not bridge_up:

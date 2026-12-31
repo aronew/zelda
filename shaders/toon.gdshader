@@ -7,9 +7,9 @@ uniform float lift = 0.0;           // characters stay readable in the dark
 uniform float own = 0.0;            // small pale things have a little light of their own: the shade never swallows them
 uniform float rim = 0.0;            // a hard edge of light along whatever faces up: a black thing on dark ground still has a shape
 uniform vec3 rim_col = vec3(0.50, 0.74, 0.84);
-varying vec3 wp;
+varying vec3 wp; varying vec4 fog;
 void vertex() {
-	wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; fog = smoke(wp);
 	if (tree_bend > 0.0) VERTEX += lean(wp) - wp;      // trees are never rotated or scaled
 }
 void fragment() {
@@ -21,6 +21,7 @@ void fragment() {
 	float deep = sunk(wp.y); ALBEDO *= 1.0 - deep;
 	EMISSION = mix(max(NIGHT * (1.0 - day), vec3(0.058)), MIST, deep) + c * own * (1.0 - deep) + flash_color.rgb * flash;
 	if (rim > 0.0) { vec3 n = normalize(NORMAL); EMISSION += rim_col * rim * smoothstep(0.52, 0.60, 1.0 - abs(dot(n, normalize(VIEW)))) * smoothstep(0.10, 0.30, n.y) * (1.0 - deep) * (1.0 - flash); }
+	ALBEDO *= 1.0 - fog.a; EMISSION = mix(EMISSION, fog.rgb, fog.a);
 }
 void light() {
 	float d = dot(NORMAL, LIGHT);

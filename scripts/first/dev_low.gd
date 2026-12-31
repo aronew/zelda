@@ -21,10 +21,10 @@ var plan: Array = []
 var got_teeth := 0
 var spent := 0
 var skipped := 0
-const WHOLE := [["wait", 0.5], ["rest", "start"], ["clear", "leaf"], ["chest", "behind"], ["chest", "upper"], ["clear", "upper"], ["chest", "middle"], ["clear", "ravens"], ["cage"], ["rest", "stall"], ["talk"], ["buy", "thirst"], ["buy", "map"], ["buy", "greed"],
-	["clear", "south"], ["chest", "south"], ["fell", "tree"], ["chest", "tree"], ["rest", "stall"], ["coat"], ["buy", "heart"], ["buy", "lining"], ["clear", "nest"], ["chest", "nest"], ["clear", "round"], ["break", "wall"], ["find", "wall"], ["clear", "yard"], ["chest", "yard"], ["rest", "yard"], ["find", "hour"], ["ring", "ring"],
-	["rest", "graves"], ["clear", "first"], ["clear", "low"], ["chest", "far"], ["break", "shut"], ["chest", "shut"], ["find", "pocket"], ["clear", "field"], ["clear", "corner"], ["chest", "corner"], ["find", "under"], ["rest", "hart"], ["talk"], ["buy", "heart"], ["buy", "burst"], ["buy", "lining"], ["buy", "thirst"], ["buy", "last"], ["buy", "lining2"], ["coat"], ["hart"], ["find", "antler"], ["fell", "hart"], ["go", Vector3(140, 0, 96)]]
-const STRAIGHT := [["rest", "start"], ["ring", "ring"], ["rest", "graves"], ["go", Vector3(219, 0, 72)], ["rest", "hart"], ["hart"], ["find", "antler"]]
+const WHOLE := [["wait", 0.5], ["chest", "corner"], ["clear", "field"], ["chest", "under"], ["clear", "wait"], ["rest", "first"], ["find", "pocket"], ["clear", "first"], ["clear", "low"], ["chest", "far"], ["break", "shut"], ["chest", "shut"], ["rest", "graves"], ["down", "graves"], ["talk"], ["buy", "map"], ["buy", "thirst"], ["coat"], ["up"],
+	["ring", "ring"], ["rest", "yard"], ["clear", "yard"], ["chest", "yard"], ["find", "hour"], ["clear", "round"], ["break", "wall"], ["find", "wall"], ["clear", "nest"], ["chest", "nest"], ["clear", "ravens"], ["cage"], ["clear", "south"], ["chest", "south"], ["rest", "stall"], ["talk"], ["buy", "greed"], ["buy", "lining"], ["buy", "heart"], ["fell", "tree"], ["chest", "tree"], ["rest", "stall"], ["coat"],
+	["chest", "middle"], ["clear", "upper"], ["chest", "upper"], ["clear", "leaf"], ["find", "behind"], ["rest", "hart"], ["down", "hart"], ["talk"], ["buy", "heart"], ["buy", "burst"], ["buy", "lining"], ["buy", "last"], ["buy", "lining2"], ["coat"], ["up"], ["fell", "hart"], ["hart"], ["find", "antler"], ["fell", "back"], ["go", Vector3(200, 0, 95)]]
+const STRAIGHT := [["rest", "first"], ["rest", "graves"], ["ring", "ring"], ["rest", "yard"], ["rest", "hart"], ["fell", "hart"], ["hart"], ["find", "antler"]]
 
 func _ready() -> void:
 	if DisplayServer.get_name() == "headless": get_tree().root.size = Vector2i(1280, 720)          # without a window the picture would be a small square, and nobody would see anybody
@@ -48,6 +48,7 @@ func _ready() -> void:
 	if kind == "shop": shopping(); return
 	if kind == "show": showing(); return
 	if kind == "meet": meeting(); return
+	if has_method("scene"): call("scene"); return
 	await get_tree().physics_frame; await get_tree().physics_frame; await weave()
 	if kind == "reach": reach(); return
 	plan = (STRAIGHT if kind == "straight" else WHOLE).slice(0, last_step_); kind = as_
@@ -65,7 +66,7 @@ func note(s: String) -> void: log_.append("%6.1f %s" % [T, s])
 # ------------------------------------------------------------------ the net
 ## Every point one can stand on, every step between them and every dash over a drop, by the rules of Hunter.land(). Kept on disk until the ground changes.
 func weave() -> void:
-	var file := "user://net4_%s.bin" % FileAccess.get_md5("res://assets/models/lowlight.json"); var t0 := Time.get_ticks_msec(); var p: Array = []; var links: Array = []; var need := {}
+	var file := "user://net5_%s.bin" % (FileAccess.get_md5("res://assets/models/lowlight.json") + FileAccess.get_md5("res://assets/models/hell.json")).md5_text(); var t0 := Time.get_ticks_msec(); var p: Array = []; var links: Array = []; var need := {}
 	if FileAccess.file_exists(file): var f := FileAccess.open(file, FileAccess.READ); var v: Dictionary = f.get_var(); p = v.p; links = v.l; need = v.n
 	else:
 		for b: Variant in w.jars.body: if b: b.collision_layer = 0
@@ -73,7 +74,8 @@ func weave() -> void:
 		for o in w.stuff: if o is Snag and not o.over: o.body.collision_layer = 0
 		for r in w.rings: if r.hedge: r.hedge.body.collision_layer = 0
 		var decks: Array = w.decks; await get_tree().physics_frame; await get_tree().physics_frame; var id := {}
-		for z in int(w.data.size[1] / Q): for x in int(w.data.size[0] / Q):
+		for z in int(ceilf((w.hell.position.z + w.hell.data.size[1]) / Q)): for x in int(w.data.size[0] / Q):
+			if z * Q > w.data.size[1] and (z * Q < w.hell.position.z or x * Q < w.hell.position.x or x * Q > w.hell.position.x + w.hell.data.size[0]): continue          # nothing lies between the two
 			var q := Vector3((x + 0.5) * Q, 0, (z + 0.5) * Q); w.decks = []; var g: float = w.ground(q); var key := ""
 			for o in w.stuff:
 				if o is Snag: var a := Vector2(o.position.x, o.position.z); var b := Vector2(o.d.to[0], o.d.to[1]); if g < 0.42 and Geometry2D.get_closest_point_to_segment(Vector2(q.x, q.z), a, b).distance_to(Vector2(q.x, q.z)) < 0.5: g = 0.5; key = "felled_" + o.d.id
@@ -102,7 +104,7 @@ func weave() -> void:
 	for l in links: net.connect_points(l[0], l[1], l[2])
 	needs = need; open_ways(); print("LOW net: %d points, %d links, %d ms" % [p.size(), links.size(), Time.get_ticks_msec() - t0])
 ## His stall stands in one of two places. The net keeps off both.
-func in_stall(q: Vector3) -> bool: return [w.M.trader.at, w.M.trader.later].any(func(a: Array) -> bool: return absf(q.x - a[0]) < 6.0 and absf(q.z - a[1] + 0.42) < 2.5)
+func in_stall(q: Vector3) -> bool: return [w.M.trader.at, w.M.trader.below].any(func(a: Array) -> bool: return absf(q.x - a[0]) < 6.0 and absf(q.z - a[1] + 0.42) < 2.5)
 ## Is there room for shoulders all the way from one point to the next? Furniture has corners.
 func wide(a: Vector3, b: Vector3) -> bool:
 	var out := (b - a).normalized().rotated(Vector3.UP, PI * 0.5) * 0.12
@@ -219,6 +221,12 @@ func errand(s: Array, d: float) -> bool:
 			if not walk_to(w.trader.position + Vector3(0.8, 0, 6.2), d, 0.5) or w.hand != "talk": return false
 			if not w.trader.more() and not w.hud.talk.on(): note("the Tailor has told %s" % [Game.done.keys().filter(func(q: String) -> bool: return q.begins_with("said_"))]); return true
 			seen.wait = seen.get("wait", 0.0) + d; if seen.wait > 1.0: seen.wait = 0.0; w.use()
+		"down":
+			if w.hell.on and not me.frozen: note("down in Hell with %d teeth" % Game.teeth); return true
+			var o := thing_of(s[1], Whetstone); if not w.hell.on and walk_to(o.crack_spot(), d, 0.5) and w.hand == "down" and not me.frozen: w.use()
+		"up":
+			if not w.hell.on and not me.frozen: note("up again at %s" % me.global_position.snapped(Vector3.ONE * 0.1)); return true
+			if w.hell.on and walk_to(w.hell.spot(w.hell.data.mark.gate) + Vector3(0, 0, 0.6), d, 0.8) and w.hand == "up" and not me.frozen: w.use()
 		"cage":
 			if w.is_done("found_raven"): seen.wait = seen.get("wait", 0.0) + d; me.bot_move = Vector3.ZERO; return seen.wait > 2.4
 			strike_at(w.flat(w.M.raven.at), 1.95, d)
@@ -280,9 +288,9 @@ func reach() -> void:
 	for c in w.M.rests: spots["rest " + c.id] = c.at
 	for g in w.M.groups: spots["group " + g.id] = [g.who[0][1], g.who[0][2]]
 	for g in w.M.arenas: spots["ring " + g.id] = g.at
-	for i in 5: for k: String in ["at", "later"]: spots["counter %s %d" % [k, i]] = [w.M.trader[k][0] - 4.0 + 2.0 * i, w.M.trader[k][1] + 3.2]
+	for i in 5: spots["counter %d" % i] = [w.M.trader.at[0] - 4.0 + 2.0 * i, w.M.trader.at[1] + 3.2]
 	spots["raven"] = w.M.raven.at
-	spots["hart"] = w.M.hart.at; spots["snag tree"] = w.M.snags[0].at; spots["snag hart"] = w.M.snags[1].at; var from := net.get_closest_point(Vector2(w.M.spawn[0], w.M.spawn[1]))
+	spots["hart"] = w.M.hart.at; spots["snag tree"] = w.M.snags[0].at; spots["snag hart"] = w.M.snags[1].at; spots["snag back"] = w.M.snags[2].at; var from := net.get_closest_point(Vector2(w.M.spawn[0], w.M.spawn[1]))
 	for pass_ in 2:
 		if pass_ == 1: for i: int in needs: net.set_point_disabled(i, false)
 		var no := []; var stuck := []; var far := {}
@@ -308,7 +316,7 @@ func reach() -> void:
 				for c: int in isle: for b: int in can: var l := net.get_point_position(b).distance_to(net.get_point_position(c)); if l < best: best = l; from_ = net.get_point_position(b); to_ = net.get_point_position(c)
 				print("REACH %s stands on %d points of its own, nearest ground %s to %s, %.1f apart, ground %.2f and %.2f" % [k, isle.size(), from_, to_, best, w.ground(Vector3(from_.x, 0, from_.y)), w.ground(Vector3(to_.x, 0, to_.y))])
 	# how often a road asks for a dash over a drop, and how long the ways are in between
-	for road: Array in [["the straight road to him", "start", "rest yard", "ring ring", "rest graves", "rest hart", "hart"], ["to the Tailor and round", "start", "group leaf", "chest upper", "chest middle", "rest stall", "chest south", "start"], ["the roost", "rest stall", "chest nest", "find wall", "rest yard"], ["the graves", "rest graves", "chest far", "chest shut", "rest graves"], ["the low graves", "rest graves", "find pocket", "group field", "chest corner", "rest hart"]]:
+	for road: Array in [["the straight road to him", "start", "rest first", "rest graves", "ring ring", "rest yard", "rest hart", "snag hart"], ["the graveyard", "start", "chest corner", "chest under", "rest first", "find pocket", "chest far", "chest shut", "rest graves"], ["the roost", "rest yard", "find wall", "chest nest", "rest stall"], ["the west", "rest stall", "chest south", "chest middle", "chest upper", "rest hart"], ["behind the last stone", "rest hart", "find behind", "rest hart"]]:
 		var n := 0; var l := 0.0; var all_ := []
 		for i in range(1, road.size() - 1):
 			var a: Array = w.M.spawn if road[i] == "start" else spots[road[i]]; var b: Array = w.M.spawn if road[i + 1] == "start" else spots[road[i + 1]]; var r := net.get_point_path(net.get_closest_point(Vector2(a[0], a[1])), net.get_closest_point(Vector2(b[0], b[1])), true); var m := 0
@@ -339,14 +347,14 @@ func falling() -> void:
 	me.guard = 0.0; me.take_hit(me.global_position + Vector3.RIGHT, 9, 3.0); for k in 5: await get_tree().create_timer(0.4, true, false, true).timeout; shots.clear(); await pic("fall%d" % k)
 	await get_tree().create_timer(1.6, true, false, true).timeout; print("FALL after: teeth %d, left %s, hearts %d, at %s" % [Game.teeth, Game.left, me.hp, me.global_position.snapped(Vector3.ONE * 0.1)]); shots.clear(); await pic("fall_up")
 	var h: Vector3 = w.heap.position; me.global_position = h + Vector3(3.2, 0, 0); await get_tree().create_timer(0.9).timeout; shots.clear(); await pic("fall_heap"); me.global_position = h + Vector3(0, 0, 0.6); await get_tree().create_timer(0.35).timeout; shots.clear(); await pic("fall_fetch"); await get_tree().create_timer(2.0).timeout; print("FALL fetched: teeth %d, left %s" % [Game.teeth, Game.left]); get_tree().quit()
-## At the counter: he calls, he greets, he talks, one looks at things, one is too dear, one is bought. --play=shop --teeth=22 [--spots=1 for the later place]
+## At the counter: he calls, he greets, he talks, one looks at things, one is too dear, one is bought. --play=shop --teeth=22 [--spots=1 for the one in Hell]
 func going(to: Vector3, most := 6.0) -> void:
 	var n := 0.0
 	while n < most and flat2(me.global_position).distance_to(flat2(to)) > 0.25: me.bot_move = ((to - me.global_position) * Vector3(1, 0, 1)).limit_length(1.0); me.bot_aim = me.facing; await get_tree().physics_frame; n += 1.0 / 60.0
 	me.bot_move = Vector3.ZERO
 func since(s: float) -> Signal: return get_tree().create_timer(s, false).timeout
 func shopping() -> void:
-	me.bot = self; var there := "--spots=1" in OS.get_cmdline_user_args(); var a: Vector3 = w.flat(w.M.trader.later if there else w.M.trader.at); var t: Trader = w.trader; var says: Talk = w.hud.talk
+	me.bot = self; var there := "--spots=1" in OS.get_cmdline_user_args(); var a: Vector3 = w.flat(w.M.trader.below if there else w.M.trader.at); var t: Trader = w.trader; var says: Talk = w.hud.talk
 	me.global_position = a + Vector3(-5 if there else 17, 0, 9.5); me.firm = me.global_position; await since(1.0); await going(a + Vector3(-3 if there else 9.5, 0, 8.5)); await since(1.6); print("SHOP far off: says %s, called %s" % [says.lines, w.is_done("called")]); await pic("1call")
 	await going(a + Vector3(1, 0, 6.6)); await since(1.2); print("SHOP near: says %s, hand %s, met %s" % [says.lines, w.hand, w.is_done("met_tailor")]); await pic("2hello")
 	var n := 0
@@ -540,8 +548,8 @@ func teeth_look() -> void:
 ## Every group the way you come upon it: the road is walked from one to the next, and nobody fights. For each of them it says how far off it came into the picture, how long it was there before it did anything about you, and how much of it moved meanwhile (in pixels of a 1280 wide screen).
 ## With pictures, one when it comes into sight, one at 13, 10 and 7 steps, and one when you reach it; each a second time without the creatures, to measure how much they stand out. --play=meet [--who=leaf,upper] --pics=prefix
 const WAYS := {          # every way in, and a little before it
-	"leaf": [[129, 92], [89, 98], [98, 83]], "upper": [[124.5, 73.5], [107, 92], [88, 78.8]], "ravens": [[79.4, 94.2], [46, 96], [66, 86]], "south": [[57.6, 96]], "round": [[39, 55], [68, 52]], "nest": [[30, 50]],
-	"yard": [[114, 45], [85, 44.5], [117, 22]], "first": [[189.5, 37], [215, 57]], "low": [[201, 34], [218.8, 56]], "field": [[221, 82], [221, 97]], "corner": [[238, 84], [237, 98.4]]}
+	"field": [[246, 84], [246, 98.6], [221, 91]], "wait": [[222, 90], [219, 80]], "first": [[215, 57], [189.5, 37]], "low": [[218.8, 56], [201, 34]], "yard": [[114, 45], [117, 22], [85, 44.5]], "round": [[68, 52], [39, 55]], "nest": [[30, 50]],
+	"ravens": [[46, 96], [79.4, 94.2], [66, 86]], "south": [[57.6, 96]], "upper": [[124.5, 73.5], [88, 78.8], [107, 92]], "leaf": [[98, 83], [89, 98], [129, 92]]}
 func meeting() -> void:
 	RenderingServer.render_loop_enabled = false          # only what is photographed is drawn; needs --fixed-fps
 	await get_tree().physics_frame; await get_tree().physics_frame; await weave(); w.quiet = true; w.hud.fade.color.a = 0.0; w.hud.visible = "--hud" in OS.get_cmdline_user_args(); w.jars.visible = true; me.bot = self; for k in ["arrived", "seen_hart"]: Game.done[k] = true

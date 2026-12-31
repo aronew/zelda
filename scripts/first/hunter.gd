@@ -142,7 +142,8 @@ func _physics_process(d: float) -> void:
 			if t > 0.20 and (dir.length() > 0.2 or queued > 0.0 or presses()) or t > 0.30: go_(M.RUN); cool = 0.0
 		M.FALL:
 			sink += 24.0 * d; velocity = velocity.move_toward(Vector3.ZERO, 8.0 * d); global_position += (velocity + Vector3.DOWN * sink) * d
-			if t > 0.62: climb()
+			if not gone_in and global_position.y < -1.6 and world_.swallow(global_position): gone_in = true; model.visible = false
+			if t > 0.62 + 0.25 * float(gone_in): climb()
 		M.HOUR: hour_goes(d / maxf(Engine.time_scale, 0.001))
 	if mode in [M.RUN, M.DASH, M.BLOW]:
 		collision_mask = 1 if mode == M.DASH else 5; velocity.y = 0.0; move_and_slide(); global_position.y = 0.0
@@ -164,7 +165,9 @@ func land() -> void:
 	go_(M.RUN)
 
 ## A fall costs a moment, never health.
+var gone_in := false                              # into fire: for a moment there is nothing of you to see
 func climb() -> void:
+	if gone_in: gone_in = false; model.visible = true; Fx.burst(world_.keep(firm, 0.7) + Vector3.UP * 0.8, Color("#3a2b28"), 16, 1.5, 0.15, Vector3.UP, 40.0, -1.6, 1.3)
 	global_position = world_.keep(firm, 0.7); velocity = Vector3.ZERO; sink = 0.0; guard = maxf(guard, 0.9); go_(M.RUN); cape.settle(); Fx.dust(global_position, 10, 2.2); Sfx.play("land", -8)
 
 # ------------------------------------------------------------------ the sword
@@ -278,6 +281,8 @@ func start_cut() -> void:
 	brush(from - dir * 0.6, from + dir * maxf(from.distance_to(to) + 1.4, v.length() + 1.8 if on else 0.0), 0.95)
 
 func bite_it() -> void:
+	var hit_: bool = world_.cut_things(from, to, struck.dir)
+	if not struck.on: if hit_: Fx.hitstop(90); Fx.shake(0.5)
 	if not struck.on: return
 	var dir: Vector3 = struck.dir; var first: Creature = struck.foe; if is_instance_valid(first): first.cut(dir, CUT); drink(9.0)
 	for f: Creature in world_.foes.duplicate():     # and whatever else stood in the way of the brush
