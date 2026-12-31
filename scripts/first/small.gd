@@ -59,6 +59,12 @@ func bowled(dir: Vector3, n: float) -> void:              # one of its own has r
 	if not dead: bumped(dir)
 func hurt(n: float, push: Vector3) -> void:
 	hp -= n; if hp <= 0.0: shove = push; finish()
+## It stands in a fire you have left on the ground.
+func scorch(dir: Vector3) -> void:
+	if bait: dead = true; world.burn_up(self); return
+	if not stands(): return
+	if asleep: world.stir(self)
+	flash = 1.0; Sfx.play("burn", -9, 0.12); Fx.burst(global_position + Vector3.UP * 0.5, Color("#ffb45e"), 12, 4.0, 0.045, Vector3.UP, 55.0, -1.5, 0.7); hurt(3.0, dir * 5.0)
 func to_me() -> Vector3: var v: Vector3 = world.me.global_position - global_position; v.y = 0; return v
 func turn_to(v: Vector3, rate: float, d: float) -> void: if v.length() > 0.05: facing = Fx.turn(facing, v, 1.0 - exp(-rate * d))
 func sees() -> bool:
@@ -116,7 +122,7 @@ func flight() -> Array: return [11.0, 1]                  # how far, and how oft
 ## The light is out and goes home at once; what is left of it flies on.
 func fling(dir: Vector3) -> void:
 	dead = true; hp = 0.0; collision_layer = 0; wisp.visible = false; pool.visible = false; velocity = Vector3.ZERO; ended()
-	husk = {"dir": dir, "left": flight()[0], "turns": flight()[1], "hit": [self], "puff": 0.0, "sink": 0.0, "t": 0.0, "yaw": model.rotation.y, "big": model.scale}; thrown()
+	husk = {"dir": dir, "left": flight()[0] * (1.0 + 0.5 * world.throw_more), "turns": flight()[1] + world.throw_more, "hit": [self], "puff": 0.0, "sink": 0.0, "t": 0.0, "yaw": model.rotation.y, "big": model.scale}; thrown()
 	Sfx.play("wknock", 1, 0.06); for i in 3: Fx.trail(global_position, global_position + dir * 4.6, i)
 	get_tree().call_group("litter", "gust", global_position, 2.4, 4.0); homing(global_position + Vector3.UP); fell.emit(self)
 func thrown() -> void: pass
@@ -138,7 +144,7 @@ func fly(d: float) -> void:
 			if f in husk.hit or not f is Small or not f.near(q, was, 0.45): continue
 			husk.hit.append(f); strike(f as Small); if husk.is_empty(): return
 			break
-		q = was + husk.dir * s
+		q = was + husk.dir * s; world.brush_by(q, 0.75, husk.dir)
 		if not world.empty(q):
 			if husk.turns < 1: crash(); return
 			husk.turns -= 1; husk.left *= 0.8; var bx: bool = not world.empty(Vector3(q.x, 0, was.z)); var bz: bool = not world.empty(Vector3(was.x, 0, q.z)); var v: Vector3 = husk.dir

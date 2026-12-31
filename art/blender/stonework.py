@@ -147,5 +147,28 @@ def build(A):
             for k in range(4): I.stroke([(x+u+.045*k, y-.128, h+.02), (x+u+.05*k+(k-1.5)*.012, y-.128, h+.15-.02*abs(k-1.5))], .028, .002, .2, color=hexc("#8a3036"))
             I.stroke([(x+u-.02, y-.128, h-.03), (x+u+.16, y-.128, h-.03)], .085, .003, .2, color=hexc("#8a3036"))
         ground_box(x, y, 1.75, .42)
-    make = dict(crate=crate, masonry=masonry, candles=candles, cairn=cairn, bell=bell, hearth=hearth, names=names, statue=statue, gate=gate, banner=banner, stall=stall, bench=bench, cage=cage, shut=shut, barrel=barrel, cart=cart)
+    def grave(x, z, kind, lean):
+        """A stone for somebody: 0 round at the top, 1 broken off, 2 a tall post, 3 two that lean on each other. Nothing is written on them that can still be read."""
+        y = -z; I = ink(x, y); col = shade(STONE, R.uniform(.80, .98)); w, h, d = R.uniform(.78, .98), R.uniform(1.15, 1.5), .26; yaw = R.uniform(-.22, .22)
+        def slab(cx, cy, w, h, tilt, top, back=.06):
+            X = Matrix.Translation((cx, cy, -.08)) @ Matrix.Rotation(yaw, 4, 'Z') @ Matrix.Rotation(tilt, 4, 'Y') @ Matrix.Rotation(-back, 4, 'X')
+            if top == "round": o = [(-w/2, 0), (-w/2*1.02, h*.66)]+[(-math.cos(a)*w/2*(1.02 if a < 1 else 1), h*.66+math.sin(a)*h*.34) for a in [k*math.pi/8 for k in range(1, 8)]]+[(w/2*1.02, h*.66), (w/2, 0)]
+            elif top == "broken": o = [(-w/2, 0), (-w/2*1.02, h*.78), (-w*.30, h*.66), (-w*.12, h*.70), (w*.06, h*.46), (w*.24, h*.50), (w/2*1.0, h*.34), (w/2, 0)]
+            else: o = [(-w/2, 0), (-w/2*.86, h*.86), (0, h), (w/2*.86, h*.86), (w/2, 0)]
+            o = [(u+R.uniform(-.02, .02), v+(R.uniform(-.02, .02) if v > 0 else 0)) for u, v in o]; n = len(o); V = [X @ Vector((u, s, v)) for s in (-d/2, d/2) for u, v in o]
+            I.mesh(V, [list(range(n))]+[list(range(2*n-1, n-1, -1))]+[[(k+1) % n, k, n+k, n+(k+1) % n] for k in range(n)], [col, shade(col, .6)]+[shade(col, 1.12 if .15 < k/n < .8 else .62) for k in range(n)], False, .034)
+            f = lambda u, v: X @ Vector((u, -d/2-.012, v)); m = h*(.62 if top != "broken" else .40)
+            for k in range(R.randint(2, 4)):                      # what the weather has left of a name
+                v = m-.14*k; u = -w*.30
+                while u < w*.28: l = R.uniform(.04, .13); I.stroke([f(u, v), f(min(u+l, w*.32), v+R.uniform(-.02, .02))], .014, .003, .4, color=shade(col, .42)); u += l+R.uniform(.03, .09)
+            for k in range(6): u = -w*.42+k*.055; I.stroke([f(u, .10), f(u+.13, .34+.03*k)], .011, .004, .5)            # shaded low on one side, like everything here
+            I.stroke([f(w*.1, h*(.60 if top != "broken" else .40)), f(w*.2, h*.36), f(w*.08, h*.2)], .016, .012, .6)
+        if kind == 0: slab(x, y, w, h, lean, "round")
+        elif kind == 1:
+            slab(x, y, w, h*1.1, lean, "broken"); block(x+.62, y-.30, 0, (.5, .42, .2), shade(STONE, .85), chops=5, chop=.3, tilt=.2, yaw=.5, hatch=1, cracks=0)
+        elif kind == 2: block(x, y, 0, (.86, .8, .3), shade(STONE, .82), chops=3, chop=.14, tilt=.03); d = .40; slab(x, y, .46, 2.15, lean, "post", .02)
+        else: slab(x-.34, y+.12, w*.86, h, .16+lean, "round"); slab(x+.38, y-.05, w*.8, h*.88, -.20+lean, "round")
+        for k in range(4): a = R.uniform(0, 6.28); q = R.uniform(.5, .8); block(x+math.cos(a)*q, y+math.sin(a)*q*.5-.1, 0, (R.uniform(.14, .26), R.uniform(.12, .2), R.uniform(.07, .14)), shade(STONE, R.uniform(.7, .95)), chops=4, chop=.3, tilt=.15, yaw=R.uniform(0, 3), hatch=0, cracks=0, ivy=False)
+        ground_box(x, y, .46 if kind != 3 else .78, .26)
+    make = dict(grave=grave, crate=crate, masonry=masonry, candles=candles, cairn=cairn, bell=bell, hearth=hearth, names=names, statue=statue, gate=gate, banner=banner, stall=stall, bench=bench, cage=cage, shut=shut, barrel=barrel, cart=cart)
     for name, *args in A.P.SETS: make[name](*args)

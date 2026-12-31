@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://sdbgon6mh7wh"
-path="res://.godot/imported/lowlight.glb-b629d28d31b1e42bb0671798a93e40aa.scn"
+uid="uid://bmeiyv5xo6cey"
+path="res://.godot/imported/lowlight_3.glb-b4904247643e057680cbf446af9cb931.scn"
 
 [deps]
 
-source_file="res://assets/models/lowlight.glb"
-dest_files=["res://.godot/imported/lowlight.glb-b629d28d31b1e42bb0671798a93e40aa.scn"]
+source_file="res://assets/models/lowlight_3.glb"
+dest_files=["res://.godot/imported/lowlight_3.glb-b4904247643e057680cbf446af9cb931.scn"]
 
 [params]
 

@@ -1,5 +1,6 @@
 """Dresses any floor plan as inked ruins over a drop: stonework, or with THEME = "field" earth and timber (field.py).
 python art/blender/build_area.py viaduct      art/levels/<name>.py -> assets/models/<name>.glb + .json, assets/ui/map_<name>.png
+python art/blender/build_area.py lowlight 2   a plan with PARTS is built in pieces, side by side: 0, 1, 2 ... each make <name>_<n>.glb, "data" makes the .json, the proof and the map
 Needs bpy, numpy, scipy, shapely, pillow. Blender axes: x right, y away from the camera (= -z in the game), z up."""
 import sys, os, math, random, json, base64, importlib, time
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = [HERE, os.path.join(HERE, "../levels")]
@@ -15,6 +16,11 @@ if THEME == "field": import field
 else: import stonework
 STONE, DARK, FLOOR, EARTH = hexc("#786e59"), hexc("#565148"), hexc("#7b7056"), hexc("#554b3d")
 CELL = 14.0; inks = {}; solid = [[], []]; colliders = []
+PART = sys.argv[2] if len(sys.argv) > 2 else ""; BOX = P.PARTS[int(PART)] if PART.isdigit() else None
+def mine(x, y):
+    """Does this piece of ground belong to the file being built? Goes by the cell, so that the pieces meet without a seam."""
+    if not PART: return True
+    a, b = (int(x//CELL)+.5)*CELL, (int(-y//CELL)+.5)*CELL; return BOX is not None and BOX[0] <= a < BOX[2] and BOX[1] <= b < BOX[3]
 def ink(x, y, kind="Stone"):
     k = (kind, int(x//CELL), int(-y//CELL))
     if k not in inks: inks[k] = Ink(len(inks)+1)
@@ -23,13 +29,15 @@ def remember(V, F): b = len(solid[0]); solid[0].extend(tuple(v) for v in V); sol
 def block(x, y, z, size, col=STONE, coll=False, ivy=True, kind="Stone", **kw):
     top = z+size[2]; inkkit.STEP[0] = .24 if top > -1 else .6
     if top < -1.1: kw.update(hatch=0 if top < -1.8 else min(1, kw.get("hatch", 2)), cracks=0, chops=min(4, kw.get("chops", 5)))       # half lost in the mist
-    V, F, foot = ink(x, y, kind).chunk((x, y, z), size, col, R.randrange(10**6), **kw); inkkit.STEP[0] = .16
+    seed = R.randrange(10**6)
+    if not mine(x, y) and not (PART == "data" and (coll or ivy and top > -1.6)): inkkit.STEP[0] = .16; return
+    V, F, foot = ink(x, y, kind).chunk((x, y, z), size, col, seed, **kw); inkkit.STEP[0] = .16
     if ivy: remember(V, F)
     if coll: colliders.append(foot)
 
 # ---------------------------------------------------------------- the floor, as one outline
-flip = lambda pts: Polygon([(x, -z) for x, z in pts])
-bridges = {k: (flip(q), d) for k, (q, d) in P.BRIDGES.items()}; courts = [flip(c) for c in P.COURTS.values()]; fall = flip(P.FALLING) if hasattr(P, "FALLING") else None
+flip = lambda pts: Polygon([(x, -z) for x, z in pts]); turn = lambda g: shapely.transform(g, lambda a: a*[1, -1])
+bridges = {k: (flip(q), d) for k, (q, d) in P.BRIDGES.items()}; courts = [flip(c) for c in P.COURTS.values()]+([turn(P.FLOOR)] if hasattr(P, "FLOOR") else []); fall = flip(P.FALLING) if hasattr(P, "FALLING") else None
 floor = unary_union(courts+[b for b, _ in bridges.values()]).buffer(0); deck = unary_union([b for b, _ in bridges.values()]).buffer(.02)
 parts = list(floor.geoms) if floor.geom_type == "MultiPolygon" else [floor]
 
@@ -50,12 +58,13 @@ def draw(pts, w, gap=.1, wob=.012, taper=.12):
     """One brush line on the paving, only where there is paving."""
     g = LineString(pts).intersection(inner)
     for l in getattr(g, "geoms", [g]):
-        if l.geom_type == "LineString" and l.length > .12: c = list(l.coords); ink(*c[0], "Floor").stroke([(x, y, Z) for x, y in c], w, wob, taper, .26, gap)
+        if l.geom_type == "LineString" and l.length > .12 and mine(*l.coords[0]): c = list(l.coords); ink(*c[0], "Floor").stroke([(x, y, Z) for x, y in c], w, wob, taper, .26, gap)
 def pave(poly, target=None):
     for q in slabs:
         g = Polygon(q).intersection(poly)
         for piece in getattr(g, "geoms", [g]):
             if piece.geom_type != "Polygon" or piece.area < .02: continue
+            if not mine(q[0][0], q[0][1]) and not target: R.random(); R.random(); R.random(); continue          # the dice fall the same way in every part
             c = list(shapely.geometry.polygon.orient(piece).exterior.coords)[:-1]; tone = 1+R.uniform(-.055, .05); col = tuple(v*tone*k for v, k in zip(FLOOR, (1, 1+R.uniform(-.012, .012), 1+R.uniform(-.03, .02))))
             (target or ink(q[0][0], q[0][1], "Floor")).mesh([(x, y, 0) for x, y in c], [list(range(len(c)))], col, hull=0, mat="floor")
 if THEME == "stone": pave(floor)
@@ -72,10 +81,17 @@ for q in slabs if THEME == "stone" else []:
     for _ in range(R.randint(0, 3)): x, y = cen[0]+R.uniform(-.35, .35)*sx, cen[1]+R.uniform(-.35, .35)*sy; draw([(x, y), (x+R.uniform(-.1, .1)+.07, y+R.uniform(-.06, .06))], .016, 0)
 
 # ---------------------------------------------------------------- the rim, and the stone under it
+def simple(g):
+    """The same area in pieces without holes, none larger than a cell."""
+    for q in getattr(g, "geoms", [g]):
+        if q.geom_type != "Polygon" or q.area < .05: continue
+        x0, y0, x1, y1 = q.bounds
+        if not q.interiors and (not PART or max(x1-x0, y1-y0) <= CELL*1.5): yield q; continue
+        a, b = (box(x0, y0, (x0+x1)/2, y1), box((x0+x1)/2, y0, x1, y1)) if x1-x0 > y1-y0 else (box(x0, y0, x1, (y0+y1)/2), box(x0, (y0+y1)/2, x1, y1)); yield from simple(q.intersection(a)); yield from simple(q.intersection(b))
 def core(poly, top, bottom, inset, col):
     q = poly.buffer(-inset).simplify(.1)
-    for g in getattr(q, "geoms", [q]):
-        if g.is_empty: continue
+    for g in simple(q):
+        if not mine(*g.centroid.coords[0]): continue
         c = list(shapely.geometry.polygon.orient(g).exterior.coords)[:-1]; n = len(c); V = [(x, y, z) for z in (bottom, top) for x, y in c]; cx, cy = g.centroid.coords[0]
         ink(cx, cy).mesh(V, [[k, (k+1) % n, n+(k+1) % n, n+k] for k in range(n)], col, hull=0)
 def along(line, step):
@@ -83,9 +99,8 @@ def along(line, step):
     while s < L-.2:
         l = min(step*R.uniform(.75, 1.3), L-s); a, b = line.interpolate(s), line.interpolate(s+l); s += l
         if math.dist(a.coords[0], b.coords[0]) > .2: yield (a.x, a.y), (b.x, b.y)
-for part in parts if THEME == "stone" else []:
-    ring = shapely.geometry.polygon.orient(part).exterior
-    core(part.difference(deck.buffer(.3)), -.35, -8, .55, shade(DARK, .5)); core(part, -.02, -.5, .16, shade(DARK, .7))
+for part in parts if THEME == "stone" else []: core(part.difference(deck.buffer(.3)), -.35, -8, .55, shade(DARK, .5)); core(part, -.02, -.5, .16, shade(DARK, .7))
+for ring in [q for part in parts for o in [shapely.geometry.polygon.orient(part)] for q in (o.exterior, *o.interiors)] if THEME == "stone" else []:
     for a, b in along(ring, 1.0):
         x, y = (a[0]+b[0])/2, (a[1]+b[1])/2; tx, ty = b[0]-a[0], b[1]-a[1]; l = math.hypot(tx, ty); n = (ty/l, -tx/l); yaw = math.atan2(ty, tx)
         if R.random() < .90: w = R.uniform(.46, .66); block(x-n[0]*.18, y-n[1]*.18, -.42, (l*1.02, w, .42+R.uniform(.03, .10)), shade(STONE, R.uniform(.88, 1.04)), chops=3, chop=.16, tilt=.03, yaw=yaw+R.uniform(-.05, .05), hatch=1, cracks=.6, ink=.021)
@@ -149,6 +164,7 @@ for pts, h in P.WALLS:
         for i in range(n): u = (i+.5)/n; block(a[0]+(b[0]-a[0])*u, -(a[1]+(b[1]-a[1])*u), 0, (L/n*.98, .5*R.uniform(.9, 1.1), h*R.uniform(.75, 1.15)), coll=True, chops=3, chop=.12, tilt=.03, yaw=-math.atan2(b[1]-a[1], b[0]-a[0])+R.uniform(-.04, .04))
 for x, z, w, d, h in getattr(P, "ROCKS", []): block(x, -z, 0, (w, d, h), shade(DARK, R.uniform(.82, 1.0)), coll=True, chops=7, chop=.42, tilt=.16, yaw=R.uniform(-.5, .5), taper=.12, hatch=2)
 def tree(x, y, h, r0, seed, depth=3):
+    if not mine(x, y) and PART != "data": return
     T = ink(x, y, "Tree"); r = random.Random(seed); bark, black = hexc("#6a5042"), hexc("#241c18"); b = Vector((x, y, 0)); lean = -.25 if seed % 2 else .28
     def limb(p, d, L, rad, lvl):
         n = 6 if lvl == 0 else 4; pts, rr = [p], [rad*1.6 if lvl == 0 else rad]
@@ -182,8 +198,8 @@ colliders = [c for c in colliders if len(c) > 2]
 # ---------------------------------------------------------------- ivy
 bvh = BVHTree.FromPolygons(*solid); fv = []; ff = []
 view = Vector((0, .68, -.73)); ivy, grid = [], {}
-for x, z, sp, n in P.IVY:
-    e = floor.exterior if floor.geom_type == "Polygon" else min((q.exterior for q in parts), key=lambda q: q.distance(Point(x, -z))); hang = e.distance(Point(x, -z)) < .45 and -z < e.interpolate(e.project(Point(x, -z))).y+.5 and not any(abs(x-a)+abs(z-b) < 1 for a, b, _, _ in P.PILLARS)
+for x, z, sp, n in P.IVY if PART in ("", "data") else []:
+    e = min((r for q in parts for r in (q.exterior, *q.interiors)), key=lambda r: r.distance(Point(x, -z))); hang = e.distance(Point(x, -z)) < .45 and -z < e.interpolate(e.project(Point(x, -z))).y+.5 and not any(abs(x-a)+abs(z-b) < 1 for a, b, _, _ in P.PILLARS)
     for _ in range(int(n*3.0)):
         u, v = R.gauss(0, sp*.55), R.gauss(0, .55); q = Vector((x+u, -z+(R.uniform(-.1, .5) if hang else v*.8), (.2-abs(R.gauss(0, 1.15))) if hang else R.uniform(0, 1.9)*max(0, 1-abs(u)/sp)))
         h, nn, _, _ = bvh.ray_cast(q-view*6, view)
@@ -200,21 +216,28 @@ for x, z, sp, n in P.IVY:
         grid.setdefault(c, []).append((p, s)); ivy.append([round(k, 3) for k in (p.x, p.z, -p.y, nn.x, nn.z, -nn.y, s, R.uniform(-.9, .9), R.random())])
 
 # ---------------------------------------------------------------- out
-for (kind, i, j), I in inks.items(): I.build(f"{kind}_{i}_{j}")
-for i, f in enumerate(colliders):
+if PART != "data":
+    for (kind, i, j), I in inks.items():
+        if not PART or BOX[0] <= (i+.5)*CELL < BOX[2] and BOX[1] <= (j+.5)*CELL < BOX[3]: I.build(f"{kind}_{i}_{j}")
+own = [f for f in colliders if not PART or BOX and mine(*np.mean(f, 0))] if PART != "data" else []
+for i, f in enumerate(own):
     f = np.array(f); h = f[ConvexHull(f).vertices]; n = len(h); me = bpy.data.meshes.new("c"); me.from_pydata([(x, y, z) for z in (-.5, 3) for x, y in h], [], [[k, (k+1) % n, n+(k+1) % n, n+k] for k in range(n)]+[[n-1-k for k in range(n)], [n+k for k in range(n)]]); bpy.context.collection.objects.link(bpy.data.objects.new(f"Solid{i:03d}-convcolonly", me))
-export(os.path.join(OUT, "models", NAME+".glb"))
+if PART != "data": export(os.path.join(OUT, "models", NAME+("_"+PART if PART else "")+".glb"))
+if PART.isdigit(): print("OK", NAME, "part", PART, "tris", sum(len(f)-2 for I in inks.values() for f in I.F), "cells", len(inks), "%.0fs" % (time.time()-T0)); sys.stdout.flush(); os._exit(0)
 # how far every point is from the edge: + on stone, - over the drop. The game walks, slides and leaps by this.
 Q = 4; w, h = P.SIZE[0]*Q, P.SIZE[1]*Q; X, Y = np.meshgrid((np.arange(w)+.5)/Q, -(np.arange(h)+.5)/Q); pts = shapely.points(X, Y)
 d = shapely.distance(floor.boundary, pts)*np.where(shapely.contains(floor, pts), 1, -1); enc = np.clip(d*32+128, 0, 255).astype(np.uint8)
 json.dump({"size": P.SIZE, "q": Q, "edge": base64.b64encode(enc.tobytes()).decode(), "fall": [round(v, 3) for v in (fall.bounds[0], -fall.bounds[3], fall.bounds[2], -fall.bounds[1])] if fall else [], "mark": P.MARK, "ivy": ivy, "grass": P.GRASS, "perches": P.PERCHES,
-    "exits": P.EXITS, "fore": P.FORE, "covers": getattr(P, "COVERS", []), **(field.data(sys.modules[__name__]) if THEME == "field" else {})}, open(os.path.join(OUT, "models", NAME+".json"), "w"))
+    "exits": P.EXITS, "fore": P.FORE, "covers": getattr(P, "COVERS", []), "parts": len(getattr(P, "PARTS", [])), **(field.data(sys.modules[__name__]) if THEME == "field" else {})}, open(os.path.join(OUT, "models", NAME+".json"), "w"))
 import prove; prove.check(P, enc.reshape(h, w)/32.0-4.0, Q, [[(x, -y) for x, y in c] for c in colliders])
 from PIL import Image, ImageDraw          # the chart, 5 pixels to a unit
 k = 3; s = 5*k; im = Image.new("RGBA", (P.SIZE[0]*s, P.SIZE[1]*s)); D = ImageDraw.Draw(im); ox = oy = 0
 at = lambda g: [(ox+x*s, oy-y*s) for x, y in g.exterior.coords]; 
 for grow, col in ((.95, "#0d0b0a"), (.60, "#d9c08c"), (.14, "#0d0b0a"), (-.10, "#6f6754")):
-    g = whole.buffer(grow)
-    for q in getattr(g, "geoms", [g]): D.polygon(at(q), fill=col)
+    g = whole.buffer(grow); mask = Image.new("L", im.size); M = ImageDraw.Draw(mask)
+    for q in getattr(g, "geoms", [g]):
+        M.polygon(at(q), fill=255)
+        for h in q.interiors: M.polygon(at(Polygon(h)), fill=0)
+    im.paste(Image.new("RGBA", im.size, col), mask=mask)
 im.resize((P.SIZE[0]*5, P.SIZE[1]*5), Image.LANCZOS).save(os.path.join(OUT, "ui", f"map_{NAME}.png"))
 print("OK", NAME, "slabs", len(slabs), "ivy", len(ivy), "colliders", len(colliders), "stumps", stumps, "tris", sum(len(f)-2 for I in inks.values() for f in I.F), "cells", len(inks), "%.0fs" % (time.time()-T0))

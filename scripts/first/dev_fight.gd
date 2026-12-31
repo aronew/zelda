@@ -23,7 +23,7 @@ var wob_t := 0.0
 var from_t := 0
 
 func _ready() -> void:
-	w = Fx.world; me = w.me; it = w.it; me.bot = self; w.quiet = true; Air.on = false
+	w = Fx.world; me = w.me; it = w.get("it"); me.bot = self; w.quiet = true; Air.on = false
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--play="): kind = a.substr(7)
 		if a.begins_with("--fights="): fights = int(a.substr(9))

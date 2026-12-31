@@ -11,7 +11,6 @@ var flames := FULL                                # flames you have; there are m
 const SAFE := 2.4                                 # after a hit nothing can hurt you for this long
 const EDGE := 1.1                                 # how long the cut waits for you
 const CUT := 15                                   # one of its eight lights, exactly
-const MEND := 4                                   # so many lights brought home make one of your flames
 enum M { RUN, DASH, CUT, FALL, DOWN }
 signal cut_landed
 
@@ -30,6 +29,11 @@ var shove := Vector3.ZERO
 var kickback := 0.0
 var shooting := 0.0
 var auto := false                                 # aim by itself: keys only, or a phone
+var share := 4                                    # so many lights brought home make one of your flames
+var aflame := false                               # what you dash through catches fire
+var candle := false                               # every fourth spark is a great one
+var mirror := false                               # what you dash through flies back
+var holding := false                              # something new, up over your head
 var stats := {"hits": 0, "cuts": 0, "sparks": 0, "dashes": 0, "falls": 0, "swings": 0, "by": {}}
 var bot: Object = null                            # a test player writes these instead of the keys
 var bot_move := Vector3.ZERO
@@ -107,6 +111,7 @@ func _physics_process(d: float) -> void:
 				elif reload <= 0.0: spark()
 		M.DASH:
 			var u0 := clampf((t - d) / DASH.time, 0.0, 1.0); var u1 := clampf(t / DASH.time, 0.0, 1.0); velocity = way * DASH.dist * (covered(u1) - covered(u0)) / d
+			world_.dash_over(global_position, way)
 			if t < 0.34: for f: Creature in world_.foes: if f.near(global_position, global_position, 0.34): f.bumped(way)
 			if ready_cut > 0.0 and t > 0.14 and want_fire(): start_cut()
 			elif t >= DASH.time or t >= DASH.free and (dir.length() > 0.3 or queued > 0.0) and not (world_.far_dash and world_.ground(global_position) < 0.30): land()       # over a drop it always goes its full length
@@ -125,7 +130,7 @@ func _physics_process(d: float) -> void:
 	RenderingServer.global_shader_parameter_set("hero_pos", global_position)
 
 func start_dash(dir: Vector3) -> void:
-	queued = 0.0; way = dir.normalized() if dir.length() > 0.15 else facing; facing = way; stats.dashes += 1; slipped = false; go_(M.DASH)
+	queued = 0.0; way = dir.normalized() if dir.length() > 0.15 else facing; facing = way; stats.dashes += 1; slipped = false; go_(M.DASH); world_.dash_begins()
 	Sfx.play("whisk", -5, 0.08); Fx.dust(global_position, 9, 2.8); get_tree().call_group("litter", "gust", global_position, 1.6, 3.4); streaks()
 func streaks() -> void: for i in 3: Fx.trail(global_position, global_position + way * 3.6, i)
 
@@ -144,7 +149,8 @@ func climb() -> void:
 # ------------------------------------------------------------------ the lantern
 func spark() -> void:
 	reload = RELOAD; shooting = 0.45; stats.sparks += 1; var at := global_position + aim * 0.55
-	world_.bolts.add(at, aim * SPARK_SPEED, Bolts.YOURS, 0.12, 0.85, 0.80); kickback = 1.0
+	var b: Bolts.Bolt = world_.bolts.add(at, aim * SPARK_SPEED, Bolts.YOURS, 0.12, 0.85, 0.80); kickback = 1.0
+	if candle and stats.sparks % 4 == 0 and b: b.great = true; b.harm = 2; b.r = 0.25; kickback = 1.5; Sfx.play("kindle", -7, 0.1)
 	Sfx.play("spark%d" % randi_range(1, 3), -9, 0.08); Fx.strike(at + Vector3.UP * 0.8, aim, 0.26, Color("#ffc46a"), 0.07); Fx.kick(-aim, 0.018)
 
 # ------------------------------------------------------------------ the held breath
@@ -152,10 +158,14 @@ func spark() -> void:
 func meet(b: Bolts.Bolt, was: Vector3) -> bool:
 	var p := global_position; var c := Geometry3D.get_closest_point_to_segment(p, was, b.p); var l := Vector2(p.x - c.x, p.z - c.z).length()
 	if mode == M.DASH and t < 0.30:
-		if l < 0.62 and not b.seen: b.seen = true; if b.v.normalized().dot(way) < -0.30: slip()       # into it, not away from it
+		if l < 0.62 and not b.seen: b.seen = true; if b.v.normalized().dot(way) < -0.30: slip(); if mirror: turn_back(b)       # into it, not away from it
 		return false
 	if l > 0.24 + b.r: return false
 	return take_hit(b.p - b.v.normalized(), 1, 2.0) == "hit"
+
+## What was thrown at you goes back to somebody, twice as hard.
+func turn_back(b: Bolts.Bolt) -> void:
+	var it: Creature = world_.lined(global_position, -b.v.normalized(), 14.0); b.v = (flat_to(it) if it else -b.v.normalized()) * maxf(14.0, b.v.length() * 1.5); b.kind = Bolts.YOURS; b.harm = 2; b.r = 0.20; b.life = 1.3; b.age = 0.0; b.p = global_position + Vector3.ZERO; Sfx.play("kindle", 0, 0.08); Fx.strike(global_position + Vector3.UP * 0.8, b.v.normalized(), 0.7, Color("#ffe2ad"), 0.14)
 
 ## You went through what was meant for you. The world holds its breath, and the next press is the sword.
 func slip() -> void:
@@ -216,7 +226,7 @@ func gather() -> void: kickback = 1.6; glow.light_energy += 1.6; Sfx.play("whome
 ## What comes home mends you: four lights, one flame. Not in the Hart's court.
 func warm_up() -> void:
 	if not world_.mends() or hp <= 0 or hp >= flames: return
-	embers += 1; if embers < MEND: return
+	embers += 1; if embers < share: return
 	embers = 0; hp += 1; hp_changed.emit(hp); world_.hud.hurt = 0.0; Sfx.play("kindle", -3, 0.05); Fx.burst(lan.global_position, Color("#ffb45e"), 16, 3.4, 0.04, Vector3.UP, 85.0, -1.0, 0.7)
 
 func stand_up(p: Vector3) -> void:
@@ -263,7 +273,8 @@ func pose(d: float) -> void:
 			rate = 60.0; drop = 0.24; yaw = walk; J("Hips", 10, 20); J("Torso", 26, 46); J("Head", -14, -50); J("ArmR", -70, 74, -10); J("ForeR", -6); J("HandR", 78); J("ArmL", 40, 0, 54); J("ForeL", -40); J("LegR", -70, 0, -8); J("ShinR", 66); J("LegL", 52, 0, 8); J("ShinL", 26)
 		M.FALL: J("Torso", -26, 18 * sin(now * 14.0)); J("ArmR", -150, 0, -40 + 30 * sin(now * 21.0)); J("ArmL", -150, 0, 40 + 30 * sin(now * 19.0)); J("LegR", -40 * sin(now * 17.0)); J("LegL", 40 * sin(now * 17.0)); J("ShinR", 50); J("ShinL", 50); model.scale = Vector3.ONE * 0.78 * clampf(1.3 - t * 1.6, 0.05, 1.0)
 		M.DOWN: rate = 12.0; drop = 0.52; J("Torso", 58, 20); J("Head", 30); J("LegR", -80); J("ShinR", 120); J("LegL", -30); J("ShinL", 70); J("ArmR", -40, 0, -50); J("ArmL", -20, 0, 60)
-	if mode == M.RUN and guard > SAFE - 0.28: J("Torso", -22, 14); J("Head", -16); J("ArmR", -30, 0, -58); J("ArmL", -30, 0, 58)
+	if holding: J("Hips", 0); J("Torso", -8); J("Head", -16); J("ArmR", -168, 0, -12); J("ForeR", -14); J("HandR", 20); J("ArmL", -168, 0, 12); J("ForeL", -14)
+	elif mode == M.RUN and guard > SAFE - 0.28 and guard < SAFE + 0.1: J("Torso", -22, 14); J("Head", -16); J("ArmR", -30, 0, -58); J("ArmL", -30, 0, 58)
 	var q := 1.0 - exp(-rate * d)
 	for n in want:
 		if n in ["Lantern", "Shield", "SwordTip"]: continue

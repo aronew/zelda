@@ -1,5 +1,5 @@
 extends Node
-## What the hero carries from place to place. Kept in memory for one sitting; there is no save file yet.
+## What the hero carries from place to place. The first version keeps it for one sitting; the first area of the fresh start writes it down.
 var leap := false            # the Gale Leap: the roll crosses drops
 var ember := false           # the Ember: a slash burns ivy
 var max_hp := 10
@@ -45,5 +45,21 @@ func fetched(to: String) -> void:
 	while not here(to):
 		var p = JavaScriptBridge.eval("window.emberRoad ? window.emberRoad('%s') : ''" % to); l.text = "The road ahead is being drawn\n%s" % (p if p is String else ""); await get_tree().create_timer(0.25, true, false, true).timeout
 	c.queue_free()
+
+## The first area keeps what you have done between two visits. Version goes up when old notes no longer fit the ground.
+const NOTES := "user://lowlight.json"
+const VERSION := 2
+var saving := false
+func save() -> void:
+	if not saving: return
+	var f := FileAccess.open(NOTES, FileAccess.WRITE); if not f: return
+	var i: Image = seen.get("lowlight"); f.store_string(JSON.stringify({"v": VERSION, "done": done.keys(), "rest": [rest.x, rest.z] if rest != null else [], "seen": Marshalls.raw_to_base64(i.save_png_to_buffer()) if i else ""})); f.close()
+	if OS.has_feature("web"): JavaScriptBridge.eval("try{localStorage.setItem('emberfall_lowlight','%d')}catch(e){}" % VERSION)
+func load_notes() -> void:
+	if not FileAccess.file_exists(NOTES): return
+	var n: Variant = JSON.parse_string(FileAccess.get_file_as_string(NOTES)); if not n is Dictionary or n.get("v") != float(VERSION): return
+	for k in n.done: done[k] = true
+	if n.rest.size() == 2: rest = Vector3(n.rest[0], 0, n.rest[1])
+	var i := Image.new(); if n.seen != "" and i.load_png_from_buffer(Marshalls.base64_to_raw(n.seen)) == OK: i.convert(Image.FORMAT_L8); seen["lowlight"] = i
 
 func fresh_start() -> void: leap = false; ember = false; max_hp = 10; hp = 10; done = {}; fuel = 0.0; cinders = 0; gifts = {}; rest = null; entry = ""; seen = {}

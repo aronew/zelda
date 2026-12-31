@@ -118,7 +118,7 @@ func open_sheet() -> void:
 func tell(msg: String, time := 0.0) -> void:
 	if not lore:
 		lore_back = ColorRect.new(); lore_back.mouse_filter = Control.MOUSE_FILTER_IGNORE; var m := ShaderMaterial.new(); m.shader = load("res://shaders/wash.gdshader"); lore_back.material = m; add_child(lore_back); move_child(lore_back, 1); lore = text(29, 0); lore.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; lore.vertical_alignment = VERTICAL_ALIGNMENT_CENTER; move_child(lore, 2)
-	var s := screen(); var w := minf(860.0, s.x - 80.0); lore.set_anchors_preset(Control.PRESET_TOP_LEFT); lore.position = Vector2((s.x - w) / 2, s.y - 226); lore.size = Vector2(w, 96); lore_back.position = Vector2((s.x - w) / 2 - 160, s.y - 246); lore_back.size = Vector2(w + 320, 136); lore.text = msg
+	var s := screen(); var w := minf(1040.0, s.x - 80.0); lore.set_anchors_preset(Control.PRESET_TOP_LEFT); lore.position = Vector2((s.x - w) / 2, s.y - 226); lore.size = Vector2(w, 96); lore_back.position = Vector2((s.x - w) / 2 - 160, s.y - 246); lore_back.size = Vector2(w + 320, 136); lore.text = msg
 	if lore_tween: lore_tween.kill()
 	lore_tween = create_tween().set_parallel(); lore_tween.tween_property(lore, "modulate:a", 1.0, 0.5).from(0.0); lore_tween.tween_property(lore_back, "modulate:a", 1.0, 0.5); lore_tween.chain().tween_interval(time if time > 0.0 else 2.4 + msg.length() * 0.055); lore_tween.chain().tween_property(lore, "modulate:a", 0.0, 0.9); lore_tween.tween_property(lore_back, "modulate:a", 0.0, 0.9)
 

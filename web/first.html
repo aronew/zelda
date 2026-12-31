@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Emberfall: Lowlight</title>
-<meta name="claude:search" content="The first area of Emberfall, a dark place in an inked comic style, seen from above. The dark creatures stole the light; carry it home to the hearth. Throw sparks from a lantern, dash through cold light, and cut with the sword in the moment that earns. Wicks hide under heaps of leaves, Burrs pass for thorn bushes, Mocks for ravens and the Hermit for a statue; the first boss is the Hart, a stag that passes for a dead tree.">
+<meta name="claude:search" content="The first area of Emberfall, a dark place in an inked comic style, seen from above. Explore a loop of old courts, fight creatures that pass for leaf heaps and ravens, win back the great fire and burn through the thorns that kept you out.">
 <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Grenze+Gotisch:wght@600&family=Alegreya+Sans:wght@400;700&display=swap">
 <style>
@@ -22,11 +22,11 @@ div{display:flex;flex-wrap:wrap;gap:12px}.more{background:#121110;color:#e9dcc0;
 <canvas id="canvas" tabindex="0"></canvas>
 <main id="cover">
 <h1>Emberfall: Lowlight</h1>
-<p>They took the light. Bring it home. Clear a place and its lamps burn again; two great lights wait in cages, and the hearth wants them back.</p>
+<p>They took the great fire. Take it back. Thorns close off half of this place and no sword gets through them, but fire does.</p>
 <p>Your lantern throws sparks. Dash straight into what is thrown at you and your sword gets one great cut. When one of them is down, get close and strike: it flies into the others.</p>
 <p class="keys">WASD to move, mouse to aim, hold the left button to fire, Space to dash, M for the map. Without a mouse, hold J and it aims for you. A gamepad works too.</p>
 <p class="thumbs">Walk with your left thumb, dash with your right. The lantern aims and fires by itself. Tap the small map to open it.</p>
-<div><button id="play" disabled>Loading</button><button class="more" value="small" hidden>Practice: the small ones</button><button class="more" value="hart" hidden>Practice: the Hart</button></div>
+<div><button id="play" disabled>Loading</button><button class="more" id="fresh" value="fresh" hidden>Start over</button><button class="more" value="small" hidden>Practice: the small ones</button><button class="more" value="hart" hidden>Practice: the Hart</button></div>
 </main>
 <script src="$GODOT_URL"></script>
 <script>
@@ -34,22 +34,27 @@ div{display:flex;flex-wrap:wrap;gap:12px}.more{background:#121110;color:#e9dcc0;
 const cfg = $GODOT_CONFIG, btn = document.getElementById('play'), more = [...document.querySelectorAll('.more')], cover = document.getElementById('cover');
 const fail = e => { btn.textContent = 'Could not start'; const p = document.createElement('p'); p.textContent = String(e && e.message || e); cover.append(p); };
 // The engine is stored gzipped (39 MB down to 10 MB); unpack it here and hand it to Godot's loader.
+// The game itself comes in two halves, because one file may not be larger than 32 MB.
 let got = 0;
-async function engine() {
-  const r = await fetch('index.wasm.gz'); if (!r.ok) throw new Error('Engine download failed: ' + r.status);
+async function part(name) {
+  const r = await fetch(name); if (!r.ok) throw new Error(name + ' did not arrive: ' + r.status);
   const parts = [], rd = r.body.getReader();
   for (;;) { const { done, value } = await rd.read(); if (done) break; parts.push(value); got += value.length; btn.textContent = 'Loading ' + (got / 1048576).toFixed(1) + ' MB'; }
-  const blob = new Blob(parts), h = new Uint8Array(await blob.slice(0, 2).arrayBuffer());
+  return new Blob(parts);
+}
+async function whole(...names) {
+  const blob = new Blob(await Promise.all(names.map(part))), h = new Uint8Array(await blob.slice(0, 2).arrayBuffer());
   const s = h[0] === 0x1f && h[1] === 0x8b ? blob.stream().pipeThrough(new DecompressionStream('gzip')) : blob.stream();
   return new Response(s).arrayBuffer();
 }
 const miss = Engine.getMissingFeatures({ threads: false });
 if (miss.length) fail('This browser is missing: ' + miss.join(', '));
-else engine().then(buf => {
+else Promise.all([whole('index.wasm.gz'), whole('pack1.pck.gz', 'pack2.pck.gz')]).then(([buf, pack]) => {
   const real = window.fetch;
-  window.fetch = (u, o) => String(u && u.url || u).endsWith('index.wasm') ? Promise.resolve(new Response(buf, { headers: { 'Content-Type': 'application/wasm' } })) : real(u, o);
-  btn.disabled = false; for (const b of more) b.hidden = false; btn.textContent = 'Enter Lowlight'; btn.focus();
-  const start = which => { btn.disabled = true; for (const b of more) b.hidden = true; btn.textContent = 'Lighting the lantern'; cfg.args = which ? ['--', '--fight=' + which] : [];
+  window.fetch = (u, o) => { const n = String(u && u.url || u); return n.endsWith('index.wasm') ? Promise.resolve(new Response(buf, { headers: { 'Content-Type': 'application/wasm' } })) : n.endsWith('index.pck') ? Promise.resolve(new Response(pack)) : real(u, o); };
+  let been = false; try { been = localStorage.getItem('emberfall_lowlight') === '2'; } catch (e) {}
+  btn.disabled = false; for (const b of more) b.hidden = b.id === 'fresh' && !been; btn.textContent = been ? 'Carry on' : 'Enter Lowlight'; btn.focus();
+  const start = which => { btn.disabled = true; for (const b of more) b.hidden = true; btn.textContent = 'Lighting the lantern'; cfg.args = which === 'fresh' ? ['--', '--fresh'] : which ? ['--', '--fight=' + which] : [];
     const game = new Engine(cfg); game.startGame().then(() => { cover.remove(); document.getElementById('canvas').focus(); }, fail); };
   btn.onclick = () => start(''); for (const b of more) b.onclick = () => start(b.value);
 }).catch(fail);

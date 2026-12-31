@@ -4,6 +4,7 @@ const DIST := 20.0
 var edge: PackedByteArray; var ew := 0; var eh := 0; var eq := 4.0
 var fall: Rect2; var bridge_up := true
 var litter: Litter; var fore: Fore; var canopy := "canopy_red"
+var abyss: StandardMaterial3D; var litter_most := 420
 var zoom := DIST; var look := Vector3.INF         # an event may borrow the camera
 @onready var room: Node3D = $Room
 
@@ -78,16 +79,16 @@ func begin() -> void: pass         # what happens here
 func dress() -> void:
 	seed(4); var leaf := leaf_mesh(); var lm := leaf_material(); ivy(data.ivy, leaf, lm)
 	var pts := []
-	while pts.size() < clampi(int(data.size[0] * data.size[1] / 26.0), 120, 420): var p := Vector3(randf() * data.size[0], 0, randf() * data.size[1]); if ground(p) > 0.4: pts.append(p)
+	while pts.size() < clampi(int(data.size[0] * data.size[1] / 26.0), 120, litter_most): var p := Vector3(randf() * data.size[0], 0, randf() * data.size[1]); if ground(p) > 0.4: pts.append(p)
 	litter = Litter.new(); add_child(litter); var fm := lm.duplicate(); fm.set_shader_parameter("sway", 0.0); litter.setup(pts, leaf, fm)
 	var gr := []
 	for g in data.grass: gr.append([g[0], 0, g[1]])
 	grass(gr); drift(Vector3.ZERO, Vector3(11, 0.5, 7), 14)
 	for p in data.perches: var c := Crow.new(); add_child(c); c.setup(flat(p))
 	fore = Fore.new(); add_child(fore); fore.setup(data, canopy)
-	var deep := MeshInstance3D.new(); var dq := PlaneMesh.new(); dq.size = Vector2(400, 300); deep.mesh = dq; deep.position = Vector3(data.size[0] / 2, -7.6, data.size[1] / 2); var dm := StandardMaterial3D.new(); dm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; dm.albedo_color = Color(air_mist.x, air_mist.y, air_mist.z); deep.material_override = dm; deep.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(deep)
+	var deep := MeshInstance3D.new(); var dq := PlaneMesh.new(); dq.size = Vector2(400, 300); deep.mesh = dq; deep.position = Vector3(data.size[0] / 2, -7.6, data.size[1] / 2); var dm := StandardMaterial3D.new(); abyss = dm; dm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; dm.albedo_color = Color(air_mist.x, air_mist.y, air_mist.z); deep.material_override = dm; deep.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(deep)
 	for s in [[-2.7, 0.55, 0.5, 0.0], [-4.3, 0.7, 0.32, 4.0], [-6.4, 0.95, 0.18, 9.0]]:
-		var m := MeshInstance3D.new(); var q := PlaneMesh.new(); q.size = Vector2(150, 110); m.mesh = q; m.position = Vector3(data.size[0] / 2, s[0], data.size[1] / 2); var mat := ShaderMaterial.new(); mat.shader = load("res://shaders/mist.gdshader")
+		var m := MeshInstance3D.new(); var q := PlaneMesh.new(); q.size = Vector2(maxf(150.0, data.size[0] + 50.0), maxf(110.0, data.size[1] + 50.0)); m.mesh = q; m.position = Vector3(data.size[0] / 2, s[0], data.size[1] / 2); var mat := ShaderMaterial.new(); mat.shader = load("res://shaders/mist.gdshader")
 		mat.set_shader_parameter("thick", s[1]); mat.set_shader_parameter("speed", s[2]); mat.set_shader_parameter("seed", s[3]); mat.render_priority = int(s[0]); m.material_override = mat; m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(m)
 	for m: MeshInstance3D in room.find_children("Tree*", "MeshInstance3D", true, false):
 		for i in m.mesh.get_surface_count(): var b: ShaderMaterial = m.mesh.surface_get_material(i).duplicate(); b.set_shader_parameter("tree_bend", 1.0); m.set_surface_override_material(i, b)

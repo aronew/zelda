@@ -15,7 +15,7 @@ func setup(a: Node3D, toon_mat: Material) -> void:
 	anchor = a; top_level = true; mesh = im; global_transform = Transform3D.IDENTITY
 	toon = toon_mat.duplicate(); toon.shader = preload("res://shaders/toon_twosided.gdshader"); ink = preload("res://shaders/hull_twosided.tres")
 	for r in R: for c in C: pts.append(pin(c) + anchor.global_basis.z * -0.05 * r + Vector3.DOWN * LEN * r)
-	old = pts.duplicate(); custom_aabb = AABB(Vector3(-20, -12, -20), Vector3(140, 20, 120))
+	old = pts.duplicate(); custom_aabb = AABB(Vector3(-20, -12, -20), Vector3(270, 20, 170))
 
 func pin(c: int) -> Vector3:
 	var u := float(c) / (C - 1) * 2.0 - 1.0

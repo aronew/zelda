@@ -16,7 +16,7 @@ float shape(vec2 p, float k, float t) {      // p.x -1..1, p.y 0..1 upward
 void fragment() {
 	float t = floor(air_t * 14.0) / 14.0;       // drawn on twos, like cel animation
 	vec2 p = vec2(UV.x * 2.0 - 1.0, 1.0 - UV.y); p.x -= gale * p.y * (0.75 + 0.15 * sin(t * 17.0)); p.y *= 1.0 + gale * 0.22;
-	float a = shape(p, 1.0, t), b = shape(p * vec2(1.25, 1.1), 0.78, t + 4.0), c = shape(p * vec2(1.6, 1.25), 0.60, t + 9.0);
+	float a = shape(p, 1.0, t) - 1.2 * smoothstep(0.80, 1.0, 1.0 - UV.y), b = shape(p * vec2(1.25, 1.1), 0.78, t + 4.0), c = shape(p * vec2(1.6, 1.25), 0.60, t + 9.0);
 	if (a < 0.0) discard;
 	vec3 col = vec3(0.93, 0.34, 0.10);
 	if (b > 0.0) col = vec3(1.05, 0.60, 0.16);

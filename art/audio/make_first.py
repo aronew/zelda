@@ -88,3 +88,10 @@ d = 2.4; T = t(d); f = 52+16*np.sin(np.pi*T/d)**2; x = np.tanh(2.6*voice(f*(1+.0
 d = 1.7; T = t(d); x = sum(a*bp(n(d), 350*k, 700*k)*np.exp(-((T-c)/w)**2) for k, c, w, a in ((1.0, .35, .22, 1), (1.6, .75, .20, .8), (1.2, 1.15, .24, .7))); save("whisper", hall(x+.25*lp(n(d), 300)*np.sin(np.pi*T/d), 1.0, 1.5, 1.4), .42)
 d = 1.1; x = crackle(d, 12, 55, .4); y = whoomp(d, 95, 3.2); x[:len(y)] += y+.5*bp(n(d), 260, 1200)*np.exp(-((t(d)-.45)/.2)**2); save("keepsake", x, .7)
 print("OK Lowlight")
+
+# ------------------------------------------------ things that break and things that burn
+for i in range(2):
+    d = .46; T = t(d); x = 1.0*bp(n(d), 900+300*i, 5200)*env(d, .0006, 42)+.9*sweep(d, 420-90*i, 150, 40)*env(d, .001, 30)+.6*lp(n(d), 700)*env(d, .001, 24)
+    for k in range(7): m = int(R*(.035+.05*k*g.uniform(.6, 1.2))); L = min(int(R*.05), len(x)-m); x[m:m+L] += g.uniform(.2, .6)*bp(n(.05), 1500, 6500)[:L]*np.exp(-np.arange(L)/R*90)
+    save(f"jar{i+1}", x, .62)
+d = 1.3; x = crackle(d, 60, 71, .8); y = whoomp(d, 120, 2.6); x[:len(y)] += .9*y+.9*bp(n(d), 700, 4200)*np.minimum(1, t(d)/.05)*np.exp(-t(d)*3.2); save("burn", x, .8)

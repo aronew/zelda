@@ -23,7 +23,7 @@ func _ready() -> void:
 
 func _many(m: Mesh, n: int, shader: String) -> MultiMesh:
 	var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.use_colors = true; mm.use_custom_data = true; mm.mesh = m; mm.instance_count = n
-	var i := MultiMeshInstance3D.new(); i.multimesh = mm; var mat := ShaderMaterial.new(); mat.shader = load(shader); i.material_override = mat; i.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; i.custom_aabb = AABB(Vector3(-30, -8, -30), Vector3(150, 22, 120)); add_child(i); return mm
+	var i := MultiMeshInstance3D.new(); i.multimesh = mm; var mat := ShaderMaterial.new(); mat.shader = load(shader); i.material_override = mat; i.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; i.custom_aabb = AABB(Vector3(-30, -8, -30), Vector3(280, 22, 180)); add_child(i); return mm
 
 func hit(p: Vector3, dir: Vector3, power: float) -> void:
 	if amount <= 0.0: return

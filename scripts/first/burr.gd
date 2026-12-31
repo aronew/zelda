@@ -79,7 +79,7 @@ func uncurl() -> void: omen.visible = false; j.Round.visible = false; j.Body.vis
 
 ## It cannot steer. Stone turns it, and so do your sparks, a little.
 func roll(d: float) -> void:
-	facing = road; var was := global_position; var fast: float = lerpf(TUNE.roll, TUNE.slow, ran / TUNE.reach) * minf(1.0, 0.45 + t * 6.0); velocity = road * fast; move_and_slide(); global_position.y = 0; ran += global_position.distance_to(was); puff -= d; spin_v = fast / R
+	facing = road; var was := global_position; var fast: float = lerpf(TUNE.roll, TUNE.slow, ran / TUNE.reach) * minf(1.0, 0.45 + t * 6.0); velocity = road * fast; world.brush_by(global_position + road * 0.6, 0.6, road); move_and_slide(); global_position.y = 0; ran += global_position.distance_to(was); puff -= d; spin_v = fast / R
 	if puff < 0.0: puff = 0.06; Fx.dust(global_position - road * 0.3, 2, 1.6)
 	for i in get_slide_collision_count():
 		var n := get_slide_collision(i).get_normal(); n.y = 0; n = n.normalized()

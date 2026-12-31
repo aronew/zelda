@@ -23,14 +23,17 @@ var lead := Vector3.ZERO
 var calm := NEAR_SMALL                       # how far the camera stands when nothing is up
 var light_r := Vector2(0.92, 0.70)           # how far the lit part reaches, in shares of that
 var far_dash := true                         # a dash over a drop goes its full length even while you hold the direction
+var throw_more := 0                           # a struck body flies further and turns off one more wall
 var quiet := false                           # tests talk, players do not hear it
 @onready var sun: DirectionalLight3D = $Sun
 @onready var env: Environment = $Environment.environment
 
 func _enter_tree() -> void:
-	var r: Node3D = load("res://assets/models/%s.glb" % Game.place).instantiate(); r.name = "Room"; add_child(r); evening = -60.0
+	var r := Node3D.new(); r.name = "Room"; add_child(r); evening = -60.0; var i := 0                      # big ground comes in parts
+	if ResourceLoader.exists("res://assets/models/%s.glb" % Game.place): r.add_child(load("res://assets/models/%s.glb" % Game.place).instantiate())
+	while ResourceLoader.exists("res://assets/models/%s_%d.glb" % [Game.place, i]): r.add_child(load("res://assets/models/%s_%d.glb" % [Game.place, i]).instantiate()); i += 1
 	air_mist = Vector3(0.082, 0.100, 0.118); air_night = Vector3(0.070, 0.074, 0.084)
-	for n in ["spark1", "spark2", "spark3", "chip", "whisk", "inhale", "stroke", "ouch", "kindle", "loose", "snuff", "paw", "bellow", "waken", "crash", "alight", "scrabble", "plunge", "lastbreath", "drums", "wburst", "wtick1", "wtick2", "wtick3", "wswell", "wspit", "wknock", "wbreak", "whome", "bcoil", "broll", "bbounce", "mflap", "mcry", "mdrop", "mstick", "hgrind", "hsit", "hcrack", "catch", "roar", "loosen", "groan", "whisper", "keepsake"]: Sfx.bank[n] = load("res://assets/audio/first/%s.wav" % n)
+	for n in ["spark1", "spark2", "spark3", "chip", "whisk", "inhale", "stroke", "ouch", "kindle", "loose", "snuff", "paw", "bellow", "waken", "crash", "alight", "scrabble", "plunge", "lastbreath", "drums", "wburst", "wtick1", "wtick2", "wtick3", "wswell", "wspit", "wknock", "wbreak", "whome", "bcoil", "broll", "bbounce", "mflap", "mcry", "mdrop", "mstick", "hgrind", "hsit", "hcrack", "catch", "roar", "loosen", "groan", "whisper", "keepsake", "jar1", "jar2", "burn"]: Sfx.bank[n] = load("res://assets/audio/first/%s.wav" % n)
 	super(); dist = NEAR; zoom = NEAR
 
 func bind_keys() -> void:
@@ -109,6 +112,12 @@ func lined(p: Vector3, dir: Vector3, far: float) -> Creature:
 	return best
 func blame() -> String: return culprit if culprit != "" else "shot"
 func hush() -> void: hud.held = 1.0
+## What a world with things in it does when something rushes past them. The practice grounds have none.
+func brush_by(_p: Vector3, _r: float, _dir: Vector3) -> void: pass
+func dash_begins() -> void: pass
+func dash_over(_p: Vector3, _way: Vector3) -> void: pass
+func stone_hit(_what: Object, _b: Bolts.Bolt) -> void: pass
+func burn_up(o: Small) -> void: o.visible = false
 func panel() -> void: hud.flash_panel()
 func crumbs(p: Vector3) -> void: get_tree().call_group("litter", "gust", p, 4.0, 5.0)
 func dropped() -> void: loud = 0.35          # it is gone. Is it?

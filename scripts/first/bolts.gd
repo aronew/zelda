@@ -14,6 +14,9 @@ class Bolt:
 	var kind := ITS
 	var seed_ := 0.0
 	var seen := false          # already dashed through
+	var harm := 1
+	var great := false         # goes through whatever it hits
+	var hit: Array = []
 var all: Array[Bolt] = []
 var world: Node3D
 var dabs: MultiMesh
@@ -29,7 +32,7 @@ func _ready() -> void:
 func many(m: Mesh, shader: String, order: int) -> MultiMesh:
 	var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.use_custom_data = true; mm.mesh = m; mm.instance_count = MAX; mm.visible_instance_count = 0
 	var mat := ShaderMaterial.new(); mat.shader = load(shader); mat.render_priority = order
-	var i := MultiMeshInstance3D.new(); i.multimesh = mm; i.material_override = mat; i.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; i.custom_aabb = AABB(Vector3(-20, -8, -20), Vector3(100, 22, 90)); add_child(i)
+	var i := MultiMeshInstance3D.new(); i.multimesh = mm; i.material_override = mat; i.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; i.custom_aabb = AABB(Vector3(-20, -8, -20), Vector3(260, 22, 170)); add_child(i)
 	return mm
 
 func add(p: Vector3, v: Vector3, kind: float, r := 0.17, life := 3.2, h := 0.72) -> Bolt:
@@ -44,11 +47,14 @@ func tick(d: float) -> void:
 		var was := b.p; b.p += b.v * d; var gone := b.life <= 0.0
 		if not gone:
 			var q := PhysicsRayQueryParameters3D.create(was + Vector3.UP * 0.7, b.p + Vector3.UP * 0.7 + b.v.normalized() * 0.1, 1)
-			if not space.intersect_ray(q).is_empty(): gone = true; pop(b)
+			var stone := space.intersect_ray(q)
+			if not stone.is_empty(): gone = true; pop(b); world.stone_hit(stone.collider, b)
 			elif b.kind == ITS: gone = me.meet(b, was)
 			else:
 				for f: Creature in world.foes:
-					if f.near(b.p, was, b.r): f.take(1, b.v.normalized(), b.p + Vector3.UP * b.h); gone = true; break
+					if f in b.hit or not f.near(b.p, was, b.r): continue
+					f.take(b.harm, b.v.normalized(), b.p + Vector3.UP * b.h); if b.great: b.hit.append(f); continue
+					gone = true; break
 		if gone: all[i] = all[-1]; all.pop_back()
 		else: i += 1
 
