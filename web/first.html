@@ -3,13 +3,13 @@
 <head>
 <meta charset="utf-8">
 <title>Emberfall: Lowlight</title>
-<meta name="claude:search" content="An unhurried walk through dark courts and a graveyard, seen from above in an inked comic style. One sword, strange creatures that look at you before they get up, drops to dash across, teeth for money, a Tailor who sews patches into your coat, and the Hart at the far end.">
+<meta name="claude:search" content="You start in Hell, before the Devil on his throne, climb out of your own grave and walk through a graveyard and dark courts, seen from above in an inked comic style. One sword, strange creatures that look at you before they get up, drops to dash across, teeth for money, a Tailor who sews patches into your coat, and the Hart at the far end.">
 <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Grenze+Gotisch:wght@600&family=Alegreya+Sans:wght@400;700&display=swap">
 <style>
 body{color-scheme:dark;margin:0;background:#121110;color:#e9dcc0;font:17px/1.5 "Alegreya Sans",sans-serif;overflow:hidden}
 canvas{position:fixed;inset:0;width:100%;height:100%;display:block;outline:0;touch-action:none}
-main{position:fixed;inset:0;display:flex;flex-direction:column;justify-content:flex-end;gap:14px;padding:clamp(18px,5vw,56px);box-sizing:border-box;overflow:auto;background:linear-gradient(90deg,#121110f2 0,#121110d0 min(46%,560px),#12111000 min(92%,980px)),url(first.jpg) 70% 30%/cover #121110}
+main{position:fixed;inset:0;display:flex;flex-direction:column;justify-content:flex-end;gap:14px;padding:clamp(18px,5vw,56px);box-sizing:border-box;overflow:auto;background:linear-gradient(90deg,#121110f2 0,#121110d0 min(46%,560px),#12111000 min(92%,980px)),url(first.jpg) 74% 20%/cover #121110}
 main>:first-child{margin-top:auto}
 h1{font:600 clamp(36px,7vw,52px)/1.05 "Grenze Gotisch",serif;margin:0}
 p{margin:0;max-width:44ch;text-wrap:pretty}.thumbs{display:none}@media(hover:none) and (pointer:coarse){.thumbs{display:block}.keys{display:none}}
@@ -22,8 +22,8 @@ div{display:flex;flex-wrap:wrap;gap:12px}.more{background:#121110;color:#e9dcc0;
 <canvas id="canvas" tabindex="0"></canvas>
 <main id="cover">
 <h1>Emberfall: Lowlight</h1>
-<p>You wake in old stone courts under red leaves. Nothing is after you and nothing is locked, so take your time and look around.</p>
-<p>The things that live here go about their own business until they see you. Watch how each one strikes, then answer. They leave teeth behind, and a tailor somewhere to the west takes teeth.</p>
+<p>They have put you to death five times, and you wake in Hell again. You are not in the book down there, so the Devil cannot keep you. The way up ends in your own grave.</p>
+<p>Nothing is locked and nobody is waiting, so take your time. The things that live up there go about their own business until they see you. Watch how each one strikes, then answer.</p>
 <p class="keys">WASD to walk, mouse to aim, left button to strike, hold it and let go to swing all the way round. Space to dash, across drops and straight through what they throw. E to drink, M for the map. Without a mouse, J strikes and aims for you. A gamepad works too.</p>
 <p class="thumbs">Walk with your left thumb, strike and dash with your right. Hold the sword and let go to swing all the way round. Tap the small map to open it.</p>
 <div><button id="play" disabled>Loading</button><button class="more" id="fresh" value="fresh" hidden>Start over</button><button class="more" value="small" hidden>Practice: the small ones</button><button class="more" value="hart" hidden>Practice: the Hart</button></div>
@@ -52,7 +52,7 @@ if (miss.length) fail('This browser is missing: ' + miss.join(', '));
 else Promise.all([whole('index.wasm.gz'), whole('pack1.pck.gz', 'pack2.pck.gz')]).then(([buf, pack]) => {
   const real = window.fetch;
   window.fetch = (u, o) => { const n = String(u && u.url || u); return n.endsWith('index.wasm') ? Promise.resolve(new Response(buf, { headers: { 'Content-Type': 'application/wasm' } })) : n.endsWith('index.pck') ? Promise.resolve(new Response(pack)) : real(u, o); };
-  let been = false; try { been = localStorage.getItem('emberfall_lowlight') === '4'; } catch (e) {}
+  let been = false; try { been = localStorage.getItem('emberfall_lowlight') === '5'; } catch (e) {}
   btn.disabled = false; for (const b of more) b.hidden = b.id === 'fresh' && !been; btn.textContent = been ? 'Carry on' : 'Play'; btn.focus();
   const start = which => { btn.disabled = true; for (const b of more) b.hidden = true; btn.textContent = 'One moment'; cfg.args = which === 'fresh' ? ['--', '--fresh'] : which ? ['--', '--fight=' + which] : [];
     const game = new Engine(cfg); game.startGame().then(() => { cover.remove(); document.getElementById('canvas').focus(); }, fail); };
