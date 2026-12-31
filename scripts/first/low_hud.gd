@@ -29,9 +29,9 @@ func has_gift() -> bool: return not gift.is_empty() and gift_t >= 0.0
 ## The coat, over everything, until you are done with it.
 func show_coat(fresh := "") -> void:
 	if coat or get_tree().paused: return
-	let_go(); coat = Coat.new(); coat.touch = touch; coat.fresh = fresh; add_child(coat); get_tree().paused = true; Sfx.play("rustle", -6)
+	let_go(); coat = Coat.new(); coat.touch = touch; coat.fresh = fresh; add_child(coat); map.visible = false; get_tree().paused = true; Sfx.play("rustle", -6)
 	if hero is Hunter and (hero as Hunter).bot and (hero as Hunter).bot.has_method("sew_all"): (hero as Hunter).bot.sew_all()
-	await coat.shut; coat.queue_free(); coat = null; get_tree().paused = false
+	await coat.shut; coat.queue_free(); coat = null; map.visible = true; get_tree().paused = false
 
 func _process(d: float) -> void:
 	if has_gift(): gift_t += d; if hero is Hunter and (hero as Hunter).bot and gift_t > 1.7: shut_gift()
@@ -42,20 +42,22 @@ func _process(d: float) -> void:
 	offer_a = move_toward(offer_a, 1.0 if not g.is_empty() and w.hand == "buy" else 0.0, d * 7.0)
 	var fight: bool = w.fighting; if fight and not fought and lore and lore.modulate.a > 0.0: if lore_tween: lore_tween.kill()
 	if fight and lore: lore.modulate.a = move_toward(lore.modulate.a, 0.0, d * 3.0); lore_back.modulate.a = minf(lore_back.modulate.a, lore.modulate.a)
-	fought = fight; map.modulate.a = move_toward(map.modulate.a, 0.0 if has_gift() else 0.35 if fight else 1.0, d * 2.0); if note != "": noted = note
+	fought = fight; map.modulate.a = move_toward(map.modulate.a, 0.0 if has_gift() or w.showing else 0.35 if fight else 1.0, d * 2.0); if note != "": noted = note
 	note_a = move_toward(note_a, 1.0 if note != "" else 0.0, d * (2.4 if note != "" else 1.2))
 
-func keys(s: Vector2) -> void: if gift_a <= 0.0 and offer_a <= 0.0: super(s)
-func teach(s: Vector2) -> void: if gift_a <= 0.0 and offer_a <= 0.0: super(s)
+func keys(s: Vector2) -> void: if gift_a <= 0.0 and offer_a <= 0.0 and not by_frame() and not sheet: super(s)
+## Next to the frame, once you know what it is for.
+func by_frame() -> bool: var w := Fx.world as Lowlight; return w != null and w.hand == "coat" and w.is_done("knows_coat") and not touch
+func teach(s: Vector2) -> void: if gift_a <= 0.0 and offer_a <= 0.0 and not sheet: super(s)
 func paint() -> void:
-	if coat: return
+	if coat or Fx.world is Lowlight and (Fx.world as Lowlight).showing: return
 	super(); var s := screen()
 	if purse_a > 0.0:
 		var at := TOP + Vector2(-7, 74); var k := 1.0 + 0.35 * earned; var c := Color("#efe3c4").lerp(Color("#fff8e4"), earned)
 		o.draw_colored_polygon(tooth(at, 1.35 * k, 0.25), Color(INK, purse_a)); o.draw_colored_polygon(tooth(at, 0.95 * k, 0.25), Color(c, purse_a)); o.draw_string_outline(head, at + Vector2(21, 11), str(roundi(purse)), HORIZONTAL_ALIGNMENT_LEFT, -1, 32, 9, Color(INK, purse_a)); o.draw_string(head, at + Vector2(21, 11), str(roundi(purse)), HORIZONTAL_ALIGNMENT_LEFT, -1, 32, Color(c, purse_a))
 	var w := Fx.world as Lowlight
 	if note_a > 0.0 and gift_a <= 0.0: line(noted, 58.0, 26, font, note_a * 0.94)
-	if w and w.hand == "coat" and gift_a <= 0.0 and w.is_done("rested") and not touch:
+	if by_frame() and gift_a <= 0.0:
 		var new := Game.spare > 0 or Game.patches.any(func(p: String) -> bool: return not Game.sewn.has(p)); cap(Vector2(s.x * 0.5 - 92, s.y - 66), 42, "E", 1.0); line("your coat" if not new else "your coat: something to sew in", s.y - 57, 25, font, 1.0, s.x * 0.5 - 60, 340.0 if new else 160.0)
 	if offer_a > 0.0 and gift_a <= 0.0: sale(s, w)
 	if gift_a <= 0.0: return

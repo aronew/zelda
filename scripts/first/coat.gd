@@ -2,9 +2,10 @@ class_name Coat extends Control
 ## The quiet part: your coat lies open before you and you decide what goes on it. The world waits.
 ## Mouse: take, turn (right button, wheel or R), put down. Keys and pad: a mark that moves. Finger: tap or drag, and a button that turns.
 signal shut
-const C := 76.0                    # a square on the coat
-const T := 27.0                    # and in the pile beside it
-const BOX := Vector2(122, 100)
+const C := 92.0                    # a square on the coat
+const T := 34.0                    # and in the pile beside it
+const BOX := Vector2(152, 124)
+const MIDDLE := Vector2(560, 382)  # of the board, on the painted coat (art/paint/paint_coat.py)
 const SEAM := Color("#e4d6b4")
 var fresh := ""                    # something new: it is in your hand when the coat opens
 var held := ""
@@ -25,19 +26,21 @@ var t := 0.0
 var touch := false
 var font: Font = load("res://assets/fonts/body.woff2")
 var head: Font = load("res://assets/fonts/title.woff2")
+var hide_: Texture2D = load("res://assets/ui/coat.png")
 
 func _ready() -> void:
-	set_anchors_preset(Control.PRESET_FULL_RECT); process_mode = PROCESS_MODE_ALWAYS; mouse_filter = MOUSE_FILTER_STOP; hand = get_viewport().get_mouse_position(); by_key = Input.get_connected_joypads().size() > 0 and Input.is_joy_button_pressed(0, JOY_BUTTON_B)
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT); process_mode = PROCESS_MODE_ALWAYS; mouse_filter = MOUSE_FILTER_STOP; hand = get_viewport().get_mouse_position(); by_key = Input.get_connected_joypads().size() > 0 and Input.is_joy_button_pressed(0, JOY_BUTTON_B)
 	if fresh != "" and not Board.has(fresh):
 		turn = 0; on_coat = true; at = Vector2i(2, 2); row = maxi(0, pile().find(fresh)); if not touch: held = fresh
 	elif Game.spare > 0: say("New lining: choose the square it goes to")
 func say(s: String) -> void: note = s; note_t = 3.4
 func _process(d: float) -> void: t += d; note_t -= d; queue_redraw()
 
-func org() -> Vector2: return Vector2(size.x * 0.635 - Board.W * C * 0.5, size.y * 0.445 - Board.H * C * 0.5)
+func org() -> Vector2: return Vector2(size.x * 0.655 - Board.W * C * 0.5, size.y * 0.5 - 64.0 - Board.H * C * 0.5)
 func cell_at(p: Vector2) -> Vector2i: var q := (p - org()) / C; return Vector2i(floori(q.x), floori(q.y))
-func pile() -> Array: return Game.patches.filter(func(id: String) -> bool: return not Game.sewn.has(id) and id != held)
-func across() -> int: return 3 if size.x > 1180.0 else 2
+## What is not sewn on. What you hold keeps its place there, so that nothing moves about.
+func pile() -> Array: return Game.patches.filter(func(id: String) -> bool: return not Game.sewn.has(id))
+func across() -> int: return 3
 func slot(i: int) -> Rect2: return Rect2(Vector2(size.x * 0.045 + (i % across()) * BOX.x, 176 + (i / across()) * BOX.y), BOX - Vector2(8, 8))
 func over_pile(p: Vector2) -> int:
 	var l := pile(); for i in l.size(): if slot(i).has_point(p): return i
@@ -56,6 +59,14 @@ func take(id: String, square := Vector2i(-1, -1)) -> void:
 	held = id; Sfx.play("rustle", -10)
 func spot() -> Vector2i:           # where its first corner is, as you hold it now
 	var c := at if by_key else cell_at(hand + lift); return c - Board.turned(held, turn)[grab]
+## The nearest place that takes it, if you are not off by more than a square.
+func aimed() -> Vector2i:
+	var p := spot(); if Board.on_lining(held, p, turn): return p
+	var f := Vector2(at) + Vector2(0.5, 0.5) if by_key else (hand + lift - org()) / C; var g := Board.turned(held, turn)[grab]; var best := p; var l := 1.55
+	for y in [-1, 0, 1]:
+		for x in [-1, 0, 1]:
+			var q := p + Vector2i(x, y); var far := f.distance_to(Vector2(q + g) + Vector2(0.5, 0.5)); if far < l and Board.on_lining(held, q, turn): l = far; best = q
+	return best
 func put(aim: Vector2i) -> bool:
 	if not Board.on_lining(held, aim, turn): Sfx.play("unfit", -6, 0.05); say("Not there"); return false
 	for id in Board.under(held, aim, turn): Board.unpick(id)
@@ -74,17 +85,19 @@ func press(p: Vector2) -> void:
 	press_at = p; press_t = Time.get_ticks_msec(); hand = p; by_key = false; var c := cell_at(p)
 	if done_at().has_point(p): close(); return
 	if turn_at().has_point(p): turn_it(); return
+	var i := over_pile(p)
 	if held != "":
-		if Rect2(org(), Vector2(Board.W, Board.H) * C).grow(20).has_point(p): lift = Vector2.ZERO; put(spot())
-		else: let_go()
-		press_t = 0; return
-	var i := over_pile(p); if i >= 0: take(pile()[i]); lift = Vector2(0, -78) if touch else Vector2.ZERO; return
+		press_t = 0
+		if Rect2(org(), Vector2(Board.W, Board.H) * C).grow(40).has_point(p): lift = Vector2.ZERO; put(aimed()); return
+		var other: String = pile()[i] if i >= 0 else held; if other == held: let_go(); return
+		let_go(); press_t = Time.get_ticks_msec()                  # straight on to that one
+	if i >= 0: take(pile()[i]); lift = Vector2(0, -78) if touch else Vector2.ZERO; return
 	if Board.holder(c) != "": take(Board.holder(c), c); lift = Vector2(0, -78) if touch else Vector2.ZERO; return
 	line_it(c)
 func release(p: Vector2) -> void:
 	hand = p; if held == "" or press_t == 0 or p.distance_to(press_at) < 26.0: return
 	if p.x < size.x * 0.34: let_go()
-	elif Board.on_lining(held, spot(), turn): put(spot())
+	elif Board.on_lining(held, aimed(), turn): put(aimed())
 func key_move(v: Vector2i) -> void:
 	if not by_key: by_key = true; on_coat = held != "" or pile().is_empty(); lift = Vector2.ZERO; return
 	if on_coat:
@@ -100,7 +113,7 @@ func key_move(v: Vector2i) -> void:
 	Sfx.play("rustle", -22, 0.2)
 func key_go() -> void:
 	if not by_key: by_key = true; on_coat = pile().is_empty(); return
-	if held != "": put(spot())
+	if held != "": put(aimed())
 	elif not on_coat and row >= pile().size(): return
 	elif not on_coat: take(pile()[row]); on_coat = true
 	elif Board.holder(at) != "": take(Board.holder(at), at)
@@ -160,43 +173,39 @@ static func ink_drawing(on: CanvasItem, id: String, p: Vector2, s: float, a := 1
 
 func _draw() -> void:
 	var o := org(); var full := Vector2(Board.W, Board.H) * C; var m := o + full * 0.5; draw_rect(Rect2(Vector2.ZERO, size), Color(0.045, 0.040, 0.038, 0.95))
-	var out := PackedVector2Array(); for q: Vector2 in [Vector2(-92, -246), Vector2(-40, -222), Vector2(40, -222), Vector2(92, -246), Vector2(268, -214), Vector2(374, -70), Vector2(300, -18), Vector2(262, -66), Vector2(276, 226), Vector2(66, 246), Vector2(0, 226), Vector2(-66, 246), Vector2(-276, 226), Vector2(-262, -66), Vector2(-300, -18), Vector2(-374, -70), Vector2(-268, -214)]: out.append(m + q)
-	var hem := PackedVector2Array(); for q in out: hem.append(m + (q - m) * 0.955)
-	draw_colored_polygon(rough(out, 3.0, 4), Color("#0d0b0a")); draw_colored_polygon(rough(hem, 2.0, 5), Color("#3a2c28")); var r := rough(hem, 2.0, 5)
-	for i in r.size(): var a := r[i]; var b := r[(i + 1) % r.size()]; for k in 3: var u := a.lerp(b, (k + 0.25) / 3.0); draw_line(m + (u - m) * 0.965, m + (a.lerp(b, (k + 0.6) / 3.0) - m) * 0.965, Color("#8f7d5e"), 2.4)
-	for k in 9: var x := -210.0 + 52.0 * k; draw_line(m + Vector2(x, 214 - absf(x) * 0.02), m + Vector2(x + 16, 150 + (k * 37) % 40), Color(0.05, 0.04, 0.04, 0.5), 3.0)
+	draw_texture(hide_, m - MIDDLE)
 	for y in Board.H:
 		for x in Board.W:
 			var c := Vector2i(x, y); var q := Rect2(o + Vector2(c) * C, Vector2.ONE * C)
-			if Board.is_open(c): draw_rect(q.grow(4), Color("#0d0b0a")); 
+			if Board.is_open(c): draw_rect(q.grow(5), Color("#0d0b0a"))
 	for y in Board.H:
 		for x in Board.W:
 			var c := Vector2i(x, y); var q := Rect2(o + Vector2(c) * C, Vector2.ONE * C)
 			if Board.is_open(c):
-				draw_rect(q.grow(-1.5), Color("#a8946e") if (x + y) % 2 else Color("#9d8963")); for k in 4: draw_line(q.position + Vector2(10 + 15 * k, 58 - (k * 7) % 12), q.position + Vector2(22 + 14 * k, 44 - (k * 5) % 9), Color("#7d6c4e"), 1.6)
+				draw_rect(q.grow(-1.5), Color("#a8946e") if (x + y) % 2 else Color("#9d8963")); for k in 4: draw_line(q.position + Vector2(13 + 18 * k, 70 - (k * 7 + x * 5) % 14), q.position + Vector2(27 + 17 * k, 53 - (k * 5 + y * 7) % 11), Color("#7d6c4e"), 2.0)
 			elif Game.spare > 0 and Board.can_open(c):
 				var hot := (cell_at(hand) == c and not by_key or by_key and on_coat and at == c) and held == ""; var g := Color("#ffc46a") if hot else Color(0.89, 0.80, 0.60, 0.45 + 0.25 * sin(t * 4.0)); var i := q.grow(-9)
 				for s: Array in [[i.position, Vector2(i.size.x, 0)], [i.position + Vector2(0, i.size.y), Vector2(i.size.x, 0)], [i.position, Vector2(0, i.size.y)], [i.position + Vector2(i.size.x, 0), Vector2(0, i.size.y)]]: for k in 5: draw_line(s[0] + s[1] * (k + 0.15) / 5.0, s[0] + s[1] * (k + 0.75) / 5.0, g, 3.0)
 				draw_line(q.get_center() - Vector2(9, 0), q.get_center() + Vector2(9, 0), g, 4.0); draw_line(q.get_center() - Vector2(0, 9), q.get_center() + Vector2(0, 9), g, 4.0)
-	var off: Array = Board.under(held, spot(), turn) if held != "" and Board.on_lining(held, spot(), turn) else []          # they would come off for it
+	var off: Array = Board.under(held, aimed(), turn) if held != "" and Board.on_lining(held, aimed(), turn) else []          # they would come off for it
 	for id: String in Game.sewn: var s: Array = Game.sewn[id]; leather(id, int(s[2]), o + Vector2(s[0], s[1]) * C, C, 0.30 if id in off else 1.0)
 	var l := pile(); write("Your coat", Vector2(size.x * 0.045, 92), 54, head); write("What is sewn on works." if not Game.patches.is_empty() else "No patches yet. Chests have them, and the Tailor.", Vector2(size.x * 0.045 + 2, 130), 23, font, 0.8)
 	for i in l.size():
 		var q := slot(i); var on_: bool = held == "" and (over_pile(hand) == i and not by_key or by_key and not on_coat and row == i); var id: String = l[i]; var big := Vector2.ZERO; for c in Board.turned(id, 0): big = Vector2(maxf(big.x, c.x + 1), maxf(big.y, c.y + 1))
 		if id == fresh: draw_rect(q, Color(1.0, 0.77, 0.42, 0.20 + 0.14 * sin(t * 5.0)))
 		if on_: draw_rect(q, Color(0.93, 0.80, 0.56, 0.12)); draw_rect(q, Color(0.93, 0.80, 0.56, 0.8), false, 3.0)
-		leather(id, 0, q.get_center() - big * T * 0.5, T)
+		leather(id, 0, q.get_center() - big * T * 0.5, T, 0.22 if id == held else 1.0)
 	if by_key and on_coat: draw_rect(Rect2(o + Vector2(at) * C, Vector2.ONE * C).grow(2), Color("#ffc46a"), false, 4.0)
 	if held != "":
-		var p := spot(); var ok := Board.on_lining(held, p, turn); var near_ := Rect2(o, full).grow(30).has_point(hand + lift) or by_key
+		var p := aimed(); var ok := Board.on_lining(held, p, turn); var near_ := Rect2(o, full).grow(40).has_point(hand + lift) or by_key
 		if ok and near_: leather(held, turn, o + Vector2(p) * C, C, 0.62)
 		var g := Board.turned(held, turn)[grab]; var h := (o + (Vector2(at) + Vector2(0.62, 0.40)) * C if by_key else hand + lift) - (Vector2(g) + Vector2(0.5, 0.5)) * C; if not (ok and near_ and by_key): leather(held, turn, h, C * 1.02, 0.92, near_ and not ok)
-	var id := meant(); var y0 := size.y - 96.0
-	if note_t > 0.0 and note != "": write(note, Vector2(size.x * 0.32, y0 + 4), 30, font, minf(1.0, note_t * 2.0), size.x * 0.63, HORIZONTAL_ALIGNMENT_CENTER, Color("#ffc46a"))
-	elif id != "": write(Board.PATCHES[id].name, Vector2(size.x * 0.32, y0 - 10), 42, head, 1.0, size.x * 0.63, HORIZONTAL_ALIGNMENT_CENTER); write(Board.PATCHES[id].does, Vector2(size.x * 0.32, y0 + 24), 26, font, 1.0, size.x * 0.63, HORIZONTAL_ALIGNMENT_CENTER)
+	var id := meant(); var y0 := size.y - 84.0
+	if note_t > 0.0 and note != "": write(note, Vector2(size.x * 0.34, y0 + 4), 30, font, minf(1.0, note_t * 2.0), size.x * 0.63, HORIZONTAL_ALIGNMENT_CENTER, Color("#ffc46a"))
+	elif id != "": write(Board.PATCHES[id].name, Vector2(size.x * 0.34, y0 - 10), 42, head, 1.0, size.x * 0.63, HORIZONTAL_ALIGNMENT_CENTER); write(Board.PATCHES[id].does, Vector2(size.x * 0.34, y0 + 24), 26, font, 1.0, size.x * 0.63, HORIZONTAL_ALIGNMENT_CENTER)
 	if touch:
 		for b: Array in [[done_at(), "DONE"], [turn_at(), "TURN"]]:
 			if b[1] == "TURN" and held == "": continue
 			draw_rect(b[0], Color(0.91, 0.86, 0.75)); draw_rect(b[0], Color(0.05, 0.04, 0.04), false, 5.0); draw_string(font, b[0].position + Vector2(0, 42), b[1], HORIZONTAL_ALIGNMENT_CENTER, b[0].size.x, 27, Color(0.07, 0.06, 0.06))
-	else: write("take and put down: click     turn: right button or R     done: E" if not by_key else "move: arrows     take and put down: Space     turn: R     done: E", Vector2(size.x * 0.32, size.y - 30), 20, font, 0.62, size.x * 0.63, HORIZONTAL_ALIGNMENT_CENTER)
+	else: write("take and put down: click     turn: right button or R     done: E" if not by_key else "move: arrows     take and put down: Space     turn: R     done: E", Vector2(size.x * 0.34, size.y - 26), 20, font, 0.62, size.x * 0.63, HORIZONTAL_ALIGNMENT_CENTER)
 	if not touch and not by_key: for k in 2: draw_circle(hand, 8.0 - 3.5 * k, Color("#0d0b0a") if k == 0 else Color("#ffc46a"))

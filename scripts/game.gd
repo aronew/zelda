@@ -24,6 +24,7 @@ func _ready() -> void:
 		if a.begins_with("--at="): var p := a.substr(5).split(","); rest = Vector3(float(p[0]), 0, float(p[1]))
 		if a.begins_with("--have="): patches = Array(a.substr(7).split(","))                      # patches for a test; they are sewn on where there is room
 		if a.begins_with("--teeth="): teeth = int(a.substr(8))
+		if a.begins_with("--spare="): spare = int(a.substr(8))
 		if a == "--life": add_child(load("res://scripts/dev_life.gd").new())
 		if a.begins_with("--area="): travel.call_deferred(a.substr(7), "", false)
 

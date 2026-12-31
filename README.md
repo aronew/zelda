@@ -121,39 +121,49 @@ The plan for the game is in [docs/GAME.md](docs/GAME.md). The generator still ma
 
 Fonts: Grenze Gotisch and Alegreya Sans, both SIL Open Font License (`assets/fonts/`).
 
-## The fresh start: two fights
+## The fresh start: Lowlight
 
-The original game begins again here. Nothing is added until what is here is worth doing twice. The rest of this file describes the first version, which stays as it was.
+The original game begins again here. What it is about is written down in `CLAUDE.md`: running around, fighting, exploring and getting stronger. No ability is ever a key. The rest of this file describes the first version, which stays as it was.
 
-- Play it: `godot -- --area=first` for the small ones, `godot -- --area=first --fight=hart` for the Hart, who is the **first boss** and will stand late in the world, after a lot of exploring. For the browser: `web/build_first.sh` builds both to `build/first`, with their own page (`web/first.html`). H changes from one to the other at the end of a fight.
-- Two floors (`First` picks one when it opens). The Hart has the court with the crack, `art/levels/first.py`. The small ones have `art/levels/wide.py`: a yard with about 20 units of open floor and, over a causeway, the Hermit's round court with about 19. The old court has 8, too little for a group.
-- The world's rule: dark creatures that pass for something ordinary, each living on stolen light. Warm light is yours, cold light is theirs. **One cut of the sword, one light.** A small one has one, the Hermit three, the Hart eight.
-- The idea of the fight: hold to throw sparks from the lantern; dash *into* what is thrown at you and the world holds its breath, and the next press (or the held fire) is one great cut.
-- **Two beats against the small ones: put it down, then the sword.** One goes down at half its health from sparks (once), when you dash through it, or by its own mistake. Within about two units of it the same press is the sword: its light goes home and the body flies where you aim, or at whoever stands about there (`First.way_on`). Whoever it meets takes 5 and goes down too. A Wick or Mock flies 11 units and stone turns it once; a Burr curls up, flies 19, and goes on from one to the next. The Hermit is too heavy to throw, but a body thrown at him makes him sit.
-- Four lights brought home mend one flame (`Kindler.share`; three with the tin cup), only against the small ones.
-- The small ones. Each passes for something ordinary, has **one** attack, and asks one question that the others do not. All of them wake in groups, never more than two attack at once, and after a loss the groups already beaten stay beaten.
+- Play it: `godot -- --area=lowlight`. Two practice fights: `godot -- --area=first` (the small ones) and `godot -- --area=first --fight=hart`. For the browser, `web/build_first.sh` builds all of it to `build/first`, with its own page (`web/first.html`).
+- **A hunt.** The Hart stands in sight across the drop from where you wake, and the road to him is open from the first minute. Everything beside that road makes you stronger.
+
+### The fight
+
+- You (`scripts/first/hunter.gd`): 6 units a second with no run-up, a dash of 4.5 units with a kept press and a forgiving landing, three hearts at first, 1.7 s of safety after a hit. A fall costs a moment, never health.
+- One sword. **A blow puts a small one on its back, the next one sends it flying, and whoever it meets goes down too.** Held back for half a second, the swing goes all the way round and everything in reach flies. A blow turns shots back to whoever you aim at. A dash gets you out of any swing.
+- Dash *into* what is thrown at you and the world holds its breath: the next press is the long cut. Every blow draws blood into a flask; a third of it mends a heart (hold the key), all of it at once is the red hour, once you have the broken blade.
+- The small ones. Each passes for something ordinary, has **one** attack, and asks one question that the others do not. They wake in groups, never more than two attack at once.
 
   | Who | Looks like | Attack | What to do | Then |
   |---|---|---|---|---|
-  | Wick (`wick.gd`), 1 light | a heap of leaves; a live one shows a beak | swallows its light, spits one shot at you and two where you are going | turn, or dash into it (it falls over) | spent: double damage |
-  | Burr (`burr.gd`), 1 light | a thorn bush that now and then opens its eyes | curls up, spins, and rolls along the road it shows; stone turns it twice | step aside, or dash through it; it bowls over its friends, sparks bend its course, it rolls off an edge behind you | dizzy on its back: double damage |
-  | Mock (`mock.gd`), 1 light | a raven; when the others fly up it stays | hangs above you and drops where you were | keep moving; the round shadow is the place | its beak is stuck: double damage |
-  | Hermit (`hermit.gd`), 3 lights | a hooded statue | turns, with an arm of shots for every light it still has; fewer arms turn faster | walk round with the arms, or dash through one; a Burr that rolls into it knocks a light loose | sits down: double damage |
+  | Wick (`wick.gd`), 1 light | a heap of leaves; a live one shows a beak | swallows its light, spits one shot at you and two where you are going | strike them back, turn, or dash into it | spent |
+  | Burr (`burr.gd`), 1 light | a thorn bush that now and then opens its eyes | curls up and rolls along the road it shows; stone turns it twice | step aside, or dash through it; it bowls over its friends and rolls off an edge behind you | dizzy on its back |
+  | Mock (`mock.gd`), 1 light | a raven; when the others fly up it stays | hangs above you and drops where you were | keep moving; the round shadow is the place | its beak is stuck |
+  | Hermit (`hermit.gd`), 3 lights | a hooded statue | turns, with an arm of shots for every light it still has | walk round with the arms, or dash through one; throw somebody into it | sits down |
 
-  The first time through is fixed (`First.COURSE`: each new kind alone or with one you know, then mixed; fourteen lights). One group is awake at a time, and you choose the order by where you walk. After a win `First.deal()` deals a different and fuller mix. What they share is `small.gd`; to add one, extend `Small`, and enter it in `First.kinds`.
-- The Hart (`scripts/first/hart.gd`): cast (against walking on without looking), leap (against standing still), charge (against thinking distance is safety). Never the same one twice running, the cast always first. A charge ends in a pillar (stuck, double damage) or at an edge (it teeters: a cut or five sparks push it over). Below half it does more of each. While you fight the small ones it stands out in the mist and watches, and is gone when the last one falls.
-- Every number is in `TUNE` at the top of each file. `creature.gd` is what all creatures share, the Hart too.
-- You (`scripts/first/kindler.gd`): 6 units a second with no run-up, a dash of 4.5 units with a kept press and a forgiving landing, three hearts, 2.4 s of safety after a hit. A fall costs a moment, never health.
-- **Lowlight, the first four rooms** (`godot -- --area=lowlight`, and the big button on the page). The layout comes from the kit's world generator, seed 11 with 36 rooms (`docs/world_seed11.png`); `art/levels/area_one.json` holds rooms 0 to 12, up to the first boss. Rooms 0 to 3 are built, as one piece of ground: a loop round a drop (`docs/lowlight_map.png`, which gives every secret away).
-  - The way through: wake up, a ring that closes in the leaf court, the cold hearth, the roost, a second ring round the great fire. The fire is the ability: **the burning dash**, no new button, and thorns you dash through burn away for good. Then the short way home opens, three pockets you walked past earlier, and the road to the graveyard, which turns blue as you walk.
-  - Two changes to what the generator drew: the short link between rooms 0 and 3 is shut by thorns, because otherwise the ability is a minute away, and its hidden door between rooms 1 and 2 is open, because it is then the only way on.
-  - Eleven things to find: three caged ravens that fly with you and knock one creature down per fight, three thirds of a flame, the glove, the candle, the mirror, the cup, and the fire. `find.gd` has them, `lowlight.gd` (`CARDS`, `equip`) what they do.
-  - The ground: `python art/levels/lowlight.py` checks the plan (`tiles.py` turns the generator's tiles into ground), `art/blender/build_parts.sh lowlight python` builds it in four parts and proves it, `python art/levels/draw.py lowlight` draws the map. `art/blender/build_lowlight.py` makes the thorns, the black branches, the cages, the jars and the keepsakes.
-  - `field.gd` is the ground every fight stands on (who is up, whose turn it is, lights flying home, the camera). `lowlight.gd` is the world. `ring.gd` is a fight that closes: branches rise, waves drop in, and after a loss it opens again. `thorns.gd` the walls, `blaze.gd` the line of fire behind the dash, `jars.gd`, `friend.gd` the ravens, `postlamp.gd` the lamps, `low_hud.gd` the map, names, cards and one line of help for as long as it is true.
-  - It is saved by itself (`Game.save`, `user://lowlight.json`); `--fresh` starts over.
-  - Tests: `godot --headless --fixed-fps 60 -- --area=lowlight --play=whole --as=fair --seed=1 --limit=500` plays all of it (`walk`, `fair`, `sharp`; `--from=N --at=x,z --done=a,b` starts further along, `--frail` loses once in every fight). `--play=locks` with `--rings` or `--walls` tries every dash from every edge and says what can be reached too early. `--play=tour "--spots=x,z,dist;..." --pics=prefix` takes pictures, `--count` and `--cpu` say what costs what.
-- The rest: `bolts.gd` every shot in the air, `first.gd` the room, the course of both fights and the camera, `first_hud.gd` what is drawn over the picture. The creatures are `art/blender/build_hart.py`, `build_wick.py` and `build_strays.py [burr|mock|hermit]` (what they share is `darkkit.py`), the sounds `art/audio/make_first.py` (no bells or chimes).
-- Tests: `godot --headless --fixed-fps 60 -- --area=first --fight=small --play=fair --fights=4 --seed=1`, or `--fight=hart`. Players: `still`, `walk` (never dashes), `fair` (sees late, aims badly), `sharp`. Each fight prints its length and the hits taken. Against the Hart `fair` should win most of the time in 15 to 27 s and `walk` should lose close; against the small ones `fair` and `sharp` should nearly always win, in 22 to 45 s, and `walk` about half the time. With `--fight=small` also `--play=edge` (one is shot off the stone), `--play=throw` (one body into another, one over the edge, a Burr from one to the next), `--play=swap` (from one fight to the other and back), `--play=look` (the watcher in the mist), `--play=line` (all the models side by side). `--pics=prefix` saves pictures (needs a window), `--only=dead1,card` just some of them.
+  What they share is `small.gd`; to add one, extend `Small` and enter it in `Field.kinds`. `field.gd` is the ground every fight stands on (who is up, whose turn it is, the camera).
+- **The Hart** (`hart.gd`), the first boss: cast (against walking on without looking), leap (against standing still), charge (against thinking distance is safety). Never the same one twice running. A charge ends in a pillar (stuck) or at an edge (it teeters, and a few blows push it over). Below half it does more of each. He fights as he always did; only what hurts him has changed, and his hide is thick enough that he lasts as long as before.
+- Every number is in `TUNE` at the top of each file, and at the top of `hunter.gd`.
+
+### Lowlight (`lowlight.gd`)
+
+- The layout comes from the kit's world generator, seed 11 with 36 rooms (`docs/world_seed11.png`); `art/levels/area_one.json` holds rooms 0 to 12. Built are rooms 0 to 5, the last of them the graveyard, and the Hart's court: a loop round a drop, the roost above it, the graves in blue light, the low graves under them (`docs/lowlight_map.png`, which gives every secret away).
+- **Drops instead of walls.** A road asks for a dash across a gap every 13 to 20 units (`--play=reach` counts them). A drop is under 4 units or over 6: you can cross it or you need not try.
+- **Teeth** are money (`teeth.gd`): from everything you beat, from jars, from chests with teeth of their own that open with a blow (`chest.gd`). The Tailor (`trader.gd`) sells near the start, and waits again before the Hart.
+- **The coat** (`board.gd`, `coat.gd`): fifteen patches of one to five squares, 49 squares in all, and room for six at first and about fourteen in the end. What is sewn on works. Linings are found, bought and won.
+- **The grindstone** (`whetstone.gd`): strike it and you are whole, it is saved, and everything you put down gets up again. Falling takes you back to the last one and leaves half your teeth where you fell.
+- Sixteen groups of two to four, two rings that close until three waves are down (`ring.gd`; once won they stay open), dead trees to fell into bridges (`snag.gd`), cracked walls that break when something is thrown into them (`weak.gd`), twenty things to find.
+- One colour of light per place, and no hard cuts: `colour()` goes by where you stand, so the next place is already a little here.
+- The ground: `python art/levels/lowlight.py` checks the plan (room for groups, gaps, no traps, what things cost and what there is to earn), `art/blender/build_parts.sh lowlight python` builds it in six parts and proves it, `python art/levels/draw.py lowlight` draws the map. `art/blender/build_lowlight.py` makes the things in it, `art/paint/paint_coat.py` the coat, `art/audio/make_first.py` the sounds (no bells or chimes).
+- It is saved by itself (`Game.save`, `user://lowlight.json`); `--fresh` starts over.
+
+### Tests
+
+- `godot --headless --fixed-fps 60 -- --area=lowlight --play=whole --as=fair --seed=1 --limit=500` plays all of it. Players: `walk` (never dashes), `fair` (sees late, aims badly), `sharp`. `--play=straight` goes for the Hart and nothing else. `--from=N --at=x,z --done=a,b --have=long,wrist --teeth=60` starts further along.
+- `--play=reach` says what can be got to at the start and with everything open, and whether there is a way back from everywhere. `--play=coat` sews with real clicks and keys, `--play=coat --touch` with a finger. `--play=fall` falls and fetches the teeth again. `--play=wild --seed=1 --limit=150 --have=wrist,long [--touch]` presses anything at the wrong moment and prints `NEVER` when something is so that must not be: frozen for good, a fight with nobody, standing on nothing.
+- `--play=tour "--spots=x,z,dist;..." --pics=prefix` takes pictures (needs a window or xvfb), any of the others does too with `--pics=prefix --only=coat,gift`. `--film=32 --only=film` takes a strip of the first fight, eight pictures a second.
+- `godot --headless --fixed-fps 60 -- --area=first --fight=small --play=fair --fights=4 --seed=1`, or `--fight=hart`. Each fight prints its length and what hit whom. They prove that it works. Whether it is fun, only somebody who plays it can say.
 
 ## On the side: Put Out the Light
 

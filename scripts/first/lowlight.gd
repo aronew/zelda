@@ -82,7 +82,7 @@ func begin() -> void:
 func intro() -> void:
 	mark_done("arrived"); mark_done("seen_landing"); where = "landing"; await soon(0.9); hud.banner("Lowlight", "Hunt the Hart.", 2.4); await soon(2.3)
 	if not at_ease() or not it or not it.watching: return
-	show_place(it.global_position + Vector3(-1.6, 0, 1.0), 15.5, 3.3); await soon(1.1); get_tree().call_group("birds", "scare", it.global_position, 12.0); Sfx.play("caw", -7)
+	show_place(it.global_position + Vector3(0.7, 0, -1.9), 16.5, 3.3); await soon(1.1); get_tree().call_group("birds", "scare", it.global_position, 12.0); Sfx.play("caw", -7)
 	for i in Hart.LIGHTS: if it and it.watching: it.lit = i + 1; it.flare[i] = 1.3; Sfx.play("kindle", -13, 0.15); await soon(0.07)
 	await soon(1.5); if it and it.watching: it.lit = 0; Sfx.play("snuff", -8, 0.1)
 
@@ -187,7 +187,8 @@ func all_back() -> void:
 	jars.mend(me.global_position); if it and not it.dead: it.reset(true); stand_him()
 	elif it: foes.erase(it); it.queue_free(); it = null
 
-func show_place(p: Vector3, far: float, time: float) -> void: look = p; look_dist = far; me.guard = maxf(me.guard, time + 0.6); await soon(time); if look == p: look = Vector3.INF
+var showing := false                         # the camera is somewhere else for a moment, and nothing else is on the screen
+func show_place(p: Vector3, far: float, time: float) -> void: look = p; look_dist = far; showing = true; me.guard = maxf(me.guard, time + 0.6); await soon(time); showing = false; if look == p: look = Vector3.INF
 func found(_n: String) -> void: if not is_done("knows_leaves"): mark_done("knows_leaves"); hud.tell("Some leaves hide more than the ground.", 2.6)
 
 # ------------------------------------------------------------------ fights
