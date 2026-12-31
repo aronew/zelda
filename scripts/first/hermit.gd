@@ -1,8 +1,8 @@
 class_name Hermit extends Small
-## The Hermit: something with six thin legs that lives in a hollow statue, the way a crab lives in a shell. It has taken three lights.
+## The Hermit: something with six thin legs that lives in a hollow statue, the way a crab lives in a shell. It has taken three lights, and carries them round among the graves. When it sees you it pulls everything in and is a statue for a moment; then it breaks out.
 ## It has one attack: it holds its lights out and turns, and from each a line of shots goes out, so that the court has as many arms as it has lights. Walk round with them, or dash through one.
 ## Then it has to sit down, and that is your time. Every light it loses leaves fewer arms, that turn faster. A Burr that rolls into it knocks one loose; a body thrown at it makes it sit.
-enum S { STATUE, WAKE, WALK, RAISE, TURN, SIT, REEL, DEAD }
+enum S { FREE, WAKE, WALK, RAISE, TURN, SIT, REEL, DEAD }
 const EACH := 32.0                 # for every light
 const FULL := 3 * EACH
 const THIGH := 0.50
@@ -11,7 +11,7 @@ const LIFT := 0.52                 # how high the shell is carried
 const TUNE := {
 	"rise": 1.85, "pace": 1.5, "far": 4.6, "stroll": [0.9, 1.6], "raise": 1.05, "turn": 3.1,
 	"every": [0.125, 0.15, 0.165], "step": [13.0, 9.5, 7.5], "speed": 4.8, "sit": 2.35, "reel": 0.80 }
-var state := S.STATUE
+var state := S.FREE
 var done := 0
 var next := 0.0
 var arm := 0.0                     # where the first arm points
@@ -27,20 +27,32 @@ var step: Array[float] = []
 func setup(w: Node3D, at: Vector3, group_: int) -> void:
 	var names := ["Shell", "Hood", "Skull", "ArmR", "ArmL", "ForeR", "ForeL", "HandR", "HandL"]; for i in 6: names.append("Leg%d" % i); names.append("Shin%d" % i)
 	for i in 7: names.append("Bit%d" % i)
-	settle(w, at, group_, "hermit", names, 0.50, 1.8); strong(FULL); lights = 3; purse = 5; wisp.visible = false; girth = 0.62; crumbs = [Color("#8f8468"), Color("#6f6a60"), Color("#2f2520")]; collision_layer = 1; facing = Vector3(-0.2, 0, 1).normalized(); model.rotation.y = atan2(facing.x, facing.z); model.scale = Vector3.ONE * 1.08
+	settle(w, at, group_, "hermit", names, 0.50, 1.8); strong(FULL); lights = 3; purse = 5; wisp.visible = false; girth = 0.62; high = LIFT; crumbs = [Color("#8f8468"), Color("#6f6a60"), Color("#2f2520")]; model.scale = Vector3.ONE * 1.08
 	for i in 7: var b: Node3D = j["Bit%d" % i]; b.visible = false; b.set_meta("lies", 0.16); parts.append(b)
-	for i in 6: j["Leg%d" % i].visible = false; foot.append(at); from.append(at); step.append(1.0)
-	for n in ["ArmR", "ArmL", "Skull"]: j[n].visible = false
-	for i in 3: var f := flame(); f.visible = false; flames.append(f)
+	for i in 6: foot.append(at); from.append(at); step.append(1.0)
+	for i in 3: flames.append(flame())
+	plant(0.7); comes_out(true)
 func go(s: S) -> void: state = s; t = 0.0; done = 0
-func stands() -> bool: return not dead and not asleep                    # until then it is stone
 func open() -> bool: return state == S.SIT
 func busy() -> bool: return state in [S.RAISE, S.TURN]
 func named() -> String: return S.keys()[state].to_lower()
 func doing() -> String: return "turn"
 
+func deeds() -> Array: return [["bow", 2.6], ["look", 1.5]]
+func gait() -> float: return 1.25
+func at_large() -> void: go(S.FREE); lights = 3; comes_out(true)
+var inside := false                # legs, arms, head and lights are all in the shell
+func comes_out(yes: bool) -> void:
+	inside = not yes; for i in 6: j["Leg%d" % i].visible = yes
+	for n in ["ArmR", "ArmL", "Skull"]: j[n].visible = yes
+	for i in 3: flames[i].visible = yes and i < lights
+	pool.visible = yes
+func notices(l: float) -> void: super(l); comes_out(false); Sfx.play("hsit", -6.0 - 0.45 * l, 0.05); squash = 0.8; Fx.dust(global_position, 8, 2.4); if l < 8.0: Fx.shake(0.14)
+func crown() -> Vector3: return (j.Hood as Node3D).global_position + Vector3.UP * 0.62
 func tick(d: float) -> void:
-	if state == S.STATUE: nap(d); return
+	if state == S.FREE:
+		nap(d); if inside and heed < 0.06: comes_out(true); plant(0.5); heard("hgrind", -8.0)
+		return
 	t += d; rest_t -= d; shove = shove.move_toward(Vector3.ZERO, drag * d); var v := to_me(); var l := v.length(); var walk := Vector3.ZERO
 	match state:
 		S.WAKE:
@@ -70,8 +82,8 @@ func tick(d: float) -> void:
 
 func stroll() -> void: wait = randf_range(TUNE.stroll[0], TUNE.stroll[1]); goal = better(TUNE.far, 1.0, 2.6)
 func rise() -> void:
-	if state != S.STATUE or dead: return
-	asleep = false; collision_layer = 4; go(S.WAKE); Sfx.play("hgrind", -4, 0.03); Fx.shake(0.2); Fx.burst(global_position + Vector3.UP * 0.2, crumbs[1], 12, 3.0, 0.07, Vector3.UP, 80.0, 9.0, 0.7)
+	if state != S.FREE or dead: return
+	comes_out(false); asleep = false; go(S.WAKE); Sfx.play("hgrind", -4, 0.03); Fx.shake(0.2); Fx.burst(global_position + Vector3.UP * 0.2, crumbs[1], 12, 3.0, 0.07, Vector3.UP, 80.0, 9.0, 0.7)
 func plant(r: float) -> void: for i in 6: foot[i] = global_position + spread(i, r); step[i] = 1.0
 func spread(i: int, r: float) -> Vector3: return Vector3(0, 0, r).rotated(Vector3.UP, model.rotation.y + (i + 0.5) * TAU / 6.0)
 func lamp(i: int) -> float: return arm + i * TAU / maxi(lights, 1)
@@ -109,10 +121,15 @@ func ended() -> void: go(S.DEAD); j.Shell.visible = false; for i in 6: j["Leg%d"
 # ------------------------------------------------------------------ the picture
 func _process(d: float) -> void:
 	if not fade(d) or not seen(): return
-	if state == S.STATUE:           # stone grinds on stone: the hood has turned to you
-		var o: Node3D = j.Hood; var yaw := wrapf(atan2(to_me().x, to_me().z) - model.rotation.y, -PI, PI); o.rotation = o.rotation.lerp(Vector3(deg_to_rad(-10.0) * heed, clampf(yaw, -1.0, 1.0) * smoothstep(0.1, 0.8, heed), 0), 1.0 - exp(-3.0 * d)); return
 	var tall := LIFT; var tip := Vector2.ZERO; var hood := Vector2.ZERO; var up := 0.0; var gait := velocity.length()
 	match state:
+		S.FREE:
+			if inside: var k := restless() * smoothstep(0.2, 0.5, sin(deed_t * 2.3)); tall = 0.05 * k; tip = Vector2(2.2 * sin(deed_t * 37.0) * k, 2.6 * sin(deed_t * 31.0) * k); hood = Vector2(-6.0 * heed - 9.0 * k, 0)          # something shifts about in there
+			else:
+				match deed:
+					"bow": var k := smoothstep(0.1, 0.8, deed_t) * (1.0 - smoothstep(deed_n - 0.7, deed_n - 0.05, deed_t)); tall = LIFT - 0.16 * k; tip = Vector2(17.0 * k, 0); hood = Vector2(24.0 * k + 3.0 * sin(deed_t * 5.0) * k, 0); up = -0.35 * k
+					"go": tall = LIFT + 0.04 * sin(deed_t * 7.0); tip = Vector2(4.0, 6.0 * sin(deed_t * 3.5)); hood = Vector2(4.0, 12.0 * sin(deed_t * 1.8)); up = 0.05 + 0.10 * sin(deed_t * 3.5)
+					_: tall = LIFT + 0.05; hood = Vector2(-6.0, 38.0 * signf(sin(deed_t * 3.4 + group))); up = 0.25
 		S.WAKE: tall = LIFT * smoothstep(0.55, 0.98, t); tip = Vector2(2.8 * sin(t * 33.0) * float(t < 1.1), 4.0 * sin(t * 5.6)); hood = Vector2(-22.0 * smoothstep(0.08, 0.40, t) * (1.0 - smoothstep(1.40, 1.70, t)), 20.0 * sin(t * 4.8) * float(t < 1.3)); up = 0.6 * smoothstep(0.98, 1.35, t)
 		S.WALK: tall = LIFT + 0.03 * sin(Air.t * 3.0); tip = Vector2(4.0, 5.0 * sin(Air.t * 5.0) * float(gait > 0.3)); hood = Vector2(6.0, 10.0 * sin(Air.t * 1.5)); up = 0.15
 		S.RAISE: tall = LIFT + 0.12 * out; tip = Vector2(-8.0 * out, 0); hood = Vector2(-16.0 * out, 0); up = out
@@ -139,6 +156,6 @@ func legs(d: float) -> void:
 func lamps(d: float) -> void:
 	var rest: Array = [(j.HandR as Node3D).global_position, (j.HandL as Node3D).global_position, (j.Hood as Node3D).global_position + Vector3.UP * 0.72]
 	for i in 3:
-		if i >= lights: continue
+		if i >= lights or not flames[i].visible: continue
 		var held := global_position + Vector3(0, 1.55, 1.05).rotated(Vector3.UP, lamp(i)); var f := flames[i]; var to: Vector3 = rest[i].lerp(held, out); f.global_position = f.global_position.lerp(to, 1.0 - exp(-26.0 * d)) if f.global_position.distance_to(to) < 3.0 else to; f.scale = Vector3.ONE * (0.52 + 0.22 * flare + 0.02 * sin(Air.t * 11.0 + i)) * (0.62 if open() else 1.0)
 	pool.global_transform = Transform3D(Basis.from_scale(Vector3.ONE * (1.7 + 0.8 * flare)), Vector3(global_position.x, 0.05, global_position.z))

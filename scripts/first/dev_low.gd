@@ -27,6 +27,7 @@ const WHOLE := [["wait", 0.5], ["rest", "start"], ["clear", "leaf"], ["chest", "
 const STRAIGHT := [["rest", "start"], ["ring", "ring"], ["rest", "graves"], ["go", Vector3(219, 0, 72)], ["rest", "hart"], ["hart"], ["find", "antler"]]
 
 func _ready() -> void:
+	if DisplayServer.get_name() == "headless": get_tree().root.size = Vector2i(1280, 720)          # without a window the picture would be a small square, and nobody would see anybody
 	super(); var as_ := "fair"
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--as="): as_ = a.substr(5)
@@ -46,6 +47,7 @@ func _ready() -> void:
 	if kind == "fall": falling(); return
 	if kind == "shop": shopping(); return
 	if kind == "show": showing(); return
+	if kind == "meet": meeting(); return
 	await get_tree().physics_frame; await get_tree().physics_frame; await weave()
 	if kind == "reach": reach(); return
 	plan = (STRAIGHT if kind == "straight" else WHOLE).slice(0, last_step_); kind = as_
@@ -534,3 +536,54 @@ func teeth_look() -> void:
 		for k in 3: await get_tree().create_timer([0.25, 0.30, 0.50][k], true, true).timeout; await pic("t%d%d" % [i, k])
 		w.teeth.gather()
 	print("TEETH done"); get_tree().quit()
+
+## Every group the way you come upon it: the road is walked from one to the next, and nobody fights. For each of them it says how far off it came into the picture, how long it was there before it did anything about you, and how much of it moved meanwhile (in pixels of a 1280 wide screen).
+## With pictures, one when it comes into sight, one at 13, 10 and 7 steps, and one when you reach it; each a second time without the creatures, to measure how much they stand out. --play=meet [--who=leaf,upper] --pics=prefix
+const WAYS := {          # every way in, and a little before it
+	"leaf": [[129, 92], [89, 98], [98, 83]], "upper": [[124.5, 73.5], [107, 92], [88, 78.8]], "ravens": [[79.4, 94.2], [46, 96], [66, 86]], "south": [[57.6, 96]], "round": [[39, 55], [68, 52]], "nest": [[30, 50]],
+	"yard": [[114, 45], [85, 44.5], [117, 22]], "first": [[189.5, 37], [215, 57]], "low": [[201, 34], [218.8, 56]], "field": [[221, 82], [221, 97]], "corner": [[238, 84], [237, 98.4]]}
+func meeting() -> void:
+	RenderingServer.render_loop_enabled = false          # only what is photographed is drawn; needs --fixed-fps
+	await get_tree().physics_frame; await get_tree().physics_frame; await weave(); w.quiet = true; w.hud.fade.color.a = 0.0; w.hud.visible = "--hud" in OS.get_cmdline_user_args(); w.jars.visible = true; me.bot = self; for k in ["arrived", "seen_hart"]: Game.done[k] = true
+	for r in w.rings: r.state = Ring.S.DONE
+	var ids: Array = w.M.groups.map(func(q: Dictionary) -> String: return q.id); for a in OS.get_cmdline_user_args(): if a.begins_with("--who="): ids = Array(a.substr(6).split(","))
+	var cam := get_viewport().get_camera_3d(); var size := get_viewport().get_visible_rect().size
+	var walks := []; for id: String in ids: for i in (WAYS[id] as Array).size(): if pics == "" or i == 0: walks.append([id, i])
+	for walk: Array in walks:
+		var id: String = walk[0]; var g := -1; for i in w.M.groups.size(): if w.M.groups[i].id == id: g = i
+		for o in w.pack.duplicate(): w.forget(o)
+		w.put_back(g); w.fighting = false; var them: Array = w.pack.filter(func(o: Small) -> bool: return o.group == g); var from_: Vector3 = w.keep(w.flat(WAYS[id][walk[1]]), 0.8); me.global_position = from_; me.firm = from_; me.cape.settle(); w.focus = from_; w.dist = w.calm; w.lead = Vector3.ZERO; w.act_t = -9.0; road_ = []; leap_ = {}; road_to_ = Vector3.INF; stuck_t = 0.0
+		var in_sight := -1.0; var at_sight := 0.0; var noticed := -1.0; var at_notice := 0.0; var up := -1.0; var at_up := 0.0; var struck_ := -1.0; var at_struck := 0.0; var did := {}; var how := ""; var moved := 0.0; var was_ := {}; var clock_ := 0.0; var left := [9.0]; var near_ := INF
+		for i in 60 * 60:
+			await get_tree().physics_frame; clock_ += 1.0 / 60.0; me.guard = 9.0; var p := me.global_position; near_ = INF; var who: Small = null; var here := false
+			for o: Small in them: var l := o.global_position.distance_to(p); if l < near_: near_ = l; who = o
+			for o: Small in them: var c := cam.unproject_position(o.global_position + Vector3.UP * 0.6) / size; here = here or c.x > 0.03 and c.x < 0.97 and c.y > 0.04 and c.y < 0.97
+			walk_to(who.global_position, 1.0 / 60.0, 1.4 if pics != "" else 4.2); me.bot_aim = me.facing
+			if here and in_sight < 0.0: in_sight = clock_; at_sight = near_; how = "%s, the camera %s ahead and %.1f off" % [(who.global_position - p).snapped(Vector3.ONE * 0.1), w.lead.snapped(Vector3.ONE * 0.1), w.dist]; await pair(id + "_0sight", them)
+			while not left.is_empty() and near_ < left[0] and in_sight >= 0.0: await pair("%s_%d_at%d" % [id, 4 - left.size(), int(left[0])], them); left.pop_front()
+			if in_sight >= 0.0: for o: Small in them: if o.asleep: did[o.deed] = true
+			if struck_ < 0.0 and them.any(func(o: Small) -> bool: return o.up() and o.busy()): struck_ = clock_; at_struck = near_
+			if in_sight >= 0.0 and noticed < 0.0:
+				var per := 1280.0 / size.x * cam.unproject_position(w.focus).distance_to(cam.unproject_position(w.focus + Vector3.RIGHT))
+				for o: Small in them:
+					for n: Node3D in o.model.find_children("*", "Node3D", true, false) + [o.model]:
+						var v: Vector3 = n.global_position; var c := Vector2(v.dot(cam.global_basis.x), v.dot(cam.global_basis.y)) * per
+						if was_.has(n): moved = maxf(moved, c.distance_to(was_[n]))
+						else: was_[n] = c
+			if noticed < 0.0 and them.any(func(o: Small) -> bool: return o.heed > 0.06): noticed = clock_; at_notice = near_
+			if up < 0.0 and them.any(func(o: Small) -> bool: return o.up()): up = clock_; at_up = near_
+			if near_ < 1.7 and pics != "" or up >= 0.0 and clock_ > up + 4.0 or struck_ >= 0.0 or clock_ > 40.0: break
+		await pair(id + "_4there", them)
+		var at := func(x: float) -> String: return "%4.1f s" % (x - in_sight) if x >= 0.0 else " never"
+		print("MEET %-7s way %d: seen from %4.1f off | it sees you after %s, from %4.1f | is up after %s, at %4.1f | begins its first attack after %s, at %4.1f | moved %4.0f px before it saw you, and did %s | %s" % [id, walk[1] + 1, at_sight, at.call(noticed), at_notice, at.call(up), at_up, at.call(struck_), at_struck, moved, ", ".join(did.keys()), how])
+		w.fighting = false; w.put_back(g); w.bolts.clear()
+	get_tree().quit()
+## The same picture twice, the second one without them.
+func pair(n: String, them: Array) -> void:
+	if pics == "": return
+	get_tree().paused = true; await still_pic(n); for o: Small in them: o.visible = false; o.wisp.visible = false; o.pool.visible = false
+	await still_pic(n + "_without"); for o: Small in them: o.visible = true; o.wisp.visible = true; o.pool.visible = true
+	get_tree().paused = false
+func still_pic(n: String) -> void:
+	RenderingServer.render_loop_enabled = true; for i in 3: await RenderingServer.frame_post_draw
+	get_viewport().get_texture().get_image().save_png("%s_%s.png" % [pics, n]); RenderingServer.render_loop_enabled = false

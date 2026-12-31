@@ -1,13 +1,15 @@
 class_name Small extends Creature
-## What the small ones share. Each is there in plain sight, asleep. Come near, and it lifts its head and looks at you for a while; its light grows; then it gets up, and the rest of its group one after the other.
+## What the small ones share. Nobody lies about and waits to be found: while it has not seen you, each of them walks about its own ground and does what its kind does (deeds()). It sees you from about the edge of the picture, stops, looks at you, and then it comes for you, and the rest of its group one after the other. Lose it, and it goes home and back to its own business.
 ## It has one attack, with a long breath before it and after it. A blow hurts it and pushes it a step. A row of three is as much as it takes at once: it springs back out of your reach, and then it answers, whatever you do. So nobody is beaten down without having had a turn.
 ## The time for more is after its attack, when it is worn out, or when a great swing has put it on its back.
 ## Alive it never goes over an edge. The blow that ends it throws it, and whoever it meets on the way goes down too.
 ## Its tempo: between two moves it stands quite still, and the move itself is over in a moment. Stretch the moves and it wades through water; leave out the pauses and it runs on fast forward. Both have been tried. The measure is the Hart.
 ## A new one: extend this, build it with settle() and strong(), and give it rise(), tick(), busy(), down() and a picture. first.gd and lowlight.gd decide where it lies.
 signal fell(w: Small)
-const SEES := 10.2                 # from how far it notices you
-const HEEDS := 1.25                # and how long it looks at you before it gets up
+const SEES := 9.6                  # from how far it notices you, if it is in the picture at all
+const HEEDS := 0.85                # and how long it looks at you before it comes for you
+const CLOSE := 5.4                 # so near nobody goes on watching, whoever else is at you already
+const ROAM := 3.4                  # how far it strays from where it belongs
 const SPRING := 5.8                # how far it springs back after a whole row
 const GREAT := 16.0                # what the great swing takes from it. A blow takes 5, the third of a row 7
 const LONG := 1.5                  # the long cut, for whoever went through an attack to get it, is worth more than a whole row
@@ -19,7 +21,14 @@ var full := 10.0                   # its life when nothing has happened to it ye
 var lights := 1                    # how many it has taken
 var purse := 1                     # teeth in it
 var delay := 0.0                   # the others of its group rise a while later
-var heed := 0.0                    # how much it has noticed you: at 1 it gets up
+var heed := 0.0                    # how much it has noticed you: at 1 it comes for you
+var home := Vector3.ZERO           # where it belongs
+var rounds: Array[Vector3] = []    # places it goes to in turn. Without any it wanders about its home
+var deed := "look"                 # what it is doing just now, as long as you do not matter: "go", or one of its own
+var deed_t := 0.0                  # for how long already
+var deed_n := 0.6                  # and how long it takes
+var last_deed := ""
+var leg := 0                       # which of its places comes next
 var t := 0.0
 var facing := Vector3(0, 0, 1)
 var shove := Vector3.ZERO
@@ -49,12 +58,12 @@ var scraps: Array[Dictionary] = []
 var crumbs := [Color("#5c2e2d"), Color("#74383a"), Color("#191517")]
 
 func settle(w: Node3D, at: Vector3, group_: int, file: String, names: Array, r: float, tall: float) -> void:
-	world = w; group = group_; collision_layer = 0; collision_mask = 1; motion_mode = CharacterBody3D.MOTION_MODE_FLOATING; add_to_group("beasts"); global_position = at; facing = Vector3(0, 0, 1).rotated(Vector3.UP, randf_range(-0.8, 0.8)); side = -1.0 if randf() < 0.5 else 1.0
+	world = w; group = group_; home = at; deed_n = randf_range(0.2, 1.3); collision_layer = 4; collision_mask = 1; motion_mode = CharacterBody3D.MOTION_MODE_FLOATING; add_to_group("beasts"); global_position = at; facing = Vector3(0, 0, 1).rotated(Vector3.UP, randf_range(-0.8, 0.8)); side = -1.0 if randf() < 0.5 else 1.0
 	var c := CollisionShape3D.new(); var cap := CapsuleShape3D.new(); cap.radius = r; cap.height = tall; c.shape = cap; c.position.y = tall * 0.5 + 0.05; add_child(c)
 	model = load("res://assets/models/%s.glb" % file).instantiate(); add_child(model); for n: String in names: j[n] = model.find_child(n, true, false)
-	mats = Fx.own_materials(model, 0.50); for m in mats: m.set_shader_parameter("flash_color", Color(2.0, 1.95, 1.85))
+	mats = Fx.own_materials(model, 0.95); for m in mats: m.set_shader_parameter("flash_color", Color(2.0, 1.95, 1.85)); m.set_shader_parameter("rim", 0.42)
 	model.rotation.y = atan2(facing.x, facing.z); wisp = flame()
-	pool = MeshInstance3D.new(); var f := PlaneMesh.new(); f.size = Vector2(2, 2); pool.mesh = f; var g := ShaderMaterial.new(); g.shader = load("res://shaders/pool.gdshader"); pool.material_override = g; pool.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; pool.top_level = true; add_child(pool); pool.visible = false
+	pool = MeshInstance3D.new(); var f := PlaneMesh.new(); f.size = Vector2(2, 2); pool.mesh = f; var g := ShaderMaterial.new(); g.shader = load("res://shaders/pool.gdshader"); g.set_shader_parameter("might", 1.7); pool.material_override = g; pool.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; pool.top_level = true; add_child(pool); pool.visible = false
 func flame() -> MeshInstance3D:
 	var m := MeshInstance3D.new(); var q := QuadMesh.new(); q.size = Vector2(0.62, 1.0); q.center_offset = Vector3(0, 0.36, 0); m.mesh = q; var s := ShaderMaterial.new(); s.shader = load("res://shaders/wisp.gdshader"); s.set_shader_parameter("tear", 1.0); m.material_override = s; m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; m.top_level = true; add_child(m); m.set_instance_shader_parameter("seed_", randf() * 9.0); return m
 ## The warning on the stone: a round shadow, or a road.
@@ -70,7 +79,6 @@ func down(_dir: Vector3) -> void: pass                    # onto its back
 func named() -> String: return ""                         # its state, for tests
 func up() -> bool: return not asleep and not dead
 func stands() -> bool: return not dead and hop.is_empty()  # in the middle of a leap the sword goes by under it
-func shows() -> bool: return stands() and not asleep
 func bowled(dir: Vector3, n: float) -> void:              # one of its own has flown into it, or rolled
 	if not stands(): return
 	wake(); jolted(dir, 1); Fx.blood.hit(global_position + Vector3.UP * 0.6, dir, 0.8); hurt(n, dir * 7.5); topple(dir, 1.8, 1.5)
@@ -138,18 +146,72 @@ func sees() -> bool: return free_to(world.me.global_position)
 func free_to(p: Vector3) -> bool:
 	var q := PhysicsRayQueryParameters3D.create(global_position + Vector3.UP * 0.7, p + Vector3.UP * 0.7, 1, [get_rid()]); return get_world_3d().direct_space_state.intersect_ray(q).is_empty()
 
-## Asleep, but not deaf. It lifts its head, turns to you, and its light grows for as long as you stay. Step back, and it settles again.
+# ------------------------------------------------------------------ its own life
+## What its kind does between two walks: [what, for how long]. The picture knows how each of them looks, by deed and deed_t.
+func deeds() -> Array: return [["look", 1.8]]
+func gait() -> float: return 1.5
+func begin(what: String, time: float) -> void: deed = what; deed_t = 0.0; deed_n = time
+func own_deed() -> void:
+	var l := deeds().filter(func(q: Array) -> bool: return q[0] != last_deed); var q: Array = l.pick_random() if not l.is_empty() else deeds()[0]; last_deed = q[0]; begin(q[0], q[1] * randf_range(0.85, 1.2))
+## Off to somewhere else on its own ground, never on top of the others. When nothing will do it stays and does something.
+func set_off() -> void:
+	if not rounds.is_empty():
+		leg = (leg + 1) % rounds.size(); goal = rounds[leg]; begin("go", global_position.distance_to(goal) / gait() * 1.5 + 1.5); return
+	for i in 10:
+		var q: Vector3 = home + Vector3(0, 0, randf_range(0.6, ROAM)).rotated(Vector3.UP, randf() * TAU); var l := q.distance_to(global_position); if l < 1.5 or world.ground(q) < 1.2 or not world.empty(q) or not world.clear(global_position, q) or not free_to(q): continue
+		if world.pack.any(func(o: Small) -> bool: return o != self and not o.dead and minf(o.global_position.distance_to(q), o.goal.distance_to(q)) < 1.9): continue
+		goal = q; begin("go", l / gait() + 1.0); return
+	own_deed()
+func live(d: float) -> void:
+	if global_position.distance_to(home) > ROAM + 2.0 and rounds.is_empty() and not world.in_picture(global_position) and not world.in_picture(home): global_position = home; begin("look", 0.5)          # it has found its way back, nobody saw how
+	deed_t += d; var walk := Vector3.ZERO
+	if deed == "go":
+		var w := goal - global_position; w.y = 0; var l := w.length()
+		if l < 0.22 or deed_t > deed_n or deed_t > 0.6 and is_on_wall(): own_deed()
+		else: turn_to(w, 5.0, d); walk = facing * gait() * clampf(l * 2.0, 0.35, 1.0) * smoothstep(0.0, 0.2, deed_t) * maxf(0.0, facing.dot(w / l))
+	elif deed_t > deed_n: set_off()
+	walk_on(walk, d)
+## Something is to be heard of what it does, the less the farther off.
+func heard(n: String, db: float) -> void:
+	var l := to_me().length(); if l < 17.0: Sfx.play(n, db - 0.8 * l, 0.14)
+## Once in every round of so many seconds: the moment the beak meets the stone.
+func beats(every: float, at: float, d: float) -> bool: return fposmod(deed_t - at, every) < d and deed_t >= at
+
+## It does not know about you yet. When it does, it stops whatever it was doing and looks at you, and its light grows for as long as you stay. Step back, and it loses interest.
+## While another group is at you it only watches, unless you come right up to it.
 func nap(d: float) -> void:
 	if not leap.is_empty(): soar(d); return
 	var v := to_me(); var l := v.length(); var was := heed
 	if delay > 0.0:
-		delay -= d; heed = minf(1.0, heed + d * 0.9)
+		delay -= d; heed = minf(1.0, heed + d * 1.5)
 		if delay <= 0.0: heed = 1.0; rise(); return
-	elif l < SEES and world.turn_of(group) and (heed > 0.0 or sees()): heed += d / HEEDS * (1.0 + 0.7 * clampf((5.0 - l) / 3.0, 0.0, 1.0))
+	elif l < SEES and world.awake_here() and (heed > 0.0 or l < 4.0 or world.in_picture(global_position) and sees()): heed = minf(1.0 if l < CLOSE or world.turn_of(group) else 0.8, heed + d / HEEDS * (1.0 + 0.7 * clampf((5.0 - l) / 3.0, 0.0, 1.0)))
 	else: heed = maxf(0.0, heed - 0.35 * d)
-	if was < 0.06 and heed >= 0.06: Sfx.play("heed", -7.0 - 0.5 * l, 0.10)
-	if heed > 0.08: turn_to(v, 5.0, d)
+	if was < 0.06 and heed >= 0.06: notices(l)
+	if heed >= 0.06: deed_t += d; turn_to(v, 7.0, d); walk_on(Vector3.ZERO, d)
+	elif was >= 0.06: begin("look", 0.9)
+	elif global_position.distance_squared_to(world.focus) < 1300.0: live(d)
 	if heed >= 1.0 and delay <= 0.0: world.stir(self)
+## Three strokes over its head, the way comics draw it: it has seen you.
+static var strokes: ArrayMesh
+var sign_t := 0.0
+var struck_sign: MeshInstance3D
+func notices(l: float) -> void:
+	Sfx.play("heed", -7.0 - 0.45 * l, 0.10); begin("heed", 9.0); squash = maxf(squash, 0.55); flare = maxf(flare, 1.0); sign_t = 0.55
+	if struck_sign: return
+	if not strokes:
+		var st := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		for a: float in [-0.62, 0.0, 0.62]: var u := Vector2(sin(a), cos(a)); var q := u.orthogonal(); Crow.shape(st, PackedVector2Array([u * 0.16 - q * 0.028, u * 0.50 - q * 0.055, u * 0.54, u * 0.50 + q * 0.055, u * 0.16 + q * 0.028]), Color(1.5, 1.45, 1.3), 0.0, 0.034)
+		strokes = st.commit()
+	struck_sign = MeshInstance3D.new(); struck_sign.mesh = strokes; var m := ShaderMaterial.new(); m.shader = load("res://shaders/ink_bit.gdshader"); struck_sign.material_override = m; struck_sign.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; struck_sign.top_level = true; add_child(struck_sign); struck_sign.visible = false
+## It has been watching you for a while and may not come yet: 0 while it has only just seen you, 1 when it can hardly bear it.
+func restless() -> float: return smoothstep(0.9, 1.5, deed_t) if deed == "heed" else 0.0
+func crown() -> Vector3: return (j.Skull as Node3D).global_position + Vector3.UP * 0.42
+## You are gone. It forgets about you, goes home, and is whole again.
+func forgets() -> void:
+	if dead: return
+	grounded(); asleep = true; heed = 0.0; delay = 0.0; angry = false; stun = 0.0; shove = Vector3.ZERO; hp = full; at_large(); last_deed = ""; goal = home; begin("go", global_position.distance_to(home) / gait() + 2.0)
+func at_large() -> void: pass                             # back to its first state
 ## In a ring it comes in from outside, over the branches, in one leap.
 var leap := {}
 func come(from_: Vector3, time: float, rest_: float) -> void:
@@ -277,7 +339,9 @@ func fade(d: float) -> bool:
 	for s in scraps: drop(s, d)
 	if dead and flash <= 0.0: return false
 	flash = maxf(0.0, flash - d * FADES); if not dead: sway(minf(d, 0.033))
-	squash = maxf(0.0, squash - d * 6.5); flare = maxf(0.0, flare - d * 1.6); rubbed -= d; for m in mats: m.set_shader_parameter("flash", minf(flash, 1.0))
+	squash = maxf(0.0, squash - d * 6.5); flare = maxf(0.0, flare - d * 1.6); rubbed -= d
+	if sign_t > 0.0 and struck_sign: sign_t -= d; var u := 1.0 - sign_t / 0.55; struck_sign.visible = sign_t > 0.0 and not dead; struck_sign.global_transform = Transform3D(get_viewport().get_camera_3d().global_basis * Basis.from_scale(Vector3.ONE * (1.15 * smoothstep(0.0, 0.16, u) * (1.0 + 0.25 * sin(PI * minf(1.0, u * 4.0))) * (1.0 - smoothstep(0.74, 1.0, u)) + 0.001)), crown())
+	for m in mats: m.set_shader_parameter("flash", minf(flash, 1.0))
 	return not dead
 ## While the world stands still it trembles under the blow; then its body goes back with it, as far as its feet allow, and swings up again.
 func sway(d: float) -> void:
@@ -290,7 +354,7 @@ func seen() -> bool:
 	return global_position.distance_squared_to(world.focus) < 900.0
 ## The light it lives on: the less life, the smaller, and near the end it gutters. That is how you see what a blow has done.
 func glow_at(p: Vector3, big: float, floor_: float) -> void:
-	var left := clampf(hp / full, 0.0, 1.0); var k := (0.52 + 0.48 * left) * (0.62 if left < 0.36 and sin(Air.t * 31.0) + sin(Air.t * 19.0) > 0.7 else 1.0); big *= k; floor_ *= k; wisp.global_position = p - Vector3.UP * 0.16; wisp.scale = Vector3.ONE * big; var g: float = world.ground(global_position); pool.visible = g > 0.0; pool.global_transform = Transform3D(Basis.from_scale(Vector3.ONE * floor_), Vector3(p.x, 0.05, p.z))
+	var left := clampf(hp / full, 0.0, 1.0); var k := (0.52 + 0.48 * left) * (0.62 if left < 0.36 and sin(Air.t * 31.0) + sin(Air.t * 19.0) > 0.7 else 1.0); big *= k; floor_ *= k; wisp.global_position = p - Vector3.UP * 0.16; wisp.scale = Vector3.ONE * big; var g: float = world.ground(global_position); pool.visible = g > 0.0; pool.global_transform = Transform3D(Basis.from_scale(Vector3.ONE * floor_ * 1.45), Vector3(p.x, 0.05, p.z))
 func springy() -> Vector3: var sq := 0.22 * squash * sin(squash * 5.0 + 0.6); return Vector3(1.0 + sq, 1.0 - sq, 1.0 + sq)
 ## A leg of two bones reaches from its hip to v (in the hip's own space).
 func reach(leg: Node3D, shin: Node3D, v: Vector3, thigh: float, shank: float) -> void:

@@ -175,7 +175,7 @@ def build(A):
             elif top == "broken": o = [(-w/2, 0), (-w/2*1.02, h*.78), (-w*.30, h*.66), (-w*.12, h*.70), (w*.06, h*.46), (w*.24, h*.50), (w/2*1.0, h*.34), (w/2, 0)]
             else: o = [(-w/2, 0), (-w/2*.86, h*.86), (0, h), (w/2*.86, h*.86), (w/2, 0)]
             o = [(u+R.uniform(-.02, .02), v+(R.uniform(-.02, .02) if v > 0 else 0)) for u, v in o]; n = len(o); V = [X @ Vector((u, s, v)) for s in (-d/2, d/2) for u, v in o]
-            I.mesh(V, [list(range(n))]+[list(range(2*n-1, n-1, -1))]+[[(k+1) % n, k, n+k, n+(k+1) % n] for k in range(n)], [col, shade(col, .6)]+[shade(col, 1.12 if .15 < k/n < .8 else .62) for k in range(n)], False, .034)
+            I.mesh(V, [list(range(n-1, -1, -1))]+[list(range(n, 2*n))]+[[k, (k+1) % n, n+(k+1) % n, n+k] for k in range(n)], [col, shade(col, .6)]+[shade(col, 1.12 if .15 < k/n < .8 else .62) for k in range(n)], False, .034)
             f = lambda u, v: X @ Vector((u, -d/2-.012, v)); m = h*(.62 if top != "broken" else .40)
             for k in range(R.randint(2, 4)):                      # what the weather has left of a name
                 v = m-.14*k; u = -w*.30

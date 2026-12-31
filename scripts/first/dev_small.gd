@@ -2,13 +2,15 @@ extends "res://scripts/first/dev_fight.gd"
 ## The same test players against the small ones. They go from group to group, nearest first.
 var states := {}
 func _ready() -> void:
+	if DisplayServer.get_name() == "headless": get_tree().root.size = Vector2i(1280, 720)          # without a window the picture would be a small square, and nobody would see anybody
 	super(); if kind == "poses": poses()
+	elif kind == "deeds": deeds_()
 	elif kind == "hit": hit_()
 	elif kind == "track": track()
 var tally := {}
 
 func _physics_process(d: float) -> void:
-	T += d; var p := me.global_position; me.bot_hold = holds_; me.bot_mend = false; tap_t -= d; if kind in ["hit", "track"]: return
+	T += d; var p := me.global_position; me.bot_hold = holds_; me.bot_mend = false; tap_t -= d; if kind in ["hit", "track", "deeds"]: return
 	if T > limit * fights:
 		for q: Small in w.alive(): if q.up(): print("FIGHTBOT stuck %s at %s: goal %s, ground %.2f, empty %s, on wall %s, sees %s, clear %s, wait %.2f, rest %.2f, t %.2f, stun %.2f, hop %s" % [q.named(), q.global_position, q.goal, w.ground(q.global_position), w.empty(q.global_position), q.is_on_wall(), q.sees(), w.clear(q.global_position, p), q.wait, q.rest_t, q.t, q.stun, q.hop])
 	if T > limit * fights: print("FIGHTBOT timeout ", kind, " me ", p.snapped(Vector3.ONE * 0.1), " left ", w.alive().map(func(q): return [q.named(), q.group, q.global_position.snapped(Vector3.ONE * 0.1)])); get_tree().quit(); return
@@ -38,6 +40,25 @@ func _physics_process(d: float) -> void:
 		return
 	engage(foe, d)
 
+## What each kind does as long as you do not matter to it, five pictures of every deed: --play=deeds --pics=prefix [--who=wick,burr]
+func deeds_() -> void:
+	RenderingServer.render_loop_enabled = false; await get_tree().physics_frame; w.still = true; w.hud.visible = false; me.frozen = true; me.guard = 999.0; w.hud.fade.color.a = 0.0; var list := "wick,burr,mock,hermit"; for a in OS.get_cmdline_user_args(): if a.begins_with("--who="): list = a.substr(6)
+	for q in w.pack: q.sweep_up()
+	w.pack.clear(); w.foes.clear(); w.quiet = true
+	for n in list.split(","):
+		var at := Vector3(26.0, 0, 43.0); me.global_position = at + Vector3(0, 0, 40.0); var q: Small = w.lay(n, at, 3); var names := {"go": 1.6, "heed": 3.0}; for v: Array in q.deeds(): names[v[0]] = v[1]
+		for what: String in names:
+			q.global_position = at; q.home = at; q.facing = Vector3(-0.8, 0, 0.6); q.model.rotation.y = atan2(q.facing.x, q.facing.z); q.begin(what, names[what]); q.goal = at + Vector3(-3.4, 0, 1.6); q.side = 1.0; var k := 0
+			for f in int(names[what] * 60.0) + 1:
+				await get_tree().physics_frame; w.focus = q.global_position + Vector3(0, 0, 0.6); w.dist = 9.0; w.aim_camera(w.focus, 9.0, 1.0, 60.0); w.lit_round()
+				if what == "heed": q.deed = "heed"; q.deed_t += 1.0 / 60.0; q.heed = 0.8
+				else: q.heed = 0.0; w.beat(1.0 / 60.0)
+				if q.deed != what: q.begin(what, names[what]); q.deed_t = names[what]
+				if f >= int(names[what] * 60.0 * (k + 0.5) / 5.0) and k < 5: k += 1; RenderingServer.render_loop_enabled = true; for i in 3: await RenderingServer.frame_post_draw
+				if RenderingServer.render_loop_enabled: get_viewport().get_texture().get_image().save_png("%s_%s_%s%d.png" % [pics, n, what, k]); RenderingServer.render_loop_enabled = false
+		q.sweep_up(); w.pack.clear(); w.foes.clear()
+	get_tree().quit()
+
 ## Each kind from close by, asleep, noticing you, getting up, at work, struck and worn out. --play=poses --pics=prefix [--who=wick,burr]
 func poses() -> void:
 	await get_tree().physics_frame; w.still = true; w.hud.visible = false; me.frozen = true; me.guard = 999.0; w.hud.fade.color.a = 0.0; var list := "wick,burr,mock,hermit"; for a in OS.get_cmdline_user_args(): if a.begins_with("--who="): list = a.substr(6)
@@ -45,7 +66,7 @@ func poses() -> void:
 	w.pack.clear(); w.foes.clear(); w.quiet = true; w.act_t = -9.0
 	for n in list.split(","):
 		var at := Vector3(26.0, 0, 43.0); me.global_position = at + Vector3(0.6, 0, 6.2); var q: Small = w.lay(n, at, 3); q.facing = Vector3(-0.5, 0, 0.9).normalized(); q.model.rotation.y = atan2(q.facing.x, q.facing.z)
-		var was_ := ""; var clock_ := 0.0; var steps := {"nap": [0.4], "perch": [0.4], "statue": [0.4], "rise": [0.2, 0.6], "hold": [0.3], "stroll": [0.3, 0.6], "trot": [0.4, 0.8], "swell": [0.2, 0.7], "spit": [0.1, 0.4], "spent": [0.5, 1.2], "coil": [0.3, 0.9], "roll": [0.35], "dizzy": [0.5, 1.6], "hang": [0.5], "drop": [0.4, 0.85], "stuck": [0.3, 1.0], "hop": [0.4], "wake": [0.6, 1.1, 1.6], "walk": [0.6], "raise": [0.7], "turn": [0.9, 2.0], "sit": [0.9], "knocked": [0.4, 1.2]}
+		var was_ := ""; var clock_ := 0.0; var steps := {"free": [0.4], "rise": [0.2, 0.6], "hold": [0.3], "stroll": [0.3, 0.6], "trot": [0.4, 0.8], "swell": [0.2, 0.7], "spit": [0.1, 0.4], "spent": [0.5, 1.2], "coil": [0.3, 0.9], "roll": [0.35], "dizzy": [0.5, 1.6], "hang": [0.5], "drop": [0.4, 0.85], "stuck": [0.3, 1.0], "hop": [0.4], "wake": [0.6, 1.1, 1.6], "walk": [0.6], "raise": [0.7], "turn": [0.9, 2.0], "sit": [0.9], "knocked": [0.4, 1.2]}
 		w.fighting = true; var looked := 0.0; shots.clear()
 		for f in 60 * 13:
 			await get_tree().physics_frame; w.beat(1.0 / 60.0); w.focus = q.global_position + Vector3(0, 0, 0.6); w.dist = 7.5; w.aim_camera(w.focus, 7.5, 1.0, 60.0); w.lit_round(); clock_ += 1.0 / 60.0

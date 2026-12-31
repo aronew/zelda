@@ -1,15 +1,15 @@
 class_name Burr extends Small
-## The Burr: a knot of thorns on four short legs, with a boar's skull and one light in the hollow of its back. Asleep it lies there like a dog, chin on the ground.
+## The Burr: a knot of thorns on four short legs, with a boar's skull and one light in the hollow of its back. On its own it trots about with its nose down, digs, scratches itself, and rolls on its back for the pleasure of it.
 ## It has one attack: it curls up, spins where it stands for a good second while its road is drawn on the ground, and rolls. Stone turns it once, like a ball; then it lies open and dizzy, and so it does when it comes to an edge.
 ## It asks where you stand. It bowls over whatever is in its road, its friends too. Meet it with the blade while it rolls, and it is on its back.
-enum S { NAP, RISE, HOLD, TROT, COIL, ROLL, DIZZY, DEAD }
+enum S { FREE, RISE, HOLD, TROT, COIL, ROLL, DIZZY, DEAD }
 const FULL := 64.0                 # not quite four rows of three
 const TUNE := {
 	"rise": 0.95, "first": 0.30, "hold": [0.5, 1.05], "far": 5.4, "pace": 3.0, "leg": 1.15,
 	"coil": 0.98, "lock": 0.72, "roll": 10.4, "slow": 6.8, "reach": 12.5, "bounces": 1,
 	"dizzy": 1.8, "again": [0.7, 1.4], "knocks": 8.0 }
 const R := 0.50                    # of the wheel
-var state := S.NAP
+var state := S.FREE
 var road := Vector3(0, 0, 1)
 var ran := 0.0
 var bounces := 0
@@ -20,8 +20,8 @@ var spin := 0.0                    # turns of the wheel, and how fast
 var spin_v := 0.0
 var stride := 0.0
 var tilt := Vector2.ZERO
-var nod := Vector3(30, 0, 0)
-var high := 0.20
+var nod := Vector3(10, 0, 0)
+var high := 0.46
 var omen: MeshInstance3D
 var omen_mat: ShaderMaterial
 
@@ -35,8 +35,15 @@ func busy() -> bool: return state in [S.COIL, S.ROLL]
 func named() -> String: return S.keys()[state].to_lower()
 func doing() -> String: return "roll"
 
+func deeds() -> Array: return [["dig", 2.1], ["dig", 2.1], ["wallow", 2.5], ["look", 1.2], ["shake", 0.8]]
+func gait() -> float: return 2.3
+func at_large() -> void: uncurl(); go(S.FREE)
 func tick(d: float) -> void:
-	if state == S.NAP: nap(d); return
+	if state == S.FREE:
+		nap(d); if deed == "dig" and beats(0.24, 0.25, d): Fx.burst(global_position + facing * 0.35 + Vector3.UP * 0.08, Color("#8f8468"), 3, 3.0, 0.06, (Vector3.UP * 0.9 - facing).normalized(), 28.0, 9.0, 0.5); Fx.dust(global_position + facing * 0.3, 1, 1.0); heard("paw", -11.0)
+		elif deed == "shake" and beats(9.0, 0.05, d): heard("rustle", -9.0)
+		elif deed == "wallow" and beats(0.62, 0.35, d): Fx.dust(global_position, 3, 1.6); heard("scrabble", -12.0)
+		return
 	if reels(d): return
 	t += d; rest_t -= d; var v := to_me(); var l := v.length(); var walk := Vector3.ZERO
 	match state:
@@ -63,7 +70,7 @@ func tick(d: float) -> void:
 	walk_on(walk, d)
 
 func rise() -> void:
-	if state != S.NAP or dead: return
+	if state != S.FREE or dead: return
 	asleep = false; go(S.RISE); collision_layer = 4; flare = 1.5; squash = 0.7; Sfx.play("bcoil", -7, 0.08); Fx.dust(global_position, 8, 1.8)
 func curl() -> void: go(S.COIL); road = facing; Sfx.play("bcoil", -1, 0.05); squash = 0.9; spin_v = 0.0
 func uncurl() -> void: omen.visible = false; j.Round.visible = false; j.Body.visible = true
@@ -127,16 +134,24 @@ func _process(d: float) -> void:
 		spin += spin_v * d; var w: Node3D = j.Round; w.rotation = Vector3(spin, 0, 0); w.scale = springy() if state == S.COIL else Vector3.ONE * (1.0 + 0.10 * squash); w.position.y = 0.50 + (0.05 * absf(sin(ran * 2.6)) if state == S.ROLL else 0.028 * sin(t * 42.0))
 		var cam := get_viewport().get_camera_3d(); at = w.global_position + (cam.global_basis.z * 0.55 if cam else Vector3.ZERO)
 	else: shape_(d); at = (j.Light as Node3D).global_position
-	var sick := 0.34 + 0.50 * heed if asleep else 1.0 - 0.40 * float(state == S.DIZZY); glow_at(at, (0.52 + 0.20 * flare + 0.02 * sin(Air.t * 8.0)) * sick, (1.3 + 0.5 * flare) * sick)
+	var sick := 0.80 + 0.20 * heed if asleep else 1.0 - 0.40 * float(state == S.DIZZY); glow_at(at, (0.52 + 0.20 * flare + 0.02 * sin(Air.t * 8.0)) * sick, (1.3 + 0.5 * flare) * sick)
 
 func shape_(d: float) -> void:
-	var spd := velocity.length() if state == S.TROT else 0.0; stride += spd * d * 4.2; var s := sin(stride); var go_ := clampf(spd / 1.8, 0.0, 1.0); var b: Node3D = j.Body; var tip := Vector2(3.0 * sin(Air.t * 1.6 + group), 0.0); var tall := 0.46; var head := Vector3(4.0 * sin(Air.t * 1.3), 12.0 * sin(Air.t * 0.7 + group), 0); var gape := 6.0; var fold := 0.0
+	var spd := velocity.length() if state == S.TROT or state == S.FREE else 0.0; stride += spd * d * 4.2; var s := sin(stride); var go_ := clampf(spd / 1.8, 0.0, 1.0); var b: Node3D = j.Body; var tip := Vector2(3.0 * sin(Air.t * 1.6 + group), 0.0); var tall := 0.46; var head := Vector3(4.0 * sin(Air.t * 1.3), 12.0 * sin(Air.t * 0.7 + group), 0); var gape := 6.0; var fold := 0.0
+	var dug := 0.0; var over := 0.0
 	match state:
-		S.NAP: var k := smoothstep(0.05, 0.14, heed); tall = 0.20 + 0.012 * sin(Air.t * 1.5 + group); tip = Vector2(4.0, 0.0); head = Vector3(26.0 - 44.0 * k, 0, 10.0 * k); gape = 2.0; fold = 1.0
-		S.RISE: var k := smoothstep(0.04, 0.32, t); var q := sin(PI * smoothstep(0.34, 0.86, t)); tall = lerpf(0.20, 0.46, k); tip = Vector2(-10.0 * sin(PI * k), 8.0 * sin(t * 32.0) * q); gape = 26.0 * q; head = Vector3(-18.0 + 12.0 * k, 0, 0); fold = 1.0 - k          # up on its feet, and then it shakes itself
+		S.FREE:
+			match deed:
+				"go": tip = Vector2(6.0, 4.0 * s); head = Vector3(20.0 + 7.0 * sin(deed_t * 9.0), 12.0 * sin(deed_t * 3.4), 0); gape = 2.0          # nose to the ground
+				"dig": var k := smoothstep(0.0, 0.2, deed_t) * (1.0 - smoothstep(deed_n - 0.25, deed_n, deed_t)); dug = k; tall = 0.46 - 0.08 * k; tip = Vector2(17.0 * k + 3.0 * sin(deed_t * 26.0) * k, 0.0); head = Vector3(30.0 * k, 9.0 * sin(deed_t * 13.0) * k, 0)
+				"wallow": var k := smoothstep(0.10, 0.36, deed_t) * (1.0 - smoothstep(deed_n - 0.40, deed_n - 0.12, deed_t)); over = k; tall = 0.46 - 0.10 * k; tip = Vector2(0.0, (168.0 + 26.0 * sin(deed_t * 10.0)) * k); head = Vector3(-24.0 * k, 20.0 * sin(deed_t * 8.0) * k, 0); gape = 24.0 * k
+				"shake": tall = 0.50; tip = Vector2(-6.0, 11.0 * sin(deed_t * 38.0) * sin(PI * clampf(deed_t / deed_n, 0.0, 1.0))); head = Vector3(-10.0, 16.0 * sin(deed_t * 38.0 + 1.2), 0)
+				"heed": var k := restless(); tall = 0.54 - 0.10 * k; tip = Vector2(-9.0 + 17.0 * k, 3.0 * sin(deed_t * 5.0) * k); head = Vector3(-14.0 + 10.0 * k, 0, 12.0 * (1.0 - k)); gape = 2.0 + 16.0 * k * float(sin(deed_t * 4.0) > 0.3); dug = k * smoothstep(0.1, 0.4, sin(deed_t * 2.1))          # head down, and it paws the ground
+				_: head = Vector3(-8.0, 34.0 * signf(sin(deed_t * 5.6 + group)), 0)
+		S.RISE: var k := smoothstep(0.10, 0.32, t); var q := sin(PI * smoothstep(0.34, 0.86, t)); tall = lerpf(0.34, 0.50, k); tip = Vector2(10.0 * (1.0 - k) - 12.0 * sin(PI * k), 8.0 * sin(t * 32.0) * q); gape = 26.0 * q; head = Vector3(10.0 - 18.0 * k, 0, 0); fold = 0.6 * (1.0 - k)          # it ducks, comes up, and shakes itself at you
 		S.TROT: tip = Vector2(5.0, 4.0 * s); head = Vector3(6.0, 0, 0)
 		S.COIL: tall = 0.36; tip = Vector2(24.0, 0); head = Vector3(40, 0, 0)
 		S.DIZZY: var k := 1.0 - smoothstep(limp - 0.36, limp, t); tall = 0.46 - 0.10 * k; tip = Vector2(0.0, 168.0 * k); head = Vector3(-20.0 * k + 10.0 * sin(t * 6.0) * k, 24.0 * sin(t * 4.6) * k, 0); gape = 26.0 * k
 	if stun > 0.0: tip.x -= 12.0; head.x -= 14.0
-	high = lerpf(high, tall, 1.0 - exp(-16.0 * d)); tilt = tilt.lerp(tip, 1.0 - exp(-14.0 * d)); nod = nod.lerp(head, 1.0 - exp(-(10.0 if asleep else 14.0) * d)); b.position.y = high + 0.05 * absf(s) * go_; b.rotation = Vector3(deg_to_rad(tilt.x), 0, deg_to_rad(tilt.y)); b.scale = springy(); (j.Skull as Node3D).rotation = Vector3(deg_to_rad(nod.x), deg_to_rad(nod.y), deg_to_rad(nod.z)); (j.Jaw as Node3D).rotation.x = deg_to_rad(gape)
-	var kick := float(state == S.DIZZY); for i in 4: var g: Node3D = j[["LegFR", "LegBL", "LegFL", "LegBR"][i]]; var front := i % 2 == 0; g.rotation.x = lerpf(lerpf(0.72 * go_ * (s if i < 2 else -s), 0.75 * sin(t * 13.0 + i * 1.7), kick), -1.25 if front else 1.15, fold)
+	high = lerpf(high, tall, 1.0 - exp(-16.0 * d)); tilt = tilt.lerp(tip, 1.0 - exp(-14.0 * d)); nod = nod.lerp(head, 1.0 - exp(-16.0 * d)); b.position.y = high + 0.05 * absf(s) * go_; b.rotation = Vector3(deg_to_rad(tilt.x), 0, deg_to_rad(tilt.y)); b.scale = springy(); (j.Skull as Node3D).rotation = Vector3(deg_to_rad(nod.x), deg_to_rad(nod.y), deg_to_rad(nod.z)); (j.Jaw as Node3D).rotation.x = deg_to_rad(gape)
+	var kick := maxf(over, float(state == S.DIZZY)); var beat_ := t if state == S.DIZZY else deed_t; for i in 4: var g: Node3D = j[["LegFR", "LegBL", "LegFL", "LegBR"][i]]; var front := i % 2 == 0; g.rotation.x = lerpf(lerpf(0.72 * go_ * (s if i < 2 else -s), 0.75 * sin(beat_ * 13.0 + i * 1.7), kick), -1.25 if front else 1.15, fold) + (0.9 * sin(deed_t * 26.0 + PI * float(i == 2)) - 0.35) * dug * float(front)

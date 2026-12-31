@@ -60,8 +60,12 @@ func dress() -> void:
 func lay(kind: String, p: Vector3, g: int) -> Small:
 	var w: Small = kinds[kind].new(); add_child(w); w.setup(self, p, g); pack.append(w); foes.append(w); w.fell.connect(one_less); return w
 func alive() -> Array: return pack.filter(func(o: Small): return not o.dead)
-## One group at a time: the others sleep on while it is up. Which one is first is up to you.
+## One group at a time: the others only watch while it is at you. Which one is first is up to you.
 func turn_of(g: int) -> bool: return not alive().any(func(o: Small): return o.group != g and (not o.asleep or o.delay > 0.0))
+## Whether anybody takes notice of you at all just now.
+func awake_here() -> bool: return true
+## Nobody sees you whom you cannot see.
+func in_picture(p: Vector3) -> bool: var c := cam.unproject_position(p + Vector3.UP * 0.6) / get_viewport().get_visible_rect().size; return c.x > 0.02 and c.x < 0.98 and c.y > 0.03 and c.y < 0.97
 func someone_down() -> bool: return pack.any(func(o: Small): return o.up() and o.open() and o.stands() and o.global_position.distance_to(me.global_position) < 6.0)
 ## Where a body goes when it is struck: about there, but rather at somebody. Close counts for more than exact.
 func way_on(it_: Small, dir: Vector3, hand: bool) -> Vector3:
@@ -71,9 +75,10 @@ func way_on(it_: Small, dir: Vector3, hand: bool) -> Vector3:
 		var v := o.global_position - it_.global_position; v.y = 0; var a := rad_to_deg(dir.angle_to(v)); if a > (60.0 if hand else 34.0) or v.length() > 13.0 or not clear(it_.global_position, o.global_position): continue
 		if a + 3.0 * v.length() < l: l = a + 3.0 * v.length(); best = v.normalized()
 	return best
-## One of them is up, so the others of its group get up too, one after the other and in no hurry.
+## One of them comes for you, so the others of its group do too, one after the other and in no hurry.
 func stir(w: Small) -> void:
 	var k := 0
+	for o in pack: if o.group != w.group and o.up() and not pack.any(func(q: Small) -> bool: return q.group == o.group and q.up() and q.global_position.distance_to(me.global_position) < 9.5): o.forgets()          # you have run on to the next ones: those you left behind let go of you
 	for o in pack:
 		if o.group == w.group and o.asleep and o.delay <= 0.0: o.delay = 0.01 if o == w else 0.65 + 0.55 * k; k += int(o != w)
 	if not fighting: fighting = true; over = false; won = false; tries += int(clock == 0.0); get_tree().call_group("birds", "scare", w.global_position, 6.0); Sfx.play("flap", -10)
@@ -91,23 +96,25 @@ func hits_me(who: Creature, at: Vector3, push: float) -> bool:
 ## From here to there without stepping over a drop. One court is one floor; whoever has more than one says how they hang together.
 func road_to(_a: Vector3, b: Vector3) -> Vector3: return b
 
+## Whoever has not seen you yet only counts when you are right beside it.
+func counts(f: Creature, l: float) -> bool: return f.shows() and (not f.asleep or l < 4.0)
 func nearest(p: Vector3, far: float) -> Creature:
 	var best: Creature = null; var l := far
 	for f in foes:
-		if not f.shows(): continue
+		if not counts(f, f.global_position.distance_to(p)): continue
 		var m := f.global_position.distance_to(p) + (3.0 if f is Small and not (f as Small).sees() else 0.0); if m < l: l = m; best = f
 	return best
 func lined(p: Vector3, dir: Vector3, far: float) -> Creature:
 	var best: Creature = null; var l := INF
 	for f in foes:
-		var v := f.global_position - p; v.y = 0; if not f.shows() or v.length() > far: continue
+		var v := f.global_position - p; v.y = 0; if not counts(f, v.length()) or v.length() > far: continue
 		var m := dir.angle_to(v) + 0.05 * v.length(); if m < l: l = m; best = f
 	return best
 ## Whom somebody means who does not aim: the one they walk towards, or the closest.
 func meant(p: Vector3, move: Vector3, far: float) -> Creature:
 	var best: Creature = null; var l := INF
 	for f in foes:
-		var v := f.global_position - p; v.y = 0; if not f.shows() or v.length() > far: continue
+		var v := f.global_position - p; v.y = 0; if not counts(f, v.length()) or v.length() > far: continue
 		var m := v.length() + (2.4 * move.angle_to(v) if move.length() > 0.2 else 0.0) + (3.0 if f is Small and not (f as Small).sees() else 0.0); if m < l: l = m; best = f
 	return best
 func blame() -> String: return culprit if culprit != "" else "shot"
@@ -152,16 +159,25 @@ func track_small(d: float) -> void:
 	for w in pack:
 		if not w.up(): continue
 		var v := w.global_position - p; v.y = 0; var k := 1.0 - smoothstep(9.0, 14.0, v.length()); mid += v * k; n += k; far = maxf(far, v.length() * k)
-	var pull := me.aim * 1.2 if n < 0.05 else mid / n * 0.36 + me.aim * 0.4; zoom = lerpf(calm, NEAR_SMALL, minf(1.0, n)) + 4.6 * smoothstep(4.0, 11.0, far)
+	var pull := me.aim * 1.2 + me.velocity.limit_length(6.0) * 0.22 if n < 0.05 else mid / n * 0.36 + me.aim * 0.4; zoom = lerpf(calm, NEAR_SMALL, minf(1.0, n)) + 4.6 * smoothstep(4.0, 11.0, far)
 	if me.mode == Hunter.M.CUT or me.ready_cut > 0.0 and Engine.time_scale < 0.5: zoom -= 1.3
 	if me.mode == Hunter.M.HOUR: zoom += 2.4
-	var rate := 3.2; var own := view(p) if n < 0.05 else []; if own: pull = own[0]; zoom = own[1]; rate = own[2]
+	var rate := 3.2 if n >= 0.05 else 1.9; var own := view(p) if n < 0.05 else []; if own: pull = own[0]; zoom = own[1]; rate = own[2]
 	if won and hud.ending == 0 and is_instance_valid(last_seen): var v := last_seen.global_position - p; v.y = 0; pull = v.limit_length(10.0) * 0.55; zoom = NEAR - 1.4; rate = 5.0
 	lead = lead.lerp(pull, 1.0 - exp(-rate * d / maxf(Engine.time_scale, 0.2))); dist = lerpf(dist, zoom, 1.0 - exp(-2.4 * d)); aim_camera(p + lead + Vector3(0, 0, -0.5), dist, d, 7.0)
 	lit_round()
 
 ## Something worth a look while nothing is up: [how far off you the camera leans, how far it stands, how fast it goes there], or nothing.
-func view(_p: Vector3) -> Array: return []
+## Whoever is about its business over there is, if that is where you are going: the camera leans that way and steps back, so that you see them a good while before they see you.
+func view(p: Vector3) -> Array:
+	var mid := Vector3.ZERO; var n := 0.0; var most := 0.0; var way := me.velocity.normalized() if me.velocity.length() > 1.0 else me.facing
+	for o in pack:
+		if o.dead or not o.asleep: continue
+		var v := o.global_position - p; v.y = 0; var l := v.length(); if l > 26.0: continue
+		var k := (1.0 - smoothstep(16.0, 26.0, l)) * clampf(0.45 + 0.80 * (v / maxf(l, 0.1)).dot(way), 0.0, 1.0); most = maxf(most, k); k *= pow(8.0 / maxf(l, 4.0), 2.0); mid += v * k; n += k          # the nearest count for most
+	if most < 0.02: return []
+	var pull := (mid / n * 0.32).limit_length(4.6) * most; if pull.z > 0.0: pull.z *= 1.35          # the picture reaches less far down than up
+	return [pull + me.aim * 0.8, calm + 3.2 * most, 2.1]
 ## How close it is, for the drums: 0 is quiet.
 func danger() -> float:
 	var up := 0; for w in pack: up += int(w.up())

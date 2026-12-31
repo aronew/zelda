@@ -31,12 +31,15 @@ ISLES = {                                                                # stone
     "hart1": (187.2, 101.9, 2.3, 1.8), "hart2": (181.6, 104.6, 2.2, 1.8), "hart3": (175.7, 107.0, 2.0, 1.7)}                                                          # to him
 OWN = {"tree": court(19.5, 72.2, 4.3, 3.2, 32, 20, 2.4, .3), "wall": court(46.2, 26.2, 4.2, 3.1, 33, 20, 2.4, .3),
     **{k: court(x, z, a, b, 60+i, 18, 2.5, .22) for i, (k, (x, z, a, b)) in enumerate(ISLES.items())}}
+# whoever lives somewhere needs room to walk about in, and you to fight in: where the generator left a strip or a ledge there is a court now
+WIDER = {"south": court(59.6, 110.6, 11.4, 6.4, 71, 28, 2.6, .35), "round": court(49.0, 41.9, 10.8, 6.9, 72, 28, 2.6, .35), "yard": court(101.6, 36.0, 10.4, 6.9, 73, 28, 2.6, .35),
+    "first": court(198.0, 51.0, 9.8, 7.5, 74, 28, 2.6, .35), "low": court(221.0, 35.4, 10.8, 10.2, 75, 30, 2.6, .35), "corner": court(255.6, 91.2, 8.8, 11.6, 76, 30, 2.8, .35)}
 CUT = [box(75.6, 88, 88.6, 96.6), box(35, 60.4, 42.6, 67.4), box(75.4, 38, 84.6, 47), box(121, 58.2, 128.4, 72.6), box(126.6, 22.6, 128.2, 32), box(120.8, 11.8, 126.8, 18.6), box(124.4, 18.4, 127.8, 26), box(113.8, 14.6, 120.4, 19.4), box(126.4, 15.6, 133, 18.8), box(215, 61.4, 224, 68.6), box(258, 84, 268, 95)]
 _melted = melt(tiles(AT)).difference(unary_union(CUT)); _melted = unary_union([p for p in parts(_melted) if p.area > 40])
 _deck = unary_union([Polygon(q) for q, _ in BRIDGES.values()])
 _his = [Polygon([hart(*p) for p in c]) for c in _hart.COURTS.values()]
 _theirs = unary_union(_his)                                              # nothing is strewn over his ground but what always stood there
-FLOOR = unary_union([chipped(_melted, 3, calm=_deck.buffer(1.4))]+[Polygon(q).buffer(0) for q in OWN.values()]+_his); WHOLE = unary_union([FLOOR, _deck]).buffer(0)
+FLOOR = unary_union([chipped(_melted, 3, calm=_deck.buffer(1.4))]+[Polygon(q).buffer(0) for q in [*OWN.values(), *WIDER.values()]]+_his); WHOLE = unary_union([FLOOR, _deck]).buffer(0)
 COURTS, EXITS = {}, {}
 PARTS = [(0, 58, 80, 120), (80, 58, 184, 120), (0, 0, 88, 58), (88, 0, 172, 58), (172, 0, 268, 58), (184, 58, 268, 120)]      # six files: what each builds
 # ---------------------------------------------------------------- what is worth a detour
@@ -44,7 +47,7 @@ PARTS = [(0, 58, 80, 120), (80, 58, 184, 120), (0, 0, 88, 58), (88, 0, 172, 58),
 # thin on purpose. The maker, of the first version: "I got too much too quick". What makes you stronger is two minutes apart at the least, and most jaws have nothing but teeth in them
 CHESTS = [
     {"id": "behind", "at": (113.8, 111.4), "in": {"teeth": 5}}, {"id": "upper", "at": (110.4, 76.8), "in": {"teeth": 8}}, {"id": "middle", "at": (75.0, 68.6), "in": {"teeth": 10}},
-    {"id": "south", "at": (57.4, 111.6), "in": {"patch": "wrist"}}, {"id": "tree", "at": (19.4, 71.6), "in": {"lining": 1}}, {"id": "nest", "at": (29.4, 31.4), "in": {"patch": "edge"}}, {"id": "yard", "at": (97.4, 31.4), "in": {"teeth": 12}},
+    {"id": "south", "at": (59.4, 114.6), "in": {"patch": "wrist"}}, {"id": "tree", "at": (19.4, 71.6), "in": {"lining": 1}}, {"id": "nest", "at": (29.4, 31.4), "in": {"patch": "edge"}}, {"id": "yard", "at": (97.4, 31.4), "in": {"teeth": 12}},
     {"id": "far", "at": (242.6, 37.2), "in": {"patch": "long"}}, {"id": "shut", "at": (228.6, 57.6), "in": {"lining": 1, "teeth": 8}}, {"id": "corner", "at": (253.0, 82.4), "in": {"teeth": 14}}]
 FINDS = [
     {"id": "wall", "kind": "heart", "at": (46.2, 25.8)}, {"id": "hour", "kind": "hour", "at": (123.6, 9.4)}, {"id": "pocket", "kind": "patch", "what": "spite", "at": (210.6, 75.2)}, {"id": "under", "kind": "heart", "at": (220.8, 107.8)}]
@@ -61,18 +64,19 @@ WEAK = [{"id": "wall", "at": (46.2, 31.0), "way": "z"}, {"id": "shut", "at": (22
 HART = {"at": hart(23.6, 13.4), "watch": (158.6, 91.4), "mid": hart(20.6, 16.2), "islet": hart(22.4, 31.4), "zone": (156.0, 84.0, 180.4, 101.6)}
 # ---------------------------------------------------------------- who is where
 # eleven, and each has its own ground: a new kind comes alone, then two of what you know, then a mixture. What lies between them is empty, and meant to be
+# where they stand: seen a good ten steps off from every way in, never at a door or where you land, never at an edge, on open floor, and there is a reason for them to be there
 GROUPS = [
     {"id": "leaf", "who": [("wick", 111.8, 93.4)]},                                                               # the first Wick, alone, and a great deal of room. Before it there is nobody at all: you wake, you walk, you see him across the drop
-    {"id": "upper", "who": [("burr", 116.4, 78.4)]},                                                              # the first Burr, alone
-    {"id": "ravens", "who": [("mock", 56.0, 94.4)]},                                                              # the first Mock, alone
-    {"id": "south", "who": [("burr", 54.4, 107.6), ("wick", 61.8, 110.2)]},
-    {"id": "round", "who": [("mock", 50.4, 41.2), ("burr", 42.8, 41.4)]},
-    {"id": "nest", "who": [("wick", 18.4, 31.4), ("mock", 22.8, 37.4), ("burr", 27.4, 35.0)]},
-    {"id": "yard", "who": [("burr", 104.8, 32.6), ("wick", 113.8, 31.6), ("mock", 112.8, 38.4)]},
-    {"id": "first", "who": [("wick", 197.4, 47.6), ("mock", 190.6, 45.0)]},
-    {"id": "low", "who": [("burr", 219.0, 41.6), ("wick", 225.8, 39.6), ("mock", 222.4, 43.6)]},
-    {"id": "field", "who": [("hermit", 235.6, 90.2)]},                                                            # the first Hermit, alone, on the widest floor there is
-    {"id": "corner", "who": [("wick", 249.4, 85.0), ("burr", 253.4, 89.6), ("mock", 251.6, 98.4)]}]
+    {"id": "upper", "who": [("burr", 104.6, 79.0)]},                                                              # the first Burr, alone, and a jaw it digs around
+    {"id": "ravens", "who": [("mock", 60.6, 94.2)]},                                                              # the first Mock, alone, below the cage with the raven in it
+    {"id": "south", "who": [("burr", 54.4, 110.6), ("wick", 64.6, 112.0)]},
+    {"id": "round", "who": [("mock", 53.6, 41.0), ("burr", 44.4, 42.6)]},
+    {"id": "nest", "who": [("wick", 17.6, 31.2), ("mock", 18.6, 37.0), ("burr", 23.2, 31.4)]},
+    {"id": "yard", "who": [("burr", 101.6, 34.2), ("wick", 96.4, 37.4), ("mock", 106.2, 37.6)]},
+    {"id": "first", "who": [("wick", 202.0, 50.4), ("mock", 196.8, 54.2)]},
+    {"id": "low", "who": [("burr", 223.0, 32.0), ("wick", 226.6, 34.6), ("mock", 218.0, 34.6)]},
+    {"id": "field", "who": [("hermit", 236.4, 91.6)]},                                                            # the first Hermit, alone, on the widest floor there is
+    {"id": "corner", "who": [("wick", 258.8, 86.8), ("burr", 254.8, 90.6), ("mock", 258.4, 95.4)]}]
 ARENAS = [                                                               # the ground closes round you, they come in waves, and it never closes again. One of these is enough
     {"id": "ring", "at": put(3, 66.5, 30.4), "r": (11.2, 9.2), "pays": 12, "waves": [[("wick", 137.4, 31.4), ("burr", 147.6, 34.0)], [("mock", 137.0, 37.0), ("wick", 148.4, 30.6), ("mock", 143.6, 40.2)], [("burr", 136.8, 33.6), ("wick", 142.4, 27.6), ("burr", 148.6, 36.4)]]}]
 PLACES = [{"id": "landing", "name": "Lowlight", "zone": (124, 84, 152, 120)}, {"id": "leaf", "name": "The Leaf Court", "zone": (94, 84, 124, 106)}, {"id": "upper", "name": "", "zone": (90, 70, 134, 84)}, {"id": "south", "name": "", "zone": (106, 106, 124, 120)},
@@ -88,7 +92,7 @@ _in = functools.lru_cache(None)(lambda m: WHOLE.buffer(-m))
 _big = WHOLE.buffer(-2.7).buffer(2.75).difference(_theirs.buffer(.5))    # courts, not ways
 _ways = _deck.buffer(1.5)
 _graves = box(168, 0, 268, 120); _shops = unary_union([g(p) for p in (TRADER["at"], TRADER["later"]) for g in (SHOP, FRONT)]).buffer(.4)
-_taken = [(*l["at"], 1.5) for l in LAMPS]+[(*f["at"], 1.7) for f in FINDS]+[(*c["at"], 1.9) for c in CHESTS]+[(*RAVEN["at"], 2.0)]+[(p[0]+k*1.2, p[1]+z, 1.5) for p in (TRADER["at"], TRADER["later"]) for k in range(-5, 6) for z in (-2.4, -1.2, 0, 1.2, 2.4, 3.6, 4.8)]+[(*r["at"], 3.0) for r in RESTS]+[(*s["at"], 2.0) for s in SNAGS]+[(*w["at"], 2.8) for w in WEAK]+[(w[1], w[2], 1.8) for g in GROUPS for w in g["who"]]+[(w[1], w[2], 1.8) for a in ARENAS for q in a["waves"] for w in q]+[(*MARK["spawn"], 2.0)]
+_taken = [(*l["at"], 1.5) for l in LAMPS]+[(*f["at"], 1.7) for f in FINDS]+[(*c["at"], 1.9) for c in CHESTS]+[(*RAVEN["at"], 2.0)]+[(p[0]+k*1.2, p[1]+z, 1.5) for p in (TRADER["at"], TRADER["later"]) for k in range(-5, 6) for z in (-2.4, -1.2, 0, 1.2, 2.4, 3.6, 4.8)]+[(*r["at"], 3.0) for r in RESTS]+[(*s["at"], 2.0) for s in SNAGS]+[(*w["at"], 2.8) for w in WEAK]+[(w[1], w[2], 3.4) for g in GROUPS for w in g["who"]]+[(w[1], w[2], 1.8) for a in ARENAS for q in a["waves"] for w in q]+[(*MARK["spawn"], 2.0)]
 _ring = unary_union([affinity.scale(Point(a["at"]).buffer(1, 40), a["r"][0], a["r"][1]).boundary.buffer(1.0) for a in ARENAS])
 band = lambda a, b: _in(a).difference(_in(b)).intersection(_big).difference(_ways).difference(_ring).difference(_shops)
 SETS = [("statue", 131.6, 94.8), ("candles", 130.0, 95.6, 5), ("banner", 141.2, 87.6, 2.4, 0), ("cairn", 133.4, 107.6, 0), ("banner", 120.6, 75.8, 2.6, 2),
@@ -115,7 +119,7 @@ COLD = scatter(_in(.6).difference(_in(5)).intersection(_big).intersection(_grave
 _p = scatter(band(.62, 1.35), 74, 6.4, 1, _taken); PILLARS = [(x, z, round(r_.choice((.7, 1.1, 1.5, 1.9, 2.3, 2.6)), 2), round(r_.uniform(.78, .98), 2)) for x, z in _p if x < 168 or r_.random() < .35]; _taken += [(x, z, 1.8) for x, z, *_ in PILLARS]
 _p = scatter(band(.58, 1.2), 64, 7.2, 2, _taken); TREES = [(x, z, round(r_.uniform(2.8, 3.9), 2), round(r_.uniform(.26, .36), 2)) for x, z in _p]; _taken += [(x, z, 1.6) for x, z, *_ in TREES]
 _p = scatter(band(.5, 1.1), 44, 7.0, 3, _taken); ROCKS = [(x, z, round(r_.uniform(.7, 1.3), 2), round(r_.uniform(.6, 1.0), 2), round(r_.uniform(.45, .95), 2)) for x, z in _p]; _taken += [(x, z, 1.4) for x, z, *_ in ROCKS]
-_mid = [(107.2, 95.8, 1.5, 1.2, 1.0), (115.0, 90.0, 1.2, 1.1, .8), (138.6, 29.8, 1.4, 1.2, 1.0), (146.2, 37.4, 1.5, 1.2, .9), (24.6, 34.6, 1.5, 1.3, 1.1), (232.2, 91.8, 1.4, 1.2, 1.0), (240.0, 88.0, 1.2, 1.1, .9), (66.4, 53.8, 1.2, 1.0, .8), (221.6, 40.2, 1.3, 1.1, .9)]      # something to stand behind, in the fights too
+_mid = [(107.2, 95.8, 1.5, 1.2, 1.0), (115.0, 90.0, 1.2, 1.1, .8), (138.6, 29.8, 1.4, 1.2, 1.0), (146.2, 37.4, 1.5, 1.2, .9), (24.6, 34.6, 1.5, 1.3, 1.1), (232.2, 91.8, 1.4, 1.2, 1.0), (240.0, 88.0, 1.2, 1.1, .9), (66.4, 53.8, 1.2, 1.0, .8), (224.6, 40.0, 1.3, 1.1, .9)]      # something to stand behind, in the fights too
 ROCKS += _mid; _taken += [(x, z, 1.8) for x, z, *_ in _mid]
 def _low_walls(n):
     """Low walls that follow the rim, a little inside it."""
@@ -135,7 +139,8 @@ PILLARS += [(*hart(x, z), h, w) for x, z, h, w in _hart.PILLARS]; WALLS += [([ha
 TREES += [(*hart(x, z), *k) for x, z, *k in _hart.TREES if (x, z) != (12.2, 19.6)]; SETS += [(n, *hart(x, z), *k) for n, x, z, *k in _hart.SETS]
 _taken += [(*hart(q[0], q[1]), 1.4) for q in _hart.PILLARS+_hart.ROCKS+_hart.TREES]
 # ---------------------------------------------------------------- jars: where the generator put its breakables, in little crowds against the rims
-JARS = []; _room = _in(.5).difference(_deck.buffer(.6)).difference(_ring).difference(_gaps).difference(_theirs.buffer(1)).difference(_shops)
+JARS = []; _lairs = unary_union([Point(w[1:3]).buffer(3.2) for g in GROUPS for w in g["who"]])          # a dark thing among dark jars is hard to make out
+_room = _in(.5).difference(_deck.buffer(.6)).difference(_ring).difference(_gaps).difference(_theirs.buffer(1)).difference(_shops).difference(_lairs)
 for i, (ox, oz) in AT.items():
     for x, z in ROOMS[i]["breakables"]:
         q = Point(ox+x+r_.uniform(-.25, .25), oz+z+r_.uniform(-.25, .25)); g = _room
@@ -153,7 +158,7 @@ for part in parts(WHOLE):
             q = ring.interpolate(s); s += r_.uniform(2.4, 5.6)*(1 if q.x < 168 else 1.9)
             if not _deck.buffer(.7).contains(q) and not _theirs.buffer(.4).contains(q): IVY.append((round(q.x, 2), round(q.y, 2), round(r_.uniform(1.0, 1.9), 2), r_.randint(34, 62)))
 IVY += [(x, round(z+.1, 2), .8, 34) for x, z, h, _ in PILLARS if h > 1.4 and x < 156]+[(round((a[0]+b[0])/2, 2), round((a[1]+b[1])/2+.2, 2), 1.5, 52) for (a, b), _ in WALLS if a[0] < 156]+[(*hart(x, z), s, n) for x, z, s, n in _hart.IVY]
-GRASS = scatter(_in(.8).difference(_shops), 160, 3.2, 7, [(x, z, .8) for x, z, _ in _taken])+[hart(*g) for g in _hart.GRASS]; PERCHES = scatter(_in(1.2).intersection(_big), 74, 5.0, 8, [(x, z, min(r, 1.6)) for x, z, r in _taken])+[hart(*g) for g in _hart.PERCHES]
+GRASS = scatter(_in(.8).difference(_shops), 160, 3.2, 7, [(x, z, .8) for x, z, _ in _taken])+[hart(*g) for g in _hart.GRASS]; PERCHES = scatter(_in(1.2).intersection(_big), 74, 5.0, 8, [(x, z, min(r, 1.6)) for x, z, r in _taken]+[(w[1], w[2], 7.5) for g in GROUPS for w in g["who"]])+[hart(*g) for g in _hart.PERCHES]
 # ---------------------------------------------------------------- the layer nearest the camera, composed for where you will stand
 _F = [(("bramble", -10.6, -6.0, 8.6, 3.6, 0, 0), ("ivy", 10.8, 5.0, 7.6, 3.6, 4, 1)), (("claw", 10.8, 4.8, 7.6, 3.8, 0, 1), ("bramble", -9.8, -6.4, 8.8, 3.6, 0, 0)), (("claw", -10.4, 4.6, 7.6, 3.8, 0, 0), ("bramble", 9.8, -5.8, 8.4, 3.6, 0, 1)), (("ivy", 9.0, 4.6, 7.4, 3.6, 4, 1), ("bramble", -8.4, -5.0, 8.6, 3.6, 0, 0)), (("bramble", 7.6, -6.6, 8.4, 3.6, 0, 1), ("claw", -10.8, 4.6, 7.8, 3.8, 0, 0))]
 _C = [(("claw", 10.6, 4.8, 7.8, 3.8, 0, 1), ("claw", -10.8, 5.0, 7.4, 3.8, 0, 0)), (("bramble", -9.8, -6.4, 8.8, 3.6, 0, 0), ("claw", 10.8, 4.6, 7.6, 3.8, 0, 1)), (("claw", -10.4, 4.6, 7.6, 3.8, 0, 0), ("bramble", 9.8, -6.2, 8.4, 3.6, 0, 1))]       # among the graves: branches like hands, no leaves
@@ -212,6 +217,11 @@ if __name__ == "__main__":
         for wd, _ in WALLS+TOMB:
             if LineString(wd).distance(Point(x, z)) < .7: bad += 1; say("in a wall:", n, (x, z))
         if not _in(.7).contains(Point(x, z)): bad += 1; say("off the floor or on its edge:", n, (x, z), "%.1f" % WHOLE.boundary.distance(Point(x, z)))
+    dark = [q[:3] for q in SETS if q[0] in ("cage", "gibbet", "grave", "barrel", "crate", "banner")]+[("tree", *q[:2]) for q in TREES]+[("rock", *q[:2]) for q in ROCKS]+[("jar", *q) for q in JARS]
+    for g_ in GROUPS:                              # a dark thing beside a dark thing: nobody sees which of them is alive
+        for n, x, z in g_["who"]:
+            for q in dark:
+                if math.dist((x, z), q[1:3]) < 3.0: bad += 1; say("hard to make out:", g_["id"], n, (x, z), "beside", q)
     for p in (TRADER["at"], TRADER["later"]):
         g = SHOP(p).union(FRONT(p)); off = g.difference(WHOLE.buffer(-.25)).area
         if off > .05: bad += 1; say("the shop hangs over the edge:", p, "%.1f" % off)

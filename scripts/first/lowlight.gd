@@ -218,7 +218,7 @@ func show_place(p: Vector3, far: float, time: float) -> void: look = p; look_dis
 func found(_n: String) -> void: if not is_done("knows_leaves"): mark_done("knows_leaves"); hud.tell("Some leaves hide more than the ground.", 3.6)
 
 # ------------------------------------------------------------------ fights
-func turn_of(g: int) -> bool: return not get_tree().paused and look == Vector3.INF and not ring_on() and not hunting() and super(g)
+func awake_here() -> bool: return not get_tree().paused and look == Vector3.INF and not ring_on() and not hunting()
 func one_less(o: Small) -> void:
 	super(o); if o.group >= M.groups.size() or hunting(): return                       # the ring counts its own
 	if not alive().any(func(q: Small) -> bool: return q.up() or q.delay > 0.0): fighting = false
@@ -297,10 +297,10 @@ func _physics_process(d: float) -> void:
 	if naming != "" and at_ease() and glance_t <= 0.0: name_it()
 	if it: him(p, d)
 	if not is_done("seen_hart"): first_sight(p)
-	# whoever is up and has lost you goes back to where it lay
+	# whoever is up and has lost you goes home, and about its own business
 	if not ring_on():
-		var up := pack.filter(func(o: Small) -> bool: return o.up() and o.group < M.groups.size()); far_t = far_t + d if not up.is_empty() and up.all(func(o: Small) -> bool: return o.global_position.distance_to(p) > 19.0) else 0.0
-		if far_t > 3.5: far_t = 0.0; fighting = hunting(); var gs := {}; for o in up: gs[o.group] = true; for g in gs: put_back(g)
+		var up := pack.filter(func(o: Small) -> bool: return o.up() and o.group < M.groups.size()); far_t = far_t + d if not up.is_empty() and up.all(func(o: Small) -> bool: return o.global_position.distance_to(p) > (16.0 if o.sees() else 12.0)) else 0.0
+		if far_t > 2.6: far_t = 0.0; for o in up: o.forgets(); fighting = hunting()
 	lessons.tick(d); if save_t > -1.0: save_t -= d; if save_t <= 0.0: save_t = -1.0; Game.save()
 ## Where you are is said in peace, never over a fight.
 func name_it() -> void:
@@ -318,8 +318,10 @@ func him(p: Vector3, d: float) -> void:
 
 ## Is this a moment for a new lesson? Not while you are down, asleep, or looking at something.
 func quiet_enough() -> bool: return not over and not me.frozen and me.hp > 0 and look == Vector3.INF and not hunting() and not get_tree().paused
-## Where the eyes go when nothing is up: to the counter while you stand before it, to him when you see him first.
+## Where the eyes go when nothing is up: to the counter while you stand before it, to him when you see him first, and to whoever is about its business over there, long before it sees you.
 func view(p: Vector3) -> Array:
+	var v := view_of(p); return v if v else super(p)
+func view_of(p: Vector3) -> Array:
 	if glance_t > 0.0: return [((glance - p) * 0.52).limit_length(9.8) * smoothstep(0.0, 1.0, glance_t), calm + 7.6 * smoothstep(0.0, 1.0, glance_t), 1.5]
 	var q := p - trader.position; if q.z < 0.8 or q.z > 10.0 or absf(q.x) > 9.0: return []
 	var k := (1.0 - smoothstep(5.0, 10.0, q.z)) * (1.0 - smoothstep(6.0, 9.0, absf(q.x))); return [Vector3(-q.x * 0.66, 0, 2.5 - q.z) * k, lerpf(calm, 18.2, k), 2.0]

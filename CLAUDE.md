@@ -28,6 +28,23 @@ The verdict on the slower version after that (December 2026):
 - **Enemies are neither on fast forward nor in slow motion.** Slowed to half they were "too slow", "they almost feel like they're moving through water". Both ends are known now, the right tempo lies between them: a move is quick and over in about a third of a second, then the creature holds still, and that pause is the player's time. To make an enemy easier lengthen the pause, never stretch the move. The measure is the Hart, whose tempo the maker likes.
 - **Every hit has to show and be felt.** "do they flash white for a second when you hit them? also is there any screen shake when you hit them?" There was a little of both, too faint for anybody to notice. Whatever is struck turns white for a moment and the screen shakes, more for a harder blow.
 
+The verdict on the version after that ("it feels a little bit better now", December 2026). The tempo and the hits were not criticised again, so they stay as they are:
+
+- **Enemies live before you reach them.** "some of them just sit there and have no animation until I run up and hit them. they're sort of just there." As long as it has not seen you, each of them is busy with something of its own, and you see it at that from the edge of the picture.
+- **Enemies stand out from the ground.** "they sort of blend into the environment a lot." Do it with light, and by keeping dark things away from them. Their look, size and colours stay: the maker likes them, and the pictures below are not meant for them.
+- **Every enemy stands where it makes sense** ("some enemy placement isn't right"): on open floor with room for a fight, never in a doorway, on a narrow way, at an edge, or where you land after a dash.
+
+## Where the world is going
+
+- **A demented world, and a demented travel through it.** "this is how I imagine this world to be, like a demented travel." The maker showed five places, twice now, and they are the direction of the game:
+  1. a graveyard in blue: tall crosses, open graves, cold flames in urns, red light in the cracks of the ground
+  2. a gallows wood in teal light: crooked huts with boarded windows, a plank bridge over a misty drop, somebody in a hanging cage
+  3. a drop in violet: hanging cages, barred cells in the rock, rope bridges, wheels, glowing mushrooms
+  4. a pit of embers in red: black islands of cracked ground, thorned chains, horns, bones
+  5. a hall of bones in green: tall broken windows, ribs as big as arches, sarcophagi
+- What they share: one colour of light per place, everything near the camera black, something hanging, clear stone where you fight. Take the ideas, never copy the pictures.
+- **Before big changes we talk.** "before we make big changes I want to talk about them first and brainstorm." A new place, the story, a new system: ideas in words first, then build what the maker has picked. The story is open; nothing about it is decided yet.
+
 ## Wishes that hold everywhere
 
 - **No bells.** Not as places, bosses, props, sounds, names or story. The first version still has them (the Bell Warden, the bell yard, the fallen bell, `bell.wav`); do not carry any of it over.
@@ -40,8 +57,8 @@ The verdict on the slower version after that (December 2026):
 - Fights must be fun, not a chore. Get one room with one enemy right before adding anything else.
 - Groups need room: 20 or more units of open floor, one group awake at a time, two attackers at once at most. Mix kinds in every group; each kind asks for a different answer from the player.
 - **The Hart is the first boss.** The maker fought him, needed several tries, and likes him as he is: do not change that fight unless asked. He belongs late, after plenty of exploring.
-- **Weird dark creatures, unique to this game.** Asleep they may look like something ordinary (a dead tree, a raven, a statue), but in plain sight. The small ones: Wick (a beaked thing on thin legs, spits), Burr (thorn bush, rolls), Mock (raven, drops from above), Hermit (statue, turns with arms of shots). The maker says they look good and "we have a little roster". On the fence about the Hermit: the first arena was too small to judge him in.
-- **More dark places wanted, a graveyard first of all.** They showed five pictures from Dead Cells for ideas: a gallows wood in teal light, a red ember pit with chains, a blue graveyard with cold flames, hanging cages in violet, a green bone hall with tall windows. Take the ideas, never copy the pictures. What they share: one colour of light per place, everything near the camera black, something hanging.
+- **Weird dark creatures, unique to this game.** The small ones: Wick (a beaked thing on thin legs, spits), Burr (thorn bush, rolls), Mock (raven, drops from above), Hermit (statue, turns with arms of shots). The maker says they look good and "we have a little roster". On the fence about the Hermit: the first arena was too small to judge him in.
+- **More dark places wanted, a graveyard first of all** (see "Where the world is going").
 - **No hard cuts between places.** The next environment is seen slowly while walking towards it, so that one blends into the other. It goes by how far you have walked, never by crossing a line, and it works the same on the way back (`colour()` in `lowlight.gd`).
 - **The layout comes from the skill's generator** (`world.js`, then `check.js`, then rooms redrawn by hand). Drawing it from the rules instead fell flat: "it doesnt feel like a top down metroidvania it feels really lame". "Rebuild from this map" is what the maker said to seed 11, `--rooms 36`, rooms 0 to 12 (`art/levels/area_one.json`, picture `docs/world_seed11.png`).
 - Built a stretch at a time; the maker plays each one before the next starts.
@@ -50,13 +67,14 @@ The verdict on the slower version after that (December 2026):
 
 The fresh start lives in `scripts/first/` (place name "first" is the practice ground, "lowlight" the world). "Put Out the Light" (`scripts/dark/`) was a side experiment and is not continued.
 
-Lowlight was rebuilt after the first verdict and slowed down after the second; after the third the enemies got a tempo between the two, the teeth their old size, and hits their white and their shake. **Claude's design. What the maker has said about it stands above, the rest is not judged yet, and neither are those three changes:**
+Lowlight was rebuilt after the first verdict and slowed down after the second; after the third the enemies got a tempo between the two, the teeth their old size, and hits their white and their shake; after the fourth the enemies got a life of their own, a light to stand in and better places. **Claude's design. What the maker has said about it stands above, the rest is not judged yet, and neither are those last three changes:**
 
 - No errand and no hurry. You wake in a court with nobody in it. The Hart can be seen across the drop, the road to him is open, nothing is locked, and nothing tells you to go there.
 - One weapon, the sword (`hunter.gd`). Three blows are as much as a small one takes at once: then it springs back out of reach, breathes in and strikes (`small.gd`). After that it is worn out, and that is your time. Held back, the swing goes all the way round and puts it on its back; shots can be struck back; dashing through an attack gives the long cut; blood fills a flask that mends you, or is spilled all at once in the red hour. A lone one lasts three to five and a half seconds against a test player who never misses. How fast bodies really move is measured, not guessed: `--play=track`, and what a blow does to the picture: `--play=hit` (README, Tests).
+- While they have not seen you the small ones walk about their own ground, peck, dig, wallow, preen and fly rounds (`deeds()`); the camera leans towards them early, they see you from the edge of the picture, stop, look at you with three strokes of ink over the head, and come. Lose them and they go home. Each stands in a patch of its own cold light and has a lit edge on its back; nothing dark stands within three steps of it. The headstones had been black by mistake (their faces were wound the wrong way round), just as black as the creatures: now they are stone. How far off each group is seen, and what it does until then: `--play=meet`; every deed in pictures: `--play=deeds`.
 - Explained as you go: `lessons.gd` (one sentence, one key, stays until you have done it, never said again), `talk.gd` (balloons), a card for everything found that stays until you close it.
 - The stall (`trader.gd`): striped awning, a sign, a rug, a lit counter, a price tag under everything. The Tailor calls you over, says a word about whatever you stop at, and has something new to tell each time.
 - Progress (`lowlight.gd`): teeth are money, about 30 by the first visit to the stall and about 100 before the Hart; chests with teeth open with a blow, a grindstone is rest and save, a hide frame beside it opens the coat (`board.gd`, `coat.gd`: patches of one to five squares, 6 squares of room at first and 14 in the end for 29, so a build is a choice). What you put down gets up when you rest or fall; half your teeth stay where you fell. Dead trees fell into bridges for good, cracked walls break when something is thrown into them. The raven sits in a cage of bone in the open and shouts. No patch is ever a key.
-- The ground (`art/levels/lowlight.py`): rooms 0 to 5 of the map (5 is the graveyard) and the Hart's court; eleven groups, each new kind alone first, one ring, fifteen things to find.
+- The ground (`art/levels/lowlight.py`): rooms 0 to 5 of the map (5 is the graveyard) and the Hart's court; eleven groups, each new kind alone first, one ring, fifteen things to find. Six courts that were too cramped for a fight are wider now (`WIDER`).
 - Left out of the hammer kit: its weapons, sliding-block puzzles.
-- Next, only after the maker has played it: a fork that meets again, a gap too wide to dash (room 8), more dark places.
+- Next, only after talking about it: the story, and which of the five places comes first. From the map there are left a fork that meets again and a gap too wide to dash (room 8).
