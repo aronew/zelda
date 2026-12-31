@@ -4,6 +4,7 @@ render_mode specular_disabled, cull_back;
 uniform float flash : hint_range(0, 1) = 0.0;
 uniform vec4 flash_color : source_color = vec4(1.0, 0.95, 0.88, 1.0);
 uniform float lift = 0.0;           // characters stay readable in the dark
+uniform float own = 0.0;            // small pale things have a little light of their own: the shade never swallows them
 varying vec3 wp;
 void vertex() {
 	wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
@@ -16,7 +17,7 @@ void fragment() {
 	ALBEDO = c * day * (1.0 - flash);
 	ROUGHNESS = 1.0;
 	float deep = sunk(wp.y); ALBEDO *= 1.0 - deep;
-	EMISSION = mix(max(NIGHT * (1.0 - day), vec3(0.058)), MIST, deep) + flash_color.rgb * flash;
+	EMISSION = mix(max(NIGHT * (1.0 - day), vec3(0.058)), MIST, deep) + c * own * (1.0 - deep) + flash_color.rgb * flash;
 }
 void light() {
 	float d = dot(NORMAL, LIGHT);

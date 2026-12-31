@@ -1,11 +1,14 @@
 extends "res://scripts/first/dev_fight.gd"
 ## The same test players against the small ones. They go from group to group, nearest first.
 var states := {}
-func _ready() -> void: super(); if kind == "poses": poses()
+func _ready() -> void:
+	super(); if kind == "poses": poses()
+	elif kind == "hit": hit_()
+	elif kind == "track": track()
 var tally := {}
 
 func _physics_process(d: float) -> void:
-	T += d; var p := me.global_position; me.bot_hold = false; me.bot_mend = false; tap_t -= d
+	T += d; var p := me.global_position; me.bot_hold = holds_; me.bot_mend = false; tap_t -= d; if kind in ["hit", "track"]: return
 	if T > limit * fights:
 		for q: Small in w.alive(): if q.up(): print("FIGHTBOT stuck %s at %s: goal %s, ground %.2f, empty %s, on wall %s, sees %s, clear %s, wait %.2f, rest %.2f, t %.2f, stun %.2f, hop %s" % [q.named(), q.global_position, q.goal, w.ground(q.global_position), w.empty(q.global_position), q.is_on_wall(), q.sees(), w.clear(q.global_position, p), q.wait, q.rest_t, q.t, q.stun, q.hop])
 	if T > limit * fights: print("FIGHTBOT timeout ", kind, " me ", p.snapped(Vector3.ONE * 0.1), " left ", w.alive().map(func(q): return [q.named(), q.group, q.global_position.snapped(Vector3.ONE * 0.1)])); get_tree().quit(); return
@@ -42,7 +45,7 @@ func poses() -> void:
 	w.pack.clear(); w.foes.clear(); w.quiet = true; w.act_t = -9.0
 	for n in list.split(","):
 		var at := Vector3(26.0, 0, 43.0); me.global_position = at + Vector3(0.6, 0, 6.2); var q: Small = w.lay(n, at, 3); q.facing = Vector3(-0.5, 0, 0.9).normalized(); q.model.rotation.y = atan2(q.facing.x, q.facing.z)
-		var was_ := ""; var clock_ := 0.0; var steps := {"nap": [0.4], "perch": [0.4], "statue": [0.4], "rise": [0.35, 0.8], "hold": [0.3], "stroll": [0.4, 0.8], "trot": [0.5, 0.9], "swell": [0.4, 1.0], "spit": [0.1, 0.5], "spent": [0.6, 1.5], "coil": [0.5, 1.2], "roll": [0.35], "dizzy": [0.5, 1.8], "hang": [0.5], "drop": [0.6, 1.10], "stuck": [0.3, 1.2], "hop": [0.4], "wake": [0.8, 1.5, 2.1], "walk": [0.6], "raise": [0.9], "turn": [0.9, 2.4], "sit": [0.9], "knocked": [0.5, 1.4]}
+		var was_ := ""; var clock_ := 0.0; var steps := {"nap": [0.4], "perch": [0.4], "statue": [0.4], "rise": [0.2, 0.6], "hold": [0.3], "stroll": [0.3, 0.6], "trot": [0.4, 0.8], "swell": [0.2, 0.7], "spit": [0.1, 0.4], "spent": [0.5, 1.2], "coil": [0.3, 0.9], "roll": [0.35], "dizzy": [0.5, 1.6], "hang": [0.5], "drop": [0.4, 0.85], "stuck": [0.3, 1.0], "hop": [0.4], "wake": [0.6, 1.1, 1.6], "walk": [0.6], "raise": [0.7], "turn": [0.9, 2.0], "sit": [0.9], "knocked": [0.4, 1.2]}
 		w.fighting = true; var looked := 0.0; shots.clear()
 		for f in 60 * 13:
 			await get_tree().physics_frame; w.beat(1.0 / 60.0); w.focus = q.global_position + Vector3(0, 0, 0.6); w.dist = 7.5; w.aim_camera(w.focus, 7.5, 1.0, 60.0); w.lit_round(); clock_ += 1.0 / 60.0
@@ -52,6 +55,32 @@ func poses() -> void:
 			if f == 60 * 9: q.blow(Vector3(0.3, 0, -1).normalized(), Vector3(0.3, 0, -1).normalized(), 7.0, false); await get_tree().physics_frame; w.beat(0.1); await pic(n + "_struck")
 			if f == 60 * 10: q.blow(Vector3(0.3, 0, -1).normalized(), Vector3(0.3, 0, -1).normalized(), 15.0, true)
 		q.sweep_up(); w.pack.clear(); w.foes.clear(); w.bolts.clear()
+	get_tree().quit()
+
+## What a blow does to the picture, frame by frame: how white the one struck is, how far it is pushed, how far the screen jumps. A row of three, then a great swing. --play=hit [--who=burr] [--pics=prefix]
+var holds_ := false
+func hit_() -> void:
+	await get_tree().physics_frame; w.quiet = true; w.hud.fade.color.a = 0.0; me.guard = 999.0; var n := "wick"; for a in OS.get_cmdline_user_args(): if a.begins_with("--who="): n = a.substr(6)
+	for q in w.pack: q.sweep_up()
+	w.pack.clear(); w.foes.clear(); var c := Vector3(26.0, 0, 44.0); var cam := get_viewport().get_camera_3d(); var film := pics != ""
+	var last_one := "--last" in OS.get_cmdline_user_args()                # the third blow ends it
+	for great: bool in [false] if last_one else [false, true]:
+		me.global_position = c + Vector3(-0.8, 0, 1.6); me.firm = me.global_position; w.focus = me.global_position; var q: Small = w.lay(n, c, 9 + int(great)); w.fighting = true; q.rise()
+		for i in 110: await get_tree().physics_frame; q.rest_t = 99.0; q.wait = 99.0
+		if q is Mock: q.global_position = c; q.down(Vector3.FORWARD); q.limp = 9.0
+		if last_one: q.hp = 12.0
+		RenderingServer.render_loop_enabled = film; var pressed := 0; var since := 0.0; var blow := 0; var last := q.hp; var at := q.global_position; var out := PackedStringArray()
+		for i in 80:
+			me.bot_aim = q.global_position - me.global_position; me.bot_move = Vector3.ZERO; q.rest_t = 99.0; q.wait = 99.0; holds_ = great and i < 33
+			if not great and pressed < 3 and i >= [3, 14, 28][pressed]: me.press_blow(); pressed += 1
+			if film: await RenderingServer.frame_post_draw
+			else: await get_tree().process_frame
+			since += 1.0 / 60.0; if q.hp < last: last = q.hp; blow += 1; since = 0.0; out.append("  blow %d: life left %.0f" % [blow, q.hp])
+			if blow == 0 or since > 0.6: at = q.global_position; continue
+			var off: Vector3 = cam.global_position - (w.focus as Vector3) - Vector3(0, sin(Stage.CAM_PITCH), cos(Stage.CAM_PITCH)) * float(w.dist); var per := cam.unproject_position(c).distance_to(cam.unproject_position(c + Vector3.RIGHT)); var x := off.dot(cam.global_basis.x) * per; var y := off.dot(cam.global_basis.y) * per
+			out.append("    %.3f s  white %.2f  screen %5.1f px (%5.1f %5.1f)  moved %.2f  time %.2f" % [since, minf(1.0, q.flash), Vector2(x, y).length(), x, y, q.global_position.distance_to(at), Engine.time_scale])
+			if film: var shot := get_viewport().get_texture().get_image(); var m := cam.unproject_position(c + Vector3.UP * 0.6) * (shot.get_width() / get_viewport().get_visible_rect().size.x); shot.get_region(Rect2i(Vector2i(m) - Vector2i(260, 200), Vector2i(520, 340))).save_png("%s_%s%d_%02d.png" % [pics, "great" if great else "blow", blow, roundi(since * 60.0)])
+		RenderingServer.render_loop_enabled = not film; print("HIT %s %s\n%s" % [n, "great swing" if great else "row of three", "\n".join(out)]); q.sweep_up(); w.pack.erase(q); w.foes.erase(q)
 	get_tree().quit()
 
 func shots_near(r: float) -> int:
@@ -108,7 +137,7 @@ func dodge(v: Vector3, l: float) -> void:
 				var to: Vector3 = p - q.global_position; var key := "%d_%d" % [q.get_instance_id(), q.bounces + 10 * roundi(q.t * 0.0)]
 				if to.length() < (2.9 if sharp else 3.6) and to.normalized().dot(q.road) > 0.86 and seen.get(key, -9.0) < T - 1.0:
 					seen[key] = T; if sharp or randf() < 0.72: me.bot_move = -q.road if sharp else (Vector3(-q.road.z, 0, q.road.x) * side).normalized(); me.press_dash(); return
-			if q is Mock and q.state == Mock.S.DROP and p.distance_to(q.spot) < 1.6 and q.t > (0.95 if sharp else 0.70):
+			if q is Mock and q.state == Mock.S.DROP and p.distance_to(q.spot) < 1.6 and q.t > Mock.TUNE.drop - (0.25 if sharp else 0.48):
 				if seen.get(q, -9.0) < T - 0.6: seen[q] = T; if sharp or randf() < 0.8: me.bot_move = (p - q.spot).normalized() if p.distance_to(q.spot) > 0.2 and w.ground(p + (p - q.spot).normalized() * 3.0) > 0.4 else inward(p); me.press_dash(); return
 	bolts_dodge()
 
@@ -128,7 +157,7 @@ func watch_small() -> void:
 		if not q.husk.is_empty() and not seen.has([q, "fly"]): seen[[q, "fly"]] = true; tally.fly = tally.get("fly", 0) + 1; if pics != "": get_tree().create_timer(0.13, true, true).timeout.connect(pic.bind("fly", q)); get_tree().create_timer(0.30, true, true).timeout.connect(pic.bind("flown", q))
 		if states.get(q, "") == q.named(): continue
 		var n: String = q.named(); states[q] = n; tally[n] = tally.get(n, 0) + 1
-		if pics != "": get_tree().create_timer({"nap": 0.8, "rise": 0.6, "swell": 0.95, "spit": 0.42, "spent": 0.7, "knocked": 0.5, "stroll": 0.5, "dead": 0.35, "hold": 0.1, "trot": 0.5, "coil": 1.1, "roll": 0.3, "dizzy": 0.6, "hang": 0.6, "drop": 1.05, "stuck": 0.2, "hop": 0.4, "wake": 1.9, "turn": 1.6, "sit": 0.9, "reel": 0.25, "walk": 0.6}.get(n, 0.2), true, true).timeout.connect(pic.bind(n, q))
+		if pics != "": get_tree().create_timer({"nap": 0.8, "rise": 0.45, "swell": 0.75, "spit": 0.30, "spent": 0.6, "knocked": 0.5, "stroll": 0.4, "dead": 0.35, "hold": 0.1, "trot": 0.5, "coil": 0.85, "roll": 0.3, "dizzy": 0.6, "hang": 0.6, "drop": 0.82, "stuck": 0.2, "hop": 0.4, "wake": 1.5, "turn": 1.6, "sit": 0.9, "reel": 0.25, "walk": 0.6}.get(n, 0.2), true, true).timeout.connect(pic.bind(n, q))
 	if me.drinking > 0.5 and not seen.has("mend"): seen.mend = true; pic("mend")
 	if me.mode != was_me:
 		was_me = me.mode
@@ -145,6 +174,20 @@ func edge() -> void:
 	me.bot_aim = q.global_position - me.global_position; me.bot_move = Vector3.ZERO; seen.low = minf(seen.get("low", 9.0), w.ground(q.global_position) if not q.dead else 9.0)
 	if T > 1.0: me.bot_move = (q.global_position - me.global_position).normalized() if me.global_position.distance_to(q.global_position) > 1.8 else Vector3.ZERO; if me.global_position.distance_to(q.global_position) < 2.2: tap(1.0)
 	if q.dead or T > 14.0: print("FIGHT edge ends: ", q.named(), " after %.1f s and %d blows, nearest to the edge while alive %.2f, left the stone %s" % [T, me.stats.blows, seen.low, not q.husk.is_empty()]); get_tree().quit()
+
+## How quickly its body really moves: root and head, sixty times a second, in numbers. The hunter only stands there. --play=track [--who=wick,burr]
+func track() -> void:
+	await get_tree().physics_frame; w.still = true; me.frozen = true; me.guard = 999.0; var list := "wick,burr,mock,hermit"; for a in OS.get_cmdline_user_args(): if a.begins_with("--who="): list = a.substr(6)
+	for q in w.pack: q.sweep_up()
+	w.pack.clear(); w.foes.clear(); w.quiet = true; w.act_t = -9.0
+	for n in list.split(","):
+		var at := Vector3(26.0, 0, 43.0); me.global_position = at + Vector3(0.6, 0, 6.2); var q: Small = w.lay(n, at, 3); q.facing = Vector3(-0.5, 0, 0.9).normalized(); q.model.rotation.y = atan2(q.facing.x, q.facing.z)
+		w.fighting = true; var h: Node3D = q.model.find_child("Skull", true, false)
+		for f in 60 * 20:
+			await get_tree().physics_frame; w.beat(1.0 / 60.0); if f == 20 and q.asleep: q.rise()
+			var p := q.global_position; var o := h.global_position; print("TRACK %s %d %s %.3f %.3f %.3f %.3f %.3f %.3f" % [n, f, q.named(), q.t, p.x, p.z, o.x, o.y, o.z])
+		q.sweep_up(); w.pack.clear(); w.foes.clear(); w.bolts.clear()
+	get_tree().quit()
 
 ## Does a struck body do what it should? One into another, one over the edge, and a Burr from one to the next.
 func throw_() -> void:

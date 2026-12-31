@@ -75,10 +75,10 @@ func way_on(it_: Small, dir: Vector3, hand: bool) -> Vector3:
 func stir(w: Small) -> void:
 	var k := 0
 	for o in pack:
-		if o.group == w.group and o.asleep and o.delay <= 0.0: o.delay = 0.01 if o == w else 1.0 + 0.8 * k; k += int(o != w)
+		if o.group == w.group and o.asleep and o.delay <= 0.0: o.delay = 0.01 if o == w else 0.65 + 0.55 * k; k += int(o != w)
 	if not fighting: fighting = true; over = false; won = false; tries += int(clock == 0.0); get_tree().call_group("birds", "scare", w.global_position, 6.0); Sfx.play("flap", -10)
 ## Two at a time at most, and a good second apart: you can watch one thing, and then the next.
-const APART := 1.1
+const APART := 0.75
 func may_act() -> bool:
 	if clock - act_t < APART: return false
 	var busy := 0; for o in pack: busy += int(o.busy() and not o.dead)

@@ -57,7 +57,7 @@ func setup(w: Node3D, at: Vector3) -> void:
 	var c := CollisionShape3D.new(); var cap := CapsuleShape3D.new(); cap.radius = 0.46; cap.height = 2.2; c.shape = cap; c.position.y = 1.1; add_child(c)
 	model = load("res://assets/models/hart.glb").instantiate(); add_child(model)
 	for n in ["Hips", "Chest", "Neck", "Head", "Jaw", "Crown", "ArmR", "ArmL", "ForeR", "ForeL", "ThighR", "ThighL", "ShinR", "ShinL"]: joints[n] = model.find_child(n, true, false); want[n] = Vector3.ZERO; rest[n] = joints[n].position
-	mats = Fx.own_materials(model, 0.50)
+	mats = Fx.own_materials(model, 0.50); for m in mats: m.set_shader_parameter("flash_color", Color(1.6, 1.55, 1.45))          # struck he is white too, only not for so long
 	var sh: Shader = load("res://shaders/wisp.gdshader")
 	for i in LIGHTS:
 		var m := MeshInstance3D.new(); var q := QuadMesh.new(); q.size = Vector2(0.62, 1.0); q.center_offset = Vector3(0, 0.40, 0); m.mesh = q; var s := ShaderMaterial.new(); s.shader = sh; m.material_override = s; m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; m.top_level = true

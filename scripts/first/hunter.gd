@@ -13,6 +13,8 @@ const CUT := 15                                   # what it does: one light, exa
 const GREAT := 4
 ## Edge on, edge off, next blow from, feet free from, reach, half the arc in degrees, longest step in, harm.
 const STROKES := {1: [0.05, 0.14, 0.20, 0.27, 2.35, 105.0, 1.9, 5.0], 2: [0.05, 0.14, 0.20, 0.27, 2.35, 105.0, 1.9, 5.0], 3: [0.08, 0.20, 0.33, 0.40, 2.75, 180.0, 2.1, 7.0], GREAT: [0.06, 0.22, 0.30, 0.38, 3.30, 180.0, 0.9, 15.0]}
+## What a landed blow does to the picture: how long the world stands still (ms), how far the screen jumps along the blow, how many times it swings, for how long, and how much it trembles after that.
+const HITS := {"blow": [50, 0.17, 4.0, 0.20, 0.0], "third": [75, 0.28, 5.0, 0.27, 0.0], "last": [95, 0.40, 6.0, 0.38, 0.30], "great": [115, 0.46, 6.0, 0.42, 0.42], "stone": [40, 0.09, 3.0, 0.12, 0.0], "boss": [45, 0.12, 3.0, 0.15, 0.0]}
 const WIND := 0.48                                # pressed this long, the next swing is the great one
 const FLASK := 90.0
 const GULP := 30.0                                # of blood, for one heart
@@ -220,10 +222,12 @@ func find_flesh(b: Array) -> void:
 
 func land_on(f: Creature, v: Vector3, n: float, great: bool) -> void:
 	var on := v; if f is Small: on = world_.way_on(f, v if great else aim if not by_hand() else v, by_hand() or great)
+	var stone := f is Hermit and not (f as Hermit).open()
 	var flew: bool = f.blow(v, on, n, great); drink(9.0 if flew else 3.0); struck.n += 1; if flew: stats.flew += 1
 	Fx.strike(global_position + v * minf(1.5, f.global_position.distance_to(global_position) * 0.8) + Vector3.UP * 0.8, v, 1.5 if great else 1.15 if flew else 0.8); rumble(0.4 if flew else 0.2, 0.7 if great else 0.2, 0.10)
 	if struck.n > 1: return
-	Fx.hitstop(115 if great else 80 if flew else 45); Fx.shake(0.55 if great else 0.42 if flew else 0.16); Fx.kick(v.rotated(Vector3.UP, randf_range(-0.5, 0.5)), 0.34 if great else 0.26 if flew else 0.10)
+	var h: Array = HITS["great" if great else "last" if flew else "boss" if f is Hart else "stone" if stone else "third" if combo == 3 else "blow"]
+	Fx.hitstop(h[0]); Fx.jolt(v, h[1], h[2], h[3]); if h[4] > 0.0: Fx.shake(h[4])
 	if great or flew: Sfx.play("crunch", -4 if great else -8, 0.1)
 
 func draw_arc_(b: Array) -> void:
@@ -241,7 +245,7 @@ func turn_back(s: Bolts.Bolt) -> void:
 	if it and (by_hand() or rad_to_deg(aim.angle_to(flat_to(it))) < 34.0): to_ = flat_to(it)
 	s.v = to_ * 21.0; s.kind = Bolts.YOURS; s.harm = 5; s.r = 0.22; s.life = 1.2; s.age = 0.0; s.p = global_position + facing * 0.9; stats.back += 1; drink(2.0); struck.back = struck.get("back", 0) + 1
 	if struck.back > 1: s.v = s.v.rotated(Vector3.UP, 0.16 * (struck.back / 2) * (1 if struck.back % 2 else -1)); return
-	Fx.hitstop(40); Fx.shake(0.12); Sfx.play("clank", -7, 0.1); Fx.strike(s.p + Vector3.UP * 0.8, to_, 0.95, Color("#ffd58a"), 0.13); world_.returned(s)
+	Fx.hitstop(40); Fx.jolt(to_, 0.10, 3.0, 0.14); Sfx.play("clank", -7, 0.1); Fx.strike(s.p + Vector3.UP * 0.8, to_, 0.95, Color("#ffd58a"), 0.13); world_.returned(s)
 
 # ------------------------------------------------------------------ the held breath
 ## A shot reached you. Returns true when it is spent.
@@ -257,7 +261,9 @@ func meet(b: Bolts.Bolt, was: Vector3) -> bool:
 ## You went through what was meant for you. The world holds its breath, and the next press is the long cut.
 func slip() -> void:
 	if slipped or frozen: return
-	slipped = true; perfects += 1; ready_cut = EDGE; asked = 0.0; drink(8.0); Fx.slow(0.20, 0.62); Sfx.play("inhale", -2, 0.03); world_.hush()
+	slipped = true; perfects += 1; ready_cut = EDGE; asked = 0.0; drink(8.0); Sfx.play("inhale", -2, 0.03); world_.hush()
+	if world_.foes.any(func(f: Creature) -> bool: return f is Hart and f.here() and f.shows()): Fx.slow(0.20, 0.62)
+	else: Fx.slow(0.25, 0.32)                          # with the small ones it is over in a wink: they come often, and must never seem to wade
 	Fx.burst(global_position + Vector3.UP * 0.8, Color("#ffb45e"), 14, 4.0, 0.035, Vector3.UP, 85.0, 0.0, 0.5)
 
 func start_cut() -> void:
@@ -276,7 +282,7 @@ func bite_it() -> void:
 	var dir: Vector3 = struck.dir; var first: Creature = struck.foe; if is_instance_valid(first): first.cut(dir, CUT); drink(9.0)
 	for f: Creature in world_.foes.duplicate():     # and whatever else stood in the way of the brush
 		if f != first and f.near(to + dir * 0.8, from, 0.55): f.cut(dir, CUT)
-	rumble(0.9, 0.6, 0.18); Fx.hitstop(120); Fx.shake(0.75); Fx.kick(dir, 0.42); world_.panel(); cut_landed.emit()
+	rumble(0.9, 0.6, 0.18); Fx.hitstop(120); Fx.shake(0.75); Fx.jolt(dir, 0.50, 6.0, 0.42); world_.panel(); cut_landed.emit()
 
 func rumble(weak: float, strong: float, time: float) -> void: for j in Input.get_connected_joypads(): Input.start_joy_vibration(j, weak, strong, time)
 
@@ -336,7 +342,7 @@ func hour_ends() -> void:
 	for f: Creature in hour.hit:
 		if not is_instance_valid(f) or f.dead: continue
 		n += 1; var v := f.global_position - global_position; v.y = 0; v = v.normalized() if v.length() > 0.1 else facing; f.hour(v, hour.hit[f])
-	if n > 0: Fx.hitstop(190); Fx.shake(0.9); Fx.kick(facing, 0.4); world_.panel(); Sfx.play("crunch", 1, 0.03); Sfx.play("wet", 0, 0.05); rumble(1.0, 1.0, 0.3)
+	if n > 0: Fx.hitstop(190); Fx.shake(0.9); Fx.jolt(facing, 0.55, 7.0, 0.50); world_.panel(); Sfx.play("crunch", 1, 0.03); Sfx.play("wet", 0, 0.05); rumble(1.0, 1.0, 0.3)
 
 # ------------------------------------------------------------------ being hit
 func take_hit(at: Vector3, dmg: int, push := 5.0) -> String:

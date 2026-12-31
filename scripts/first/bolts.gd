@@ -53,7 +53,7 @@ func tick(d: float) -> void:
 			else:
 				for f: Creature in world.foes:
 					if f in b.hit or not f.near(b.p, was, b.r): continue
-					f.take(b.harm, b.v.normalized(), b.p + Vector3.UP * b.h); if b.great: b.hit.append(f); continue
+					f.take(b.harm, b.v.normalized(), b.p + Vector3.UP * b.h); Fx.jolt(b.v, 0.20 if f is Small else 0.12, 4.0, 0.20); if b.great: b.hit.append(f); continue
 					gone = true; break
 		if gone: all[i] = all[-1]; all.pop_back()
 		else: i += 1

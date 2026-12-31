@@ -5,8 +5,8 @@ class_name Mock extends Small
 enum S { PERCH, RISE, HANG, DROP, STUCK, HOP, DEAD }
 const FULL := 42.0                 # more than it gives you the first time
 const TUNE := {
-	"rise": 1.05, "first": 0.8, "high": 3.7, "hang": [1.3, 2.3], "follow": 1.7, "pace": 4.4,
-	"drop": 1.20, "fall": 0.24, "lead": 0.10, "wide": 0.95, "stuck": 2.0, "hop": 1.0, "again": [0.9, 1.8] }
+	"rise": 0.80, "first": 0.75, "high": 3.7, "hang": [0.9, 1.6], "follow": 2.4, "pace": 6.0,
+	"drop": 0.92, "fall": 0.17, "lead": 0.10, "wide": 0.95, "stuck": 1.6, "hop": 0.85, "again": [0.5, 1.2] }
 static var sitting: Array[ArrayMesh] = []
 var state := S.PERCH
 var high := 0.0
@@ -41,14 +41,14 @@ func tick(d: float) -> void:
 	t += d; rest_t -= d; var v := to_me(); var l := v.length(); var walk := Vector3.ZERO
 	match state:
 		S.RISE:
-			turn_to(v, 3.0, d); high = TUNE.high * smoothstep(0.10, 1.0, t / TUNE.rise)
+			turn_to(v, 5.0, d); high = TUNE.high * smoothstep(0.08, 1.0, t / TUNE.rise)
 			if t > TUNE.rise: go(S.HANG); wait = randf_range(TUNE.hang[0], TUNE.hang[1])
 		S.HANG:                    # after you, but never quite there
-			var to := v.limit_length(TUNE.pace / TUNE.follow); global_position += to * TUNE.follow * d; high = lerpf(high, TUNE.high + 0.20 * sin(t * 2.6), 1.0 - exp(-5.0 * d)); turn_to(v, 3.0, d); show_omen(global_position, 0.10)
+			var to := v.limit_length(TUNE.pace / TUNE.follow); global_position += to * TUNE.follow * d; high = lerpf(high, TUNE.high + 0.18 * sin(t * 4.0), 1.0 - exp(-6.0 * d)); turn_to(v, 5.0, d); show_omen(global_position, 0.10)
 			if t > wait and l < 2.4 and rest_t < 0.0 and world.may_act(): go(S.DROP); landed = false; spot = safe_spot(world.me.global_position + world.me.velocity * TUNE.lead); Sfx.play("mcry", -3, 0.06)
 			return
 		S.DROP:
-			global_position = global_position.lerp(spot, 1.0 - exp(-6.0 * d)); show_omen(spot, 0.15 + 0.85 * t / TUNE.drop); var k := clampf((t - TUNE.drop + TUNE.fall) / TUNE.fall, 0.0, 1.0); high = lerpf(TUNE.high + 0.6 * smoothstep(0.0, 0.8, t), 0.0, k * k)
+			global_position = global_position.lerp(spot, 1.0 - exp(-10.0 * d)); show_omen(spot, 0.15 + 0.85 * t / TUNE.drop); var k := clampf((t - TUNE.drop + TUNE.fall) / TUNE.fall, 0.0, 1.0); high = lerpf(TUNE.high + 0.6 * smoothstep(0.0, 0.40, t), 0.0, k * k)
 			if k > 0.0 and not landed: landed = true; Sfx.play("mdrop", -4, 0.06)
 			if t > TUNE.drop: land()
 			return
@@ -56,7 +56,7 @@ func tick(d: float) -> void:
 			high = 0.0
 			if t > limp: go(S.HOP); angry = false; goal = better(3.6, 1.0, 2.2); squash = 0.8; Fx.dust(global_position, 6, 2.0); Sfx.play("mflap", -10, 0.1)
 		S.HOP:
-			var w := goal - global_position; w.y = 0; turn_to(v, 7.0, d); walk = w.limit_length(1.0) * 2.0
+			var w := goal - global_position; w.y = 0; turn_to(v, 9.0, d); walk = w.limit_length(1.0) * 2.6
 			if t > TUNE.hop: go(S.RISE); rest_t = randf_range(TUNE.again[0], TUNE.again[1]); Sfx.play("mflap", -4, 0.08); Fx.dust(global_position, 8, 3.0); feathers(4)
 		S.DEAD: return
 	walk_on(walk, d)
@@ -91,15 +91,15 @@ func _process(d: float) -> void:
 	if not fade(d): return
 	if not seen(): return
 	if state == S.PERCH: perch(d); return
-	var fly := aloft(); beat += d * (7.0 if state == S.RISE else 4.6 if state == S.HANG else 9.0 if state == S.STUCK else 6.0); var b := sin(beat); var open_ := 0.0; var tip := 0.0; var neck := Vector2(8.0, 16.0 * sin(Air.t * 1.3)); var gape := 5.0; var flap := 0.0; var bend := 0.0
+	var fly := aloft(); beat += d * (13.0 if state == S.RISE else 8.5 if state == S.HANG else 16.0 if state == S.STUCK else 9.0); var b := sin(beat); var open_ := 0.0; var tip := 0.0; var neck := Vector2(8.0, 16.0 * sin(Air.t * 1.3)); var gape := 5.0; var flap := 0.0; var bend := 0.0
 	match state:
 		S.RISE: open_ = smoothstep(0.0, 0.15, t); flap = 52.0 * b; bend = 26.0 * cos(beat); tip = -28.0; gape = 30.0
 		S.HANG: open_ = 1.0; flap = 30.0 * b + 8.0; bend = 22.0 * cos(beat); tip = -14.0; neck = Vector2(48.0, 0)
 		S.DROP:
-			var k := smoothstep(0.0, 0.30, t); var f := smoothstep(TUNE.drop - TUNE.fall - 0.05, TUNE.drop - 0.04, t); open_ = 1.0 - f; flap = lerpf(20.0, 62.0, k); bend = 10.0; tip = lerpf(-24.0, 78.0, f); neck = Vector2(lerpf(50.0, 12.0, f), 0); gape = 34.0 * (1.0 - f)
-		S.STUCK: var k := 1.0 - smoothstep(0.85, 1.0, t / limp); open_ = 1.0; flap = 34.0 + 26.0 * b * (0.4 + 0.6 * absf(sin(t * 3.0))); bend = 20.0 * cos(beat); tip = 62.0 * k + 4.0 * sin(t * 12.0) * k; neck = Vector2(16.0, 7.0 * sin(t * 10.0)); gape = 0.0
-		S.HOP: open_ = 0.25; flap = 20.0 * b; tip = -6.0; neck = Vector2(6.0, 18.0 * sin(t * 5.0)); gape = 18.0
-	dive = lerpf(dive, tip, 1.0 - exp(-(40.0 if state == S.DROP or state == S.STUCK else 12.0) * d)); fold = lerpf(fold, 1.0 - open_, 1.0 - exp(-20.0 * d)); model.rotation.y = lerp_angle(model.rotation.y, atan2(facing.x, facing.z), 1.0 - exp(-8.0 * d)); var hop := 0.18 * absf(sin(t * 6.3)) if state == S.HOP else 0.0
+			var k := smoothstep(0.0, 0.22, t); var f := smoothstep(TUNE.drop - TUNE.fall - 0.05, TUNE.drop - 0.04, t); open_ = 1.0 - f; flap = lerpf(20.0, 62.0, k); bend = 10.0; tip = lerpf(-24.0, 78.0, f); neck = Vector2(lerpf(50.0, 12.0, f), 0); gape = 34.0 * (1.0 - f)
+		S.STUCK: var k := 1.0 - smoothstep(limp - 0.22, limp, t); open_ = 1.0; flap = 34.0 + 26.0 * b * (0.4 + 0.6 * absf(sin(t * 3.0))); bend = 20.0 * cos(beat); tip = 62.0 * k + 4.0 * sin(t * 23.0) * k; neck = Vector2(16.0, 7.0 * sin(t * 19.0)); gape = 0.0
+		S.HOP: open_ = 0.25; flap = 20.0 * b; tip = -6.0; neck = Vector2(6.0, 19.0 * sin(t * 7.5)); gape = 18.0
+	dive = lerpf(dive, tip, 1.0 - exp(-(40.0 if state == S.DROP or state == S.STUCK else 12.0) * d)); fold = lerpf(fold, 1.0 - open_, 1.0 - exp(-20.0 * d)); model.rotation.y = lerp_angle(model.rotation.y, atan2(facing.x, facing.z), 1.0 - exp(-12.0 * d)); var hop := 0.20 * absf(sin(t * 9.0)) if state == S.HOP else 0.0
 	model.position.y = high + hop; var body: Node3D = j.Body; body.rotation.x = deg_to_rad(dive); body.position.y = 0.52 + 0.06 * b * float(fly); body.scale = springy(); (j.Neck as Node3D).rotation = Vector3(deg_to_rad(neck.x * 0.5), deg_to_rad(neck.y), 0); (j.Skull as Node3D).rotation.x = deg_to_rad(neck.x * 0.5); (j.Jaw as Node3D).rotation.x = deg_to_rad(gape); (j.Tail as Node3D).rotation = Vector3(deg_to_rad(-8.0 + 10.0 * b * float(fly)), 0, 0)
 	for s: Array in [["R", -1.0], ["L", 1.0]]:      # folded: back along the body. Spread: up and down
 		var w: Node3D = j["Wing" + s[0]]; var h: Node3D = j["Tip" + s[0]]; w.rotation = Vector3(0, deg_to_rad(-72.0 * fold) * -s[1], deg_to_rad(flap * (1.0 - fold) - 14.0 * fold) * s[1]); h.rotation = Vector3(0, deg_to_rad(-26.0 * fold) * -s[1], deg_to_rad(bend * (1.0 - fold)) * s[1]); (j["Leg" + s[0]] as Node3D).rotation.x = deg_to_rad(58.0 if fly else -dive * 0.8)

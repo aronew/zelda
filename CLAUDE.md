@@ -22,6 +22,12 @@ The verdict on the version after that ("were getting closer", December 2026):
 - **A shop must read as a shop at one glance**, its goods must say what they are, and whoever keeps it is easy to see and has something to say.
 - **Explain things**, one sentence at a time, where they are first needed. Whatever can be picked up has to be plain to see for somebody who does not know what it is.
 
+The verdict on the slower version after that (December 2026):
+
+- **The teeth keep the look and the size they had when they were first money.** Made bigger so that they could be seen, they were wrong: "they look different than they did before", "they're like too big now", "the same way the teeth looked before but still make them more visible". Help them with light and contrast, never with size or shape.
+- **Enemies are neither on fast forward nor in slow motion.** Slowed to half they were "too slow", "they almost feel like they're moving through water". Both ends are known now, the right tempo lies between them: a move is quick and over in about a third of a second, then the creature holds still, and that pause is the player's time. To make an enemy easier lengthen the pause, never stretch the move. The measure is the Hart, whose tempo the maker likes.
+- **Every hit has to show and be felt.** "do they flash white for a second when you hit them? also is there any screen shake when you hit them?" There was a little of both, too faint for anybody to notice. Whatever is struck turns white for a moment and the screen shakes, more for a harder blow.
+
 ## Wishes that hold everywhere
 
 - **No bells.** Not as places, bosses, props, sounds, names or story. The first version still has them (the Bell Warden, the bell yard, the fallen bell, `bell.wav`); do not carry any of it over.
@@ -44,10 +50,10 @@ The verdict on the version after that ("were getting closer", December 2026):
 
 The fresh start lives in `scripts/first/` (place name "first" is the practice ground, "lowlight" the world). "Put Out the Light" (`scripts/dark/`) was a side experiment and is not continued.
 
-Lowlight was rebuilt after the first verdict and slowed down after the second. **Claude's design, the slower version not judged by the maker yet:**
+Lowlight was rebuilt after the first verdict and slowed down after the second; after the third the enemies got a tempo between the two, the teeth their old size, and hits their white and their shake. **Claude's design. What the maker has said about it stands above, the rest is not judged yet, and neither are those three changes:**
 
 - No errand and no hurry. You wake in a court with nobody in it. The Hart can be seen across the drop, the road to him is open, nothing is locked, and nothing tells you to go there.
-- One weapon, the sword (`hunter.gd`). Three blows are as much as a small one takes at once: then it springs back out of reach, breathes in and strikes (`small.gd`). After that it is worn out, and that is your time. Held back, the swing goes all the way round and puts it on its back; shots can be struck back; dashing through an attack gives the long cut; blood fills a flask that mends you, or is spilled all at once in the red hour. A lone one lasts four to seven seconds against a test player who never misses.
+- One weapon, the sword (`hunter.gd`). Three blows are as much as a small one takes at once: then it springs back out of reach, breathes in and strikes (`small.gd`). After that it is worn out, and that is your time. Held back, the swing goes all the way round and puts it on its back; shots can be struck back; dashing through an attack gives the long cut; blood fills a flask that mends you, or is spilled all at once in the red hour. A lone one lasts three to five and a half seconds against a test player who never misses. How fast bodies really move is measured, not guessed: `--play=track`, and what a blow does to the picture: `--play=hit` (README, Tests).
 - Explained as you go: `lessons.gd` (one sentence, one key, stays until you have done it, never said again), `talk.gd` (balloons), a card for everything found that stays until you close it.
 - The stall (`trader.gd`): striped awning, a sign, a rug, a lit counter, a price tag under everything. The Tailor calls you over, says a word about whatever you stop at, and has something new to tell each time.
 - Progress (`lowlight.gd`): teeth are money, about 30 by the first visit to the stall and about 100 before the Hart; chests with teeth open with a blow, a grindstone is rest and save, a hide frame beside it opens the coat (`board.gd`, `coat.gd`: patches of one to five squares, 6 squares of room at first and 14 in the end for 29, so a build is a choice). What you put down gets up when you rest or fall; half your teeth stay where you fell. Dead trees fell into bridges for good, cracked walls break when something is thrown into them. The raven sits in a cage of bone in the open and shouts. No patch is ever a key.

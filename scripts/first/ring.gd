@@ -2,7 +2,7 @@ class_name Ring extends Node3D
 ## The ground closes round you. Black branches come up in a ring, those who live here come in over them by waves, and when the last one is down the branches let go. It never closes twice.
 ## You see where they land well before they do: a mark on the stone, then the leap, then a moment in which it gathers itself. Between two waves there is time to breathe.
 enum S { OPEN, CLOSING, FIGHT, BREATH, DONE }
-const TUNE := {"inner": 0.70, "rise": 0.80, "first": 2.6, "stagger": 0.9, "mark": 1.60, "leap": 0.85, "wake": 0.60, "breath": 2.8, "sink": 0.9}
+const TUNE := {"inner": 0.70, "rise": 0.80, "first": 2.2, "stagger": 0.6, "mark": 1.30, "leap": 0.75, "wake": 0.50, "breath": 2.4, "sink": 0.9}
 var w: Lowlight
 var d: Dictionary
 var group := 0

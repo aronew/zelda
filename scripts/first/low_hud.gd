@@ -125,7 +125,7 @@ func money() -> void:
 	if plus < 0.5: return
 	var x := head.get_string_size(n, HORIZONTAL_ALIGNMENT_LEFT, -1, 38).x + 42.0; var b := minf(1.0, plus); o.draw_string_outline(head, at + Vector2(x, 12), "+%d" % ceili(plus), HORIZONTAL_ALIGNMENT_LEFT, -1, 32, 9, Color(INK, b)); write("+%d" % ceili(plus), at + Vector2(x, 12), 32, head, GOLD, b)
 	var cam := get_viewport().get_camera_3d(); if not cam or not hero or gift_a > 0.0: return          # and over your head, where you are looking
-	var q := cam.unproject_position(hero.global_position + Vector3.UP * 2.25) + Vector2(0, -10.0 * (1.0 - earned)); var c := clampf(plus_t * 1.6, 0.0, 1.0); if c <= 0.0: return
+	var q := cam.unproject_position(hero.global_position + Vector3.UP * 2.25) + Vector2(0, -10.0 * (1.0 - earned)); var c := clampf(plus_t * 1.6, 0.0, 1.0); if c <= 0.0 or not Rect2(Vector2.ZERO, screen()).grow(200.0).has_point(q): return
 	coin(q + Vector2(-20, -4), 1.15, c); o.draw_string_outline(head, q + Vector2(-4, 6), "+%d" % ceili(plus), HORIZONTAL_ALIGNMENT_LEFT, -1, 30, 9, Color(INK, c)); write("+%d" % ceili(plus), q + Vector2(-4, 6), 30, head, PAPER, c)
 
 ## One thing it is good to know, and the key for it.

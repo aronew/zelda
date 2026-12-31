@@ -4,6 +4,11 @@ var trauma := 0.0
 var stop := 0.0                # seconds of standing still that are left, counted in frames so that tests see what players see
 var slow_left := 0.0; var slow_to := 1.0
 var kicked := Vector3.ZERO    # the camera flinches along with a blow
+var jolt_way := Vector2.RIGHT  # and shakes: along the blow, to and fro, dying away
+var jolt_far := 0.0
+var jolt_swings := 4.0
+var jolt_time := 0.2
+var jolt_t := 9.0
 var world: Node3D
 var blood: Blood
 var _slash := preload("res://shaders/slash.gdshader")
@@ -13,7 +18,7 @@ func _ready() -> void: process_mode = PROCESS_MODE_ALWAYS
 func _process(d: float) -> void:
 	var real := d / maxf(Engine.time_scale, 0.001)
 	trauma = maxf(0.0, trauma - real * 1.9)
-	stop -= real; slow_left -= real; kicked = kicked.lerp(Vector3.ZERO, 1.0 - exp(-13.0 * real))
+	jolt_t += real; stop -= real; slow_left -= real; kicked = kicked.lerp(Vector3.ZERO, 1.0 - exp(-13.0 * real))
 	if stop > 0.0: Engine.time_scale = 0.04
 	elif slow_left > 0.0: Engine.time_scale = slow_to
 	else: Engine.time_scale = 1.0 if slow_to >= 1.0 else minf(1.0, maxf(Engine.time_scale, slow_to) + real * 5.0)
@@ -24,6 +29,14 @@ func shake(a: float) -> void: trauma = minf(1.0, trauma + a)
 ## The world holds its breath. Kept for the few moments that earn it: a blow slipped, caught or broken.
 func slow(to: float, time: float) -> void: slow_to = to; slow_left = maxf(slow_left, time)
 func kick(way: Vector3, far: float) -> void: kicked = (kicked + way * far).limit_length(0.5)
+## A blow that lands shakes the picture. It jumps the way the blow went and swings back, so many times in so many seconds. far is in units, as wide as the whole picture sees it: 0.17 is a hundredth of its height.
+## The strongest one counts, they never add up. It goes on while the world stands still: that is why a stop feels hard and not broken.
+func jolt(way: Vector3, far: float, swings := 4.0, time := 0.20) -> void:
+	if far < jolt_far * left_of_it(): return
+	var v := Vector2(way.x, -way.z * 0.73); jolt_way = v.normalized().rotated(randf_range(-0.4, 0.4)) if v.length() > 0.01 else Vector2.UP; jolt_far = far; jolt_swings = swings; jolt_time = time; jolt_t = 0.0
+func left_of_it() -> float: return pow(clampf(1.0 - jolt_t / jolt_time, 0.0, 1.0), 1.4)
+## Right and up on the screen.
+func jolted() -> Vector3: var v := jolt_way * jolt_far * left_of_it() * cos(PI * jolt_swings * maxf(0.0, jolt_t - 0.016) / jolt_time); return Vector3(v.x, v.y, 0.0)
 
 ## A blow that landed, drawn as a star at the place it hit. Red ones are warnings: whoever wears one is about to strike.
 func strike(p: Vector3, way: Vector3, size := 1.0, tint := Color("#ffe2ad"), time := 0.17) -> void:

@@ -37,6 +37,7 @@ func _ready() -> void:
 	if "--keep" in OS.get_cmdline_user_args(): Game.saving = true
 	print("LOW starts at %s with %d hearts, %d teeth, patches %s, done %d" % [me.global_position.snapped(Vector3.ONE * 0.1), me.hearts, Game.teeth, Game.patches, Game.done.size()]); last_hp = me.hp
 	if kind == "tour": tour(); return
+	if kind == "teeth": teeth_look(); return
 	if kind == "probe": probe(); return
 	if kind == "coat": sewing(); return
 	if kind == "opening": opening(); return
@@ -522,3 +523,14 @@ func wild() -> void:
 		never("more hearts than there are", me.hp > me.hearts); never("a coat that does not hold", not coat_right() and not now.coat); never("a fight with nobody", w.fighting and not w.ring_on() and not w.hunting() and not w.pack.any(func(o: Small) -> bool: return o.up() or o.delay > 0.0) and shut, 400); never("a ring with nobody", w.ring_on() != null and not w.pack.any(func(o: Small) -> bool: return o.up() or o.delay > 0.0) and shut, 900)
 	print("WILD done, %d s of play, %d wrong; %s, teeth %d, patches %d, sewn %d, squares %d, hearts %d/%d, things done %d (%d bought, %d chests, %d found), %.1f ms per second" % [int(limit), told.size(), n_, Game.teeth, Game.patches.size(), Game.sewn.size(), Board.open_().size(), me.hp, me.hearts, Game.done.size(), many("bought_"), many("chest_"), many("found_"), (Time.get_ticks_msec() - from) / limit]); get_tree().quit()
 func many(k: String) -> int: return Game.done.keys().filter(func(q: String) -> bool: return q.begins_with(k)).size()
+
+## Teeth as you see them, thrown out beside you at three places, a third of a second and a second after they came down. --play=teeth --pics=prefix
+func teeth_look() -> void:
+	me.bot = self; w.quiet = true; w.hud.fade.color.a = 0.0; for o in w.pack.duplicate(): w.pack.erase(o); w.foes.erase(o); o.sweep_up()
+	var places := [w.flat(w.M.spawn) + Vector3(0, 0, -2.5), w.flat(w.M.rests[1].at) + Vector3(2.0, 0, 3.0), w.flat(w.M.rests[w.M.rests.size() - 1].at) + Vector3(-1.5, 0, 3.0)]
+	for i in places.size():
+		var p: Vector3 = places[i]; me.global_position = p; me.firm = p; w.focus = p; me.bot_move = Vector3.ZERO; await get_tree().create_timer(1.2, true, true).timeout
+		seed(5 + i); w.teeth.burst(p + Vector3(1.6, 0.6, -0.6), 6, Vector3(0.5, 0, -0.2))
+		for k in 3: await get_tree().create_timer([0.25, 0.30, 0.50][k], true, true).timeout; await pic("t%d%d" % [i, k])
+		w.teeth.gather()
+	print("TEETH done"); get_tree().quit()

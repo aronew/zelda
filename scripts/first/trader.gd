@@ -89,7 +89,7 @@ func spent() -> int:
 func fill_bowl() -> void:
 	for c in bowl.get_children(): c.queue_free()
 	var r := RandomNumberGenerator.new(); r.seed = 5
-	for i in mini(26, ceili(spent() / 5.0)): var m := MeshInstance3D.new(); m.mesh = (w.things.get_node("Tooth%d" % (i % 3)) as MeshInstance3D).mesh; bowl.add_child(m); var a := i * 2.4; var l := 0.27 * sqrt(fmod(i, 9) / 9.0); m.position = Vector3(cos(a) * l, 0.05 + 0.085 * (i / 9), sin(a) * l * 0.9); m.rotation = Vector3(PI * 0.5 + r.randf_range(-0.5, 0.5), r.randf() * TAU, 0); m.scale = Vector3.ONE * 1.5; m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	for i in mini(26, ceili(spent() / 5.0)): var m := MeshInstance3D.new(); m.mesh = (w.things.get_node("Tooth%d" % (i % 3)) as MeshInstance3D).mesh; bowl.add_child(m); var a := i * 2.4; var l := 0.27 * sqrt(fmod(i, 9) / 9.0); m.position = Vector3(cos(a) * l, 0.05 + 0.085 * (i / 9), sin(a) * l * 0.9); m.rotation = Vector3(PI * 0.5 + r.randf_range(-0.5, 0.5), r.randf() * TAU, 0); m.scale = Vector3.ONE * 1.1; m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 func _process(dt: float) -> void:
 	if not w.me: return

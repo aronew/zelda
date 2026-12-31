@@ -3,13 +3,17 @@ class_name Small extends Creature
 ## It has one attack, with a long breath before it and after it. A blow hurts it and pushes it a step. A row of three is as much as it takes at once: it springs back out of your reach, and then it answers, whatever you do. So nobody is beaten down without having had a turn.
 ## The time for more is after its attack, when it is worn out, or when a great swing has put it on its back.
 ## Alive it never goes over an edge. The blow that ends it throws it, and whoever it meets on the way goes down too.
+## Its tempo: between two moves it stands quite still, and the move itself is over in a moment. Stretch the moves and it wades through water; leave out the pauses and it runs on fast forward. Both have been tried. The measure is the Hart.
 ## A new one: extend this, build it with settle() and strong(), and give it rise(), tick(), busy(), down() and a picture. first.gd and lowlight.gd decide where it lies.
 signal fell(w: Small)
 const SEES := 10.2                 # from how far it notices you
-const HEEDS := 1.6                 # and how long it looks at you before it gets up
+const HEEDS := 1.25                # and how long it looks at you before it gets up
 const SPRING := 5.8                # how far it springs back after a whole row
 const GREAT := 16.0                # what the great swing takes from it. A blow takes 5, the third of a row 7
 const LONG := 1.5                  # the long cut, for whoever went through an attack to get it, is worth more than a whole row
+## Struck, it is white as paper, only its ink stays; then its colours come back. So much for a blow, for the third of a row, for whatever is worse. A blow comes every quarter of a second: each must have its own white.
+const WHITE := [1.15, 1.6, 2.0]
+const FADES := 8.0                 # a second. White down to a half, and from there its colours come back
 var group := 0
 var full := 10.0                   # its life when nothing has happened to it yet
 var lights := 1                    # how many it has taken
@@ -19,6 +23,10 @@ var heed := 0.0                    # how much it has noticed you: at 1 it gets u
 var t := 0.0
 var facing := Vector3(0, 0, 1)
 var shove := Vector3.ZERO
+var drag := 15.0                   # how fast it stops again
+var jerk := Vector3.ZERO           # a blow throws its body back, the feet stay, and it swings up again
+var jerk_v := Vector3.ZERO
+var struck_from := Vector3.ZERO
 var stun := 0.0                    # a blow has stopped it for a moment
 var angry := false                 # it has had enough: it will not be stopped again before it has struck
 var rubbed := 0.0                  # you have just gone through it
@@ -44,7 +52,8 @@ func settle(w: Node3D, at: Vector3, group_: int, file: String, names: Array, r: 
 	world = w; group = group_; collision_layer = 0; collision_mask = 1; motion_mode = CharacterBody3D.MOTION_MODE_FLOATING; add_to_group("beasts"); global_position = at; facing = Vector3(0, 0, 1).rotated(Vector3.UP, randf_range(-0.8, 0.8)); side = -1.0 if randf() < 0.5 else 1.0
 	var c := CollisionShape3D.new(); var cap := CapsuleShape3D.new(); cap.radius = r; cap.height = tall; c.shape = cap; c.position.y = tall * 0.5 + 0.05; add_child(c)
 	model = load("res://assets/models/%s.glb" % file).instantiate(); add_child(model); for n: String in names: j[n] = model.find_child(n, true, false)
-	mats = Fx.own_materials(model, 0.50); model.rotation.y = atan2(facing.x, facing.z); wisp = flame()
+	mats = Fx.own_materials(model, 0.50); for m in mats: m.set_shader_parameter("flash_color", Color(2.0, 1.95, 1.85))
+	model.rotation.y = atan2(facing.x, facing.z); wisp = flame()
 	pool = MeshInstance3D.new(); var f := PlaneMesh.new(); f.size = Vector2(2, 2); pool.mesh = f; var g := ShaderMaterial.new(); g.shader = load("res://shaders/pool.gdshader"); pool.material_override = g; pool.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; pool.top_level = true; add_child(pool); pool.visible = false
 func flame() -> MeshInstance3D:
 	var m := MeshInstance3D.new(); var q := QuadMesh.new(); q.size = Vector2(0.62, 1.0); q.center_offset = Vector3(0, 0.36, 0); m.mesh = q; var s := ShaderMaterial.new(); s.shader = load("res://shaders/wisp.gdshader"); s.set_shader_parameter("tear", 1.0); m.material_override = s; m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; m.top_level = true; add_child(m); m.set_instance_shader_parameter("seed_", randf() * 9.0); return m
@@ -64,7 +73,7 @@ func stands() -> bool: return not dead and hop.is_empty()  # in the middle of a 
 func shows() -> bool: return stands() and not asleep
 func bowled(dir: Vector3, n: float) -> void:              # one of its own has flown into it, or rolled
 	if not stands(): return
-	wake(); flash = 1.0; Fx.blood.hit(global_position + Vector3.UP * 0.6, dir, 0.8); hurt(n, dir * 7.5); topple(dir, 1.8, 1.5)
+	wake(); jolted(dir, 1); Fx.blood.hit(global_position + Vector3.UP * 0.6, dir, 0.8); hurt(n, dir * 7.5); topple(dir, 1.8, 1.5)
 func wake() -> void: if asleep: world.stir(self); rise()
 func hurt(n: float, push: Vector3) -> void:
 	hp -= n; if hp > 0.0: return
@@ -77,14 +86,16 @@ func blow(dir: Vector3, on: Vector3, n: float, great: bool) -> bool:
 	if asleep: n *= 1.6; wake()                              # it did not see that coming
 	hp -= n; Fx.blood.hit(global_position + Vector3.UP * 0.8, dir, 1.3 if great else 0.9 if hard else 0.6)
 	if hp <= 0.0:
-		flash = 1.3; Fx.blood.stain(global_position + dir * 0.6, 0.8, dir); Sfx.play("wet", -5); world.hud.mark(true); fling(on if hard else dir, 1.9 if great else 1.3 if hard else 1.0); return true
+		jolted(dir, 1); Fx.blood.stain(global_position + dir * 0.6, 0.8, dir); Sfx.play("wet", -5); world.hud.mark(true); fling(on if hard else dir, 1.9 if great else 1.3 if hard else 1.0); return true
 	chip(dir, global_position + Vector3.UP * 0.7, hard)
 	if great or hard and world.throw_more > 0 and not angry and not busy():
 		if topple(dir, 2.7 if great else 2.0, 1.7 if great else 1.2): Sfx.play("wknock", -1, 0.08); Fx.dust(global_position, 9, 2.8)
-	elif open(): shove = dir * 2.2
+	elif open(): pushed(dir, 0.18)
 	elif not busy() and not angry:
-		stun = 0.26; shove = dir * 4.2; if hard: spring_back(dir)
+		stun = 0.24; pushed(dir, 0.55); if hard: spring_back(dir)
 	rest_t = minf(rest_t, 0.40); return false                # and it answers
+## Pushed so far, all of it in the first tenth of a second.
+func pushed(dir: Vector3, far: float) -> void: drag = 45.0; shove = dir * sqrt(2.0 * drag * far)
 ## Straight back, or to one side of that, wherever there is floor enough. With a wall or a drop behind it, it has nowhere to go: it only reels, and that is your good luck.
 var hop := {}
 func spring_back(dir: Vector3) -> void:
@@ -94,19 +105,19 @@ func spring_back(dir: Vector3) -> void:
 			var q := global_position + dir.rotated(Vector3.UP, a * side) * l; if world.ground(q) < 0.7 or not world.empty(q) or not world.clear(global_position, q) or not free_to(q): continue
 			var s := l * (1.0 - 0.16 * absf(a)); if s > most: most = s; to = q
 			break
-	if to == global_position: stun = 0.62; shove = dir * 7.6; return
-	stun = 0.0; shove = Vector3.ZERO; roused(); hop = {"a": global_position, "b": to, "t": 0.0, "time": 0.40 + 0.060 * global_position.distance_to(to)}
+	if to == global_position: stun = 0.62; pushed(dir, 1.3); return
+	stun = 0.0; shove = Vector3.ZERO; roused(); hop = {"a": global_position, "b": to, "t": 0.0, "time": 0.24 + 0.045 * global_position.distance_to(to)}
 func springs(d: float) -> void:
-	hop.t += d; var u := minf(1.0, hop.t / hop.time); global_position = (hop.a as Vector3).lerp(hop.b, u) + Vector3.UP * 6.4 * u * (1.0 - u); in_air()
+	hop.t += d; var u := minf(1.0, hop.t / hop.time); global_position = (hop.a as Vector3).lerp(hop.b, u) + Vector3.UP * 5.2 * u * (1.0 - u); in_air()
 	if u < 1.0: return
-	global_position = hop.b; hop = {}; squash = 1.0; stun = 0.16; rest_t = 0.0; flare = 1.6; Fx.dust(global_position, 10, 3.0); Sfx.play("wknock", -9, 0.12); get_tree().call_group("litter", "gust", global_position, 1.8, 2.8)
+	global_position = hop.b; hop = {}; squash = 1.0; stun = 0.12; rest_t = 0.0; flare = 1.6; Fx.dust(global_position, 10, 3.0); Sfx.play("wknock", -9, 0.12); get_tree().call_group("litter", "gust", global_position, 1.8, 2.8)
 func roused() -> void: pass                               # it was still getting up: now it is up
 func in_air() -> void: pass
 func grounded() -> void: if not hop.is_empty(): hop = {}; global_position.y = 0.0
 ## On its back, a few steps away.
 func topple(dir: Vector3, far := 2.0, time := 1.15) -> bool:
 	if not stands() or asleep: return false
-	grounded(); dir.y = 0.0; shove = dir.normalized() * sqrt(30.0 * far); limp = time; squash = 1.0; stun = 0.0; angry = true; down(dir); return true
+	grounded(); dir.y = 0.0; drag = 15.0; shove = dir.normalized() * sqrt(30.0 * far); limp = time; squash = 1.0; stun = 0.0; angry = true; down(dir); return true
 ## Up again, and now it is your turn to be careful.
 func up_again() -> void: rest_t = minf(rest_t, 0.30); flare = 1.4
 ## You went right through it. With a sharpened dash that is a cut.
@@ -137,7 +148,7 @@ func nap(d: float) -> void:
 	elif l < SEES and world.turn_of(group) and (heed > 0.0 or sees()): heed += d / HEEDS * (1.0 + 0.7 * clampf((5.0 - l) / 3.0, 0.0, 1.0))
 	else: heed = maxf(0.0, heed - 0.35 * d)
 	if was < 0.06 and heed >= 0.06: Sfx.play("heed", -7.0 - 0.5 * l, 0.10)
-	if heed > 0.12: turn_to(v, 2.4, d)
+	if heed > 0.08: turn_to(v, 5.0, d)
 	if heed >= 1.0 and delay <= 0.0: world.stir(self)
 ## In a ring it comes in from outside, over the branches, in one leap.
 var leap := {}
@@ -167,17 +178,21 @@ func better(far: float, r0: float, r1: float) -> Vector3:
 
 ## However hard you push it, alive it stops at the rim.
 func walk_on(walk: Vector3, d: float) -> void:
-	shove = shove.move_toward(Vector3.ZERO, 15.0 * d); velocity = walk + shove; velocity.y = 0; move_and_slide(); global_position.y = 0
+	shove = shove.move_toward(Vector3.ZERO, drag * d); if shove == Vector3.ZERO: drag = 15.0
+	velocity = walk + shove; velocity.y = 0; move_and_slide(); global_position.y = 0
 	if world.ground(global_position) < 0.36: global_position = world.keep(global_position, 0.36); shove *= 0.6
 
+## White, and thrown back. how: 0 a blow, 1 the third of a row, 2 what is worse than that.
+func jolted(dir: Vector3, how: int) -> void:
+	flash = maxf(flash, WHITE[how]); struck_from = dir.normalized(); if how < 2: jerk_v = struck_from * [13.0, 20.0][how]
 ## The sword has found it: what you see and hear of that.
 func chip(dir: Vector3, at: Vector3, hard: bool) -> void:
-	flash = maxf(flash, 1.0 if hard else 0.8); squash = maxf(squash, 0.9 if hard else 0.6)
+	jolted(dir, int(hard)); squash = maxf(squash, 0.9 if hard else 0.6)
 	Sfx.play("chip", -6 if not hard else -2, 0.12); Fx.strike(at, dir, 0.50 if not hard else 0.8, Color("#ffe2ad"), 0.12); Fx.blood.throw(at, dir, 2, 4.0); Fx.burst(at, crumbs[1], 3 if not hard else 6, 3.0, 0.07, dir, 50.0, 4.0, 0.7); world.hud.mark(hard)
 
 func cut(dir: Vector3, n: int) -> void:
 	if dead: return
-	wake(); hp -= n * LONG; flash = 1.3; Fx.blood.hit(global_position + Vector3.UP * 0.8, dir, 1.2); Fx.blood.stain(global_position + dir * 0.6, 0.8, dir); Sfx.play("wet", -4); world.hud.mark(true)
+	wake(); hp -= n * LONG; jolted(dir, 2); Fx.blood.hit(global_position + Vector3.UP * 0.8, dir, 1.2); Fx.blood.stain(global_position + dir * 0.6, 0.8, dir); Sfx.play("wet", -4); world.hud.mark(true)
 	if hp <= 0.0: fling(world.way_on(self, dir, true), 1.6)
 	else: topple(dir, 2.6, 1.7)
 
@@ -187,13 +202,13 @@ func flight() -> Array: return [4.4, 1]                   # how far, and how oft
 func fling(dir: Vector3, hard := 1.0) -> void:
 	if dead: return
 	grounded(); dir.y = 0.0; dir = dir.normalized() if dir.length() > 0.01 else facing; dead = true; hp = 0.0; collision_layer = 0; velocity = Vector3.ZERO; ended()
-	husk = {"dir": dir, "left": flight()[0] * hard * (1.0 + 0.6 * world.throw_more), "turns": flight()[1] + world.throw_more, "fast": 12.5 * lerpf(1.0, 1.35, clampf(hard - 1.0, 0.0, 1.0)), "hit": [self], "puff": 0.0, "sink": 0.0, "t": 0.0, "yaw": model.rotation.y, "big": model.scale}; thrown()
+	husk = {"dir": dir, "left": flight()[0] * hard * (1.0 + 0.6 * world.throw_more), "turns": flight()[1] + world.throw_more, "fast": 17.0 * lerpf(1.0, 1.35, clampf(hard - 1.0, 0.0, 1.0)), "hit": [self], "puff": 0.0, "sink": 0.0, "t": 0.0, "yaw": model.rotation.y, "big": model.scale}; thrown()
 	Sfx.play("wknock", 1, 0.06); for i in 3: Fx.trail(global_position, global_position + dir * minf(3.6, husk.left), i)
 	get_tree().call_group("litter", "gust", global_position, 2.4, 4.0); goes_out(global_position + Vector3.UP * 0.8); fell.emit(self)
 func thrown() -> void: pass
 func comes_down() -> void: pass
 func tumble(_d: float) -> void:
-	var b: Basis = Basis(Vector3.UP.cross(husk.dir).normalized(), husk.t * 10.0) * Basis(Vector3.UP, husk.yaw) * Basis.from_scale(husk.big); model.transform = Transform3D(b, Vector3(0, 0.75 + 0.45 * sin(minf(husk.t * 6.5, PI)), 0) - b * Vector3(0, 0.62, 0))
+	var b: Basis = Basis(Vector3.UP.cross(husk.dir).normalized(), husk.t * 14.0) * Basis(Vector3.UP, husk.yaw) * Basis.from_scale(husk.big); model.transform = Transform3D(b, Vector3(0, 0.75 + 0.45 * sin(minf(husk.t * 9.0, PI)), 0) - b * Vector3(0, 0.62, 0))
 
 func fly(d: float) -> void:
 	husk.t += d; tumble(d)
@@ -220,7 +235,7 @@ func fly(d: float) -> void:
 		if world.ground(q) < -0.10: husk.sink = 0.5; Sfx.play("plunge", -9, 0.2); return
 	if husk.left <= 0.0: crash()
 func strike(f: Small) -> void:
-	Sfx.play("bbounce", 2, 0.08); Sfx.play("wet", -6, 0.1); Fx.hitstop(70); Fx.shake(0.5); Fx.kick(husk.dir, 0.16); Fx.strike(f.global_position + Vector3.UP * 0.7, husk.dir, 1.3, Color("#ffe2ad"), 0.16); world.bowls += 1; f.bowled(husk.dir, 12.0); rebound(f)
+	Sfx.play("bbounce", 2, 0.08); Sfx.play("wet", -6, 0.1); Fx.hitstop(70); Fx.jolt(husk.dir, 0.28, 5.0, 0.27); Fx.strike(f.global_position + Vector3.UP * 0.7, husk.dir, 1.3, Color("#ffe2ad"), 0.16); world.bowls += 1; f.bowled(husk.dir, 12.0); rebound(f)
 func rebound(_f: Small) -> void: crash()
 func crash() -> void:
 	var v: Vector3 = husk.dir; shove = v * 5.0; husk = {}; comes_down(); Sfx.play("wbreak", 1, 0.08); Fx.shake(0.36); Fx.blood.stain(global_position, 0.8, v); get_tree().call_group("litter", "gust", global_position, 2.4, 3.6)
@@ -261,8 +276,13 @@ func fade(d: float) -> bool:
 	if not world: return false
 	for s in scraps: drop(s, d)
 	if dead and flash <= 0.0: return false
-	flash = maxf(0.0, flash - d * 6.0); squash = maxf(0.0, squash - d * 6.5); flare = maxf(0.0, flare - d * 1.6); rubbed -= d; for m in mats: m.set_shader_parameter("flash", minf(flash, 1.0))
+	flash = maxf(0.0, flash - d * FADES); if not dead: sway(minf(d, 0.033))
+	squash = maxf(0.0, squash - d * 6.5); flare = maxf(0.0, flare - d * 1.6); rubbed -= d; for m in mats: m.set_shader_parameter("flash", minf(flash, 1.0))
 	return not dead
+## While the world stands still it trembles under the blow; then its body goes back with it, as far as its feet allow, and swings up again.
+func sway(d: float) -> void:
+	jerk_v += (jerk * -380.0 - jerk_v * 21.0) * d; jerk += jerk_v * d; var l := jerk.rotated(Vector3.UP, -model.rotation.y); model.rotation.x = l.z; model.rotation.z = -l.x
+	var q := struck_from * (0.07 * sin(Fx.stop * 150.0) if Fx.stop > 0.0 and flash >= 1.0 else 0.0); model.position.x = q.x; model.position.z = q.z
 ## Far off and asleep it does not have to be drawn anew every time.
 var posed := 0
 func seen() -> bool:
