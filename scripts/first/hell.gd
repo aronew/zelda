@@ -5,17 +5,18 @@ class_name Hell extends Node3D
 const FROM := 130.0                # whoever stands further down the map than this is in Hell
 const PITCH := deg_to_rad(33.0)
 const FOV := 38.0
+const GLOOM := 0.55                # how much darker it is than painted
 const FAR := 18.5                  # how far off the camera stands
 ## The way up goes from the red of down here to the blue of up there, by how far you have walked: [red, blue]
 const MIST := [Vector3(0.78, 0.25, 0.05), Vector3(0.050, 0.085, 0.130)]
-const NIGHT := [Vector3(0.085, 0.050, 0.046), Vector3(0.040, 0.052, 0.082)]
-const NEAR_ := [Vector3(0.50, 0.225, 0.16), Vector3(0.105, 0.150, 0.215)]
-const BEHIND := [Vector3(0.165, 0.118, 0.110), Vector3(0.052, 0.074, 0.108)]
+const NIGHT := [Vector3(0.058, 0.032, 0.033), Vector3(0.040, 0.052, 0.082)]
+const NEAR_ := [Vector3(0.375, 0.150, 0.115), Vector3(0.105, 0.150, 0.215)]
+const BEHIND := [Vector3(0.112, 0.070, 0.074), Vector3(0.052, 0.074, 0.108)]
 const SKY := [Color(1.0, 0.72, 0.62), Color(0.62, 0.80, 1.08)]
 const SUN := [Color(1.0, 0.86, 0.78), Color(0.66, 0.84, 1.10)]
 ## What is said when you land, and who says it.
-const OPENING := [["devil", "You again."], ["devil", "Five times they have put you to death up there. Five times you have landed on my floor."], ["devil", "Clerk. Is this one in the book by now?"], ["clerk", "No, sir. Still not."],
-	["devil", "Not in the book, not mine to keep. So you go back up, and you do not stay dead."], ["devil", "If you ever find out who keeps sending you, I would like to know. It does not have to be today."]]
+const OPENING := [["devil", "Oh, for Hell's sake. You again."], ["devil", "That makes five. Five times they kill you up there, and five times you drop in on me. Through the ceiling."], ["devil", "Clerk! Is our regular in the book yet?"], ["clerk", "No, sir. Still not."],
+	["devil", "Not in the book, not my problem. Death cannot get a grip on you. It is embarrassing. For Death."], ["devil", "So up you go. Find out who keeps sending you, or do not. I am damned either way."], ["devil", "And no rush. I have got eternity. So have you, by the look of it."]]
 var w: Lowlight
 var data: Dictionary
 var edge: PackedByteArray; var ew := 0; var eh := 0; var eq := 4.0
@@ -55,7 +56,7 @@ func setup() -> void:
 	var i := 0
 	for f: Array in data.flames: fire(Vector3(f[0], f[1], f[2]), f[3], i * 3.7); i += 1
 	for f: Array in data.eyes: eyes.append(halo(Vector3(f[0], f[1], f[2]), 0.50, Color(1.0, 0.42, 0.10)))
-	air(); shaft()
+	air(); shaft(); Yard.sheets(self, load("res://assets/hell/fog.png"), Vector4(position.x, position.z, data.size[0], data.size[1]), [0.08, 0.26, 0.48], 0.85); for m: String in ["rock", "paved"]: (load("res://shaders/%s.tres" % m) as ShaderMaterial).set_shader_parameter("gloom", GLOOM)
 	devil = Devil.new(); clerk = Clerk.new(); imp = Imp.new(); guest = Guest.new(); for o: Folk in [devil, clerk, imp, guest]: w.add_child(o); folk.append(o); w.stuff.append(o)
 	devil.setup(w, things.get_node("Devil")); clerk.setup(w, things.get_node("Clerk")); imp.setup(w, things.get_node("Imp"), things.get_node("ImpPole")); guest.setup(w); things.free()
 	stone = Whetstone.new(); w.add_child(stone); var s: Dictionary = data.mark.stone.duplicate(); s.at = [s.at[0] + position.x, s.at[1] + position.z]; stone.setup(w, s); w.stuff.append(stone); w.stones.append(stone)
@@ -91,7 +92,7 @@ func pick(a: Array, k: float) -> Variant: return a[0].lerp(a[1], k)
 func colour(p: Vector3) -> void:
 	var k := cold(p); chilled = k; var g := func(n: String, v: Variant) -> void: RenderingServer.global_shader_parameter_set(n, v)
 	var m: Vector3 = pick(MIST, k); g.call("mist_col", m); g.call("night_col", pick(NIGHT, k)); g.call("smoke_near", pick(NEAR_, k)); g.call("smoke_far", pick(BEHIND, k)); g.call("smoke_zone", Vector4(w.focus.z - w.dist * 0.42, w.dist * 0.95, 1.0, 0)); w.light_r = Vector2(1.0, 0.78)
-	var b: Vector3 = pick(BEHIND, k); w.env.background_color = Color(b.x, b.y, b.z); w.env.ambient_light_color = pick(SKY, k); w.env.ambient_light_energy = lerpf(0.19, 0.16, k); w.sun.light_color = pick(SUN, k); w.sun.light_energy = lerpf(0.42, 0.30, k)
+	var b: Vector3 = pick(BEHIND, k); w.env.background_color = Color(b.x, b.y, b.z); w.env.ambient_light_color = pick(SKY, k); w.env.ambient_light_energy = lerpf(0.155, 0.14, k); w.sun.light_color = pick(SUN, k); w.sun.light_energy = lerpf(0.36, 0.28, k)
 	sparks.position = w.focus - position + Vector3(0, -1.0, 0); sparks.color = Color(1, 1, 1, 1).lerp(Color(0.35, 0.45, 0.60, 1), smoothstep(0.35, 0.9, k))
 	Sfx.loops.hell.volume_db = linear_to_db(maxf(0.001, 0.42 * (1.0 - 0.85 * k)))
 ## Where the eyes go: before the throne to all of him, at the counter to what lies there, and otherwise a little ahead, for the best of Hell is further up the picture.
@@ -112,7 +113,7 @@ func swallow(p: Vector3) -> bool:
 	if cold(p) > 0.55: return false
 	var at := Vector3(p.x, data.lava + 0.12, p.z); Fx.burst(at, Color("#ffb45e"), 26, 5.2, 0.06, Vector3.UP, 42.0, 9.0, 0.8); Fx.burst(at, Color("#3a2b28"), 12, 1.7, 0.16, Vector3.UP, 30.0, -1.4, 1.2); Sfx.play("sizzle", -2, 0.06); Fx.shake(0.25); return true
 ## You are back: he has seen you come in. If there is something to tell, he waits until you ask.
-const BACK := ["You again.", "Back so soon.", "Shut the ceiling behind you.", "Still nobody else. Only you."]
+const BACK := ["Look what the grave dragged in.", "Back so soon? Was it the company?", "Shut the ceiling behind you. There is a draught.", "My favourite guest. My only guest. Same thing.", "Welcome to Hell. You know where everything is.", "One day you will stay dead, and I will almost miss this."]
 func welcome(fallen: bool) -> void:
 	await w.soon(1.6); if not on or devil.far > 14.0 or w.hud.talk.on(): return
 	if fallen: devil.tell("fell", true)

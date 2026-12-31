@@ -1,6 +1,14 @@
 # Emberfall: what the game's maker wants
 
-Wishes they have stated. They hold for anything made in this repository, including a fresh start.
+## Start here
+
+New to this? In one breath: an inked, top-down metroidvania about somebody who has been put to death five times and it never took. **It looks like a nightmare and talks like a comedy**: dark, demented places, and people in them who are sarcastic, mischievous and full of puns. The game starts in Hell, before a Devil who cannot be bothered. Everything else, the angle, the story, what is built and what comes next, is in the design document:
+
+@GDD.md
+
+Below is what the maker has said, verdict by verdict, and it wins over the design document. These wishes hold for anything made in this repository, including a fresh start. When the maker says something new, write it down here with their words, and bring `GDD.md` up to date in the same commit: they asked for that, so that any Claude can pick up from here.
+
+**The game jam (December 31, 2026):** the maker wants to enter Asmongold's AI Game Jam. Its rules shut out any game begun before January 1, 2027, so **this one cannot be entered, not under a new name or in a new repository either**. A new game can. Details and dates in `GDD.md`, "The game jam". Read that before doing anything for the jam.
 
 ## What the game is about
 
@@ -33,6 +41,17 @@ The verdict on the version after that ("it feels a little bit better now", Decem
 - **Enemies live before you reach them.** "some of them just sit there and have no animation until I run up and hit them. they're sort of just there." As long as it has not seen you, each of them is busy with something of its own, and you see it at that from the edge of the picture.
 - **Enemies stand out from the ground.** "they sort of blend into the environment a lot." Do it with light, and by keeping dark things away from them. Their look, size and colours stay: the maker likes them, and the pictures below are not meant for them.
 - **Every enemy stands where it makes sense** ("some enemy placement isn't right"): on open floor with room for a fight, never in a doorway, on a narrow way, at an edge, or where you land after a dash.
+
+The verdict on the new opening, Hell, the climb and the graveyard ("So far, really good direction. It looks really dope. I like it.", December 31, 2026):
+
+- **The graveyard darker, more demented, creepier, with fog lying on the ground.** "maybe even some fog floating on the floor and just more creepy looking", "more dark and mysterious".
+- **Hell a little darker and scarier too, with a bit of fog**, but "It looks really good, so don't change too much".
+- **The graveyard larger, expansive, with more to do in it.** "This is where most of the dead go." "there's not much like things to do in the graveyard." "More a feeling of adventure throughout the space."
+- **Finds and grindstones much further apart.** "you find too many upgrades too quickly all bunched together in there. I also think that the saves are too close together", "you're kind of cruising around more before you find these things".
+- **Creepier creatures as well**, in the spirit of the doorman in Hell, "that like pig demon thing": "stuff like that would be cool to have in the game, I like those guys". The ones there are "cool" and stay.
+- **The Devil talks too proper.** "a little bit more pun, a little bit more mischievous and sarcastic". And for the whole game: "this like joke feeling thing of like ironic pun, cheeky, funny sort of dialogue".
+- **The hero is too clean.** An "unlikely hero", "maybe like an ironic hero". They thought of a Jesus figure, "but that's like almost too on the nose". Not decided: to be brainstormed.
+- **It should feel like a finished game**: start menu, pause menu, a title "that's really rad", sound and music on the highest level (the maker has ElevenLabs).
 
 ## Where the world is going
 
@@ -83,7 +102,7 @@ The fresh start lives in `scripts/first/` (place name "first" is the practice gr
 
 Lowlight was rebuilt after the first verdict and slowed down after the second; after the third the enemies got a tempo between the two, the teeth their old size, and hits their white and their shake; after the fourth the enemies got a life of their own, a light to stand in and better places. **Claude's design. What the maker has said about it stands above, the rest is not judged yet, and neither are those last three changes:**
 
-- **The new opening** (not judged yet): Hell with the Devil on his throne, the clerk, the doorman and the Tailor; the climb; your grave; the graveyard built anew after the maker's first picture. What the maker saw of it so far are pictures of Hell and of the graveyard, both redone after "nowhere close to my mockup".
+- **The new opening** (played and liked, see the last verdict): Hell with the Devil on his throne, the clerk, the doorman and the Tailor; the climb; your grave; the graveyard built anew after the maker's first picture. Changed since and not judged yet: fog on the ground in both (`fog.gdshader`, it parts round you and keeps off the edges), both darker, black figures that stand in the fog and sink away when you come near (`watcher.gdshader`), hands out of the graves, and everything the Devil says.
 - No errand and no hurry. The Hart can be seen across the drop, nothing is locked, and nothing tells you to go to him.
 - One weapon, the sword (`hunter.gd`). Three blows are as much as a small one takes at once: then it springs back out of reach, breathes in and strikes (`small.gd`). After that it is worn out, and that is your time. Held back, the swing goes all the way round and puts it on its back; shots can be struck back; dashing through an attack gives the long cut; blood fills a flask that mends you, or is spilled all at once in the red hour. A lone one lasts three to five and a half seconds against a test player who never misses. How fast bodies really move is measured, not guessed: `--play=track`, and what a blow does to the picture: `--play=hit` (README, Tests).
 - While they have not seen you the small ones walk about their own ground, peck, dig, wallow, preen and fly rounds (`deeds()`); the camera leans towards them early, they see you from the edge of the picture, stop, look at you with three strokes of ink over the head, and come. Lose them and they go home. Each stands in a patch of its own cold light and has a lit edge on its back; nothing dark stands within three steps of it. The headstones had been black by mistake (their faces were wound the wrong way round), just as black as the creatures: now they are stone. How far off each group is seen, and what it does until then: `--play=meet`; every deed in pictures: `--play=deeds`.
@@ -92,4 +111,4 @@ Lowlight was rebuilt after the first verdict and slowed down after the second; a
 - Progress (`lowlight.gd`): teeth are money, about 30 by the first visit to the stall and about 100 before the Hart; chests with teeth open with a blow, a grindstone is rest and save, a hide frame beside it opens the coat (`board.gd`, `coat.gd`: patches of one to five squares, 6 squares of room at first and 14 in the end for 29, so a build is a choice). What you put down gets up when you rest or fall; half your teeth stay where you fell. Dead trees fell into bridges for good, cracked walls break when something is thrown into them. The raven sits in a cage of bone in the open and shouts. No patch is ever a key.
 - The ground (`art/levels/lowlight.py`): rooms 0 to 5 of the map (4 and 5 are the graveyard, `art/levels/yard.py`) and the Hart's court; eleven groups, each new kind alone first, one ring, fifteen things to find. Six courts that were too cramped for a fight are wider now (`WIDER`).
 - Left out of the hammer kit: its weapons, sliding-block puzzles.
-- Next, only after the maker has played the opening and after talking about it: the second place (the gallows wood), and whether the leaf courts between the graveyard and the Hart should get a look of their own from the maker's pictures too. From the map there are left a fork that meets again and a gap too wide to dash (room 8).
+- Next, in the maker's order and after talking about it: the larger graveyard with more to do and everything further apart, new creatures, the hero, the menus and the sound (`GDD.md`, "What the maker wants next"). Then the second place (the gallows wood), and whether the leaf courts between the graveyard and the Hart should get a look of their own from the maker's pictures too. From the map there are left a fork that meets again and a gap too wide to dash (room 8).

@@ -1,6 +1,6 @@
 class_name Devil extends Folk
 ## He has not got up from that chair for nine hundred years. He is bored, he is not your enemy, and none of it was his idea.
-const KILLED := {"burr": "A bush. You were killed by a bush.", "wick": "Something with a beak and no arms. I had to laugh.", "mock": "A bird sat down on you.", "hermit": "A statue. Those do not even walk.", "hart": "The Hart. That one at least I understand.", "": "You fell over. I saw it."}
+const KILLED := {"burr": "A bush. You were beaten by a bush. I am telling everybody.", "wick": "It has no arms. No arms! What is your excuse?", "mock": "A bird sat on you, and you died of it. Poultry in motion.", "hermit": "A statue. It cannot even walk. You had to go to it.", "hart": "The Hart? Ooh. That must have hart.", "": "You tripped. Nobody pushed you. I looked, I wanted to thank them."}
 var drum := 0.0                    # his fingers
 var beat := -1
 var blink := 2.0
@@ -14,12 +14,12 @@ func setup(w_: Lowlight, model: Node3D) -> void:
 	var l := w.lamp(position + Vector3(-1.5, 7.4, 6.2), Color("#ffb070"), 11.0, 0.85); l.light_cull_mask = 1; l.reparent(w.hell.lights)
 	l = w.lamp(position + Vector3(0, 4.6, -1.6), Color("#ff5a1e"), 6.5, 1.5); l.light_cull_mask = 1; l.reparent(w.hell.lights)          # the fire behind his chair
 func tells() -> Dictionary: return {
-	"fell": [KILLED.get(Game.killer, KILLED[""]), "That one does not count. It has to be somebody who means it.", "The way up lets you out where you last rested."],
-	"why": ["What? You want to know whether I did it.", "I have not left this chair in nine hundred years. Up there they manage without me."],
-	"hart": ["The Hart is down? He carried the dead to my door for three hundred years.", "Only you he could never get hold of. It made him bitter.", "He is sitting over there now. Be nice to him."],
-	"who": ["There were five of them. One for each time.", "One of the five began it. The others only wanted it to be over."],
-	"gate": ["That gate over there stays shut. Behind it is the old part. It still burns.", "We used to need all of it. Now nobody comes."],
-	"teeth": ["You are carrying teeth about. Have you looked at them?", "They are yours. Every time they did it, some of you stayed up there."]}
+	"fell": [KILLED.get(Game.killer, KILLED[""]), "Relax, I am not counting that one. It has to be somebody who means it.", "The way up lets you out where you last rested. Do mind the gaps this time."],
+	"why": ["Did I do it? Please. That would mean getting up.", "Nine hundred years in this chair, and I still get the blame for everything.", "They are perfectly wicked without me up there. It takes all the fun out of it."],
+	"hart": ["You put the Hart down? He brought the dead to my door for three hundred years. Never spilled one.", "You were the only delivery he could not finish. It ate him up.", "He is sitting over there now. Be nice. He is going through something."],
+	"who": ["There were five of them. One for each time. Somebody up there is very well organised.", "One of the five began it. The others only wanted to go home."],
+	"gate": ["That gate stays shut. Behind it is the old part. It still burns. Nobody pays for it, it just burns.", "We used to need all of it. Now look at the place. Dead in here."],
+	"teeth": ["You walk about with a bag of teeth. I live in Hell, and I find that odd.", "Have you looked at them? They are yours. Every time they did it, some of you stayed up there.", "And you pay the Tailor with them. Other people pay through the nose."]}
 func true_now(id: String) -> bool:
 	match id:
 		"fell": return Game.deaths > 0
@@ -27,8 +27,8 @@ func true_now(id: String) -> bool:
 		"who": return w.is_done("climbed")
 		"teeth": return w.is_done("climbed") and Game.teeth > 0
 	return true
-func idles() -> Array: return [["Still here? So am I."], ["Sometimes I drum with my fingers. That is the whole evening."], ["If you ever find a chair like this one, do not sit down."], ["There used to be screaming. Now there is a queue."], ["Go or stay. I have no opinion."]]
-func ouches() -> Array: return ["Was that you? I thought it was a draught.", "Do that again. No. Do not.", "People have been burned for less. Not by me. It is a lot of work."]
+func idles() -> Array: return [["Still here? Careful. I might start to like you."], ["In the evenings I drum my fingers. It is that or knitting."], ["Never sit down in a chair like this. Good view, bad pay, and you would not believe the hours."], ["There used to be screaming. Now there is a queue. And they call me cruel."], ["Go up, stay down, suit yourself. The Tailor certainly will."], ["The way down here is paved with good intentions, they say. Look at it. It is cracks."]]
+func ouches() -> Array: return ["Was that you? I thought somebody had left a window open.", "Adorable. Do it again and you go on the guest list.", "I would smite you, but then I would have to get up."]
 func act(dt: float) -> void:
 	if far > 34.0: return
 	var talks_ := talks(); var near_ := smoothstep(20.0, 12.0, far); woke = move_toward(woke, 1.0 if near_ > 0.4 or talks_ else 0.0, dt * 0.8); nods = maxf(0.0, nods - dt)

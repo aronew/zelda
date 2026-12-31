@@ -146,6 +146,13 @@ def m_trunk(I):
     c = hexc("#33262a"); P = [np.array(p, float) for p in ((0, 0, -.1), (.22, 0, .8), (-.10, .05, 1.7), (.26, .05, 2.5), (.10, 0, 3.2))]; tube(I, curve(P, 3), [.46-.021*k for k in range(13)], c, 8, .034)
     for a in range(5): q = a*1.257+.4; tube(I, curve([np.array(p, float) for p in ((0, 0, .45), (math.cos(q)*.42, math.sin(q)*.36, .16), (math.cos(q)*.95, math.sin(q)*.8, -.08))], 3), [.20-.022*k for k in range(7)], c, 6, .026)
     for z, x, d in ((1.5, 0, (-1, -.2, .62)), (2.1, .08, (1, -.2, .66)), (2.7, .24, (-.9, .1, .8)), (3.0, .16, (1, .1, .9))): branch(I, (x, 0, z), d, 1.75, .15, 2, c, .2)
+def dead_hand(I, s, tw, curl, c=hexc("#b4b7a2")):
+    """Somebody down there is still trying. Thin, grey, with nails nobody has cut."""
+    q = lambda p: np.array([(p[0]*math.cos(tw)-p[1]*math.sin(tw))*s, (p[0]*math.sin(tw)+p[1]*math.cos(tw))*s, p[2]*s]); tube(I, [q(p) for p in ((0, 0, -.6), (.03, 0, -.1), (-.02, 0, .34), (0, 0, .50))], [.105*s, .10*s, .066*s, .075*s], c, 7, .026); tube(I, [q(p) for p in ((0, 0, .48), (0, -.01, .60), (0, -.02, .72))], [.080*s, .135*s, .115*s], c, 8, .026)
+    for k in range(4): x = -.105+.07*k; a = (-.5, -.16, .16, .5)[k]; L = (.26, .33, .31, .25)[k]; P = [(x, -.02, .69), (x+a*L*.5, -.03-curl*.2, .69+L*.62), (x+a*L*.72, -.05-curl*.75, .69+L*(1.12-.45*curl)), (x+a*L*.80, -.06-curl*1.15, .69+L*(1.45-1.1*curl))]; tube(I, [q(p) for p in P], [.040*s, .036*s, .028*s, .005*s], c, 5, .018); I.stroke([q((x+a*L*.34, -.075-curl*.2, .69+L*.60)), q((x+a*L*.64, -.075-curl*.2, .69+L*.62))], .018, .006, .2)
+    P = [(.09, -.02, .55), (.24, -.05, .66), (.30, -.10-curl*.3, .80), (.29, -.13-curl*.5, .90)]; tube(I, [q(p) for p in P], [.046*s, .040*s, .028*s, .005*s], c, 5, .018); [I.stroke([q((-.05+.05*k, -.09, .06+.1*k)), q((-.03+.045*k, -.09, .30+.05*k))], .014, .004, .4) for k in range(3)]
+def m_handa(I): dead_hand(I, 1.0, .3, .10)
+def m_handb(I): dead_hand(I, .94, -.5, .42)
 names = [n[2:] for n in list(globals()) if n.startswith("m_")]; only = [a for a in sys.argv[1:] if not a.startswith("-")]; total = 0; sizes = {}
 for i, n in enumerate(names):
     if only and n not in only: continue

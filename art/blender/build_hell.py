@@ -334,6 +334,7 @@ low = unary_union([g for g in low_feet if g.is_valid]+[under.buffer(.1)]); m = n
 for g in getattr(low, "geoms", [low]): cv2.fillPoly(m, [np.round(np.array(g.exterior.coords)*16).astype(np.int32)], 255)
 near_ = np.clip(cv2.distanceTransform((m == 0).astype(np.uint8), cv2.DIST_L2, 5)/16/6*255, 0, 255).astype(np.uint8); near_ = cv2.resize(near_, (W*8, D*8), interpolation=cv2.INTER_AREA); cv2.imwrite(os.path.join(OUT, "hell/shore.png"), near_)          # how far the fire is from the next stone: it burns brightest there
 json.dump({"size": P.SIZE, "at": P.AT, "q": Q, "edge": base64.b64encode(enc.tobytes()).decode(), "lava": LAVA, "flames": [[round(x, 2), round(z, 2), round(-y, 2), s] for x, y, z, s in flames if z > .3], "lamps": lamps, "eyes": eyes, "mark": P.MARK, "solid": [[[round(x, 2), round(-y, 2)] for x, y in np.array(c)[ConvexHull(np.array(c)).vertices]] for c in colliders]}, open(os.path.join(OUT, "models/hell.json"), "w"))
+import fogmap; fogmap.hell(OUT)          # the fog on the ground
 from PIL import Image, ImageDraw          # the chart, 5 pixels to a unit
 s = 15; im = Image.new("RGBA", (W*s, D*s)); at = lambda g: [(x*s, y*s) for x, y in g.coords]
 for grow, col in ((.95, "#0d0b0a"), (.60, "#d9a07c"), (.14, "#0d0b0a"), (-.10, "#6b5148")):

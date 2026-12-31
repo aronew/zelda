@@ -6,7 +6,7 @@ var peers := 0.0                   # he looks at you over his spectacles
 func setup(w_: Lowlight, model: Node3D) -> void:
 	who = "clerk"; high = 2.45; voice = 1.32; hears = 3.0; greets = "hello"; place(w_, model, w_.hell.data.mark.clerk, 0.55); spot = position + Vector3(0.75, 0, 1.6); girth = 1.15; var b := w.solid(position + Vector3(0, 0, 0.1), Vector3(2.5, 1.6, 1.6)); b.rotation.y = 0.55
 func tells() -> Dictionary: return {
-	"hello": ["Do not touch the book. The ink is wet.", "Everybody who dies gets a line in it. You have died five times, and you have none."],
+	"hello": ["Do not touch the book. The ink is wet.", "Everybody who dies gets a line in it. You have died five times and have none. You are ruining my column."],
 	"open": ["The day you first came down, somebody else was due. He did not want to. He sent you instead.", "His line is still open. As long as it is open, nobody behind him gets in."],
 	"queue": ["So they are all still up there. They hang, they sit in cages, they lie in their graves with open eyes.", "They are not wicked. They are waiting, and it has been a very long time.", "And they know that it began with you."],
 	"way": ["The way up is over there, through the arch with the signs on it.", "It comes out in the graveyard. In your grave, to be exact."],

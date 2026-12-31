@@ -114,7 +114,13 @@ for _ in range(900):                                                     # someb
     x, z = R.uniform(X0, x1), R.uniform(Z0, z1); d = way.distance(Point(x, z))
     if 2.6 < d < 8 and field.contains(Point(x, z)) and all(math.hypot(x-a, z-b) > 7.5 for a, b, *_ in eyes): eyes.append([round(x, 2), round(z, 2), round(R.uniform(.35, .75), 2)])
 # what light falls on each: the nearest fire, and the red of the nearest rift
-U = np.array(urns); red_lines = []; out = {}
+RW = random.Random(404); watch = []; hands = []                             # who stands out there in the fog, and who has not quite got out
+cx = np.array([[RW.uniform(X0, x1), RW.uniform(Z0, z1)] for _ in range(9000)]); cp = shapely.points(cx); cd = shapely.distance(way, cp); inside = field.buffer(-1.5); ok = shapely.contains(inside, cp) & (shapely.distance(rift, cp) > 1.6) & (cd > .7) & (cd < 9)
+for (x, z), d in zip(cx[ok], cd[ok]):
+    x, z, d = float(x), float(z), float(d)
+    if len(watch) < 30 and d > 4.2 and all(math.hypot(x-a, z-b) > 11 for a, b, *_ in watch) and north(x, z) > 3.0: watch.append([round(x, 2), round(z, 2), round(RW.uniform(.92, 1.22), 2), round(RW.random(), 3)])
+    elif len(hands) < 46 and d < 3.4 and all(math.hypot(x-a, z-b) > 4.2 for a, b, *_ in hands) and all(math.hypot(x-u[0], z-u[1]) > 1.6 for u in urns) and all(math.hypot(x-p[1], z-p[2]) > .8 for p in put_ if not p[0].startswith("tuft")): hands.append([round(x, 2), round(z, 2), round(RW.uniform(.85, 1.15), 2), round(RW.random(), 3)])
+print("watchers", len(watch), "hands", len(hands)); U = np.array(urns); red_lines = []; out = {}
 def light_on(x, z):
     d = np.hypot(U[:, 0]-x, U[:, 1]-z); d[d < .12] = 99; w = np.exp(-(d/2.1)**2)*1.25+.34*np.exp(-(d/4.2)**2); i = int(np.argmax(w)); s = min(1.35, float(w.sum())); a = math.atan2(U[i, 1]-z, U[i, 0]-x)/math.tau % 1
     p = Point(x, z); q = rift.boundary.interpolate(rift.boundary.project(p)) if not rift.is_empty else p; e = q.distance(p); r = 1.15*math.exp(-(e/2.4)**2)+.18*math.exp(-e/3.4); b = math.atan2(q.y-z, q.x-x)/math.tau % 1; return s, a, r, b
@@ -318,7 +324,17 @@ def paint():
     g = red[..., None]*(1-.4*np.clip(dark, 0, 1))[..., None]; base = base*(1+g*np.array([1.15, -.20, .05]))+g*np.array([.115, .006, .024]); base *= (1-.55*np.exp(-fr/.10)*(fr > 0))[..., None]
     base *= (1-.30*np.clip(sm(2.5, 7.5, cv2.distanceTransform((iw == 0).astype(np.uint8), cv2.DIST_L2, 5)/PX), 0, 1))[..., None]; base += (r.random((H, W_, 1))-.5)*.010
     os.makedirs(os.path.join(OUT, "yard"), exist_ok=True); cv2.imwrite(os.path.join(OUT, "yard/floor.png"), (np.clip(base, 0, 1)*255+r.random((H, W_, 1))).astype(np.uint8)[..., ::-1])
-paint()
+def fog():
+    """The fog that lies on the ground: how thick (alpha), thick among the graves and thin where you walk, and which light is in it: blue round the flames, red along the rifts and over the open graves."""
+    q = 4; h, w = D*q, W*q; X, Z = np.meshgrid(X0+(np.arange(w)+.5)/q, Z0+(np.arange(h)+.5)/q); pt = shapely.points(X, Z); near = lambda g, a, b: 1-sm(a, b, shapely.distance(g, pt))
+    inw = shapely.contains(way, pt); dw = shapely.distance(edge_w, pt)*np.where(inw, -1, 1); thick = .30+.70*sm(-2.0, 1.8, dw); thick *= sm(-1.2, 1.4, shapely.distance(edge_f, pt)*np.where(shapely.contains(field, pt), 1, -1)); thick *= 1-.80*near(rift, .2, 2.6); thick = np.maximum(thick, .16*near(rift, 0, .01)); thick *= 1-.55*near(Point(*P.GRAVE["at"]), 1.2, 3.4)
+    c = np.zeros((h, w, 3))+np.array(hx("#413b54")); blue = np.zeros((h, w)); red = .80*near(rift, -.1, 2.6)
+    for u in urns: blue = np.maximum(blue, np.clip(1-np.hypot(X-u[0], (Z-u[1])*1.15)/(3.1*u[3]), 0, 1)**1.7)
+    for g in graves: red = np.maximum(red, .80*np.clip(1-np.hypot(X-g[0], Z-g[1])/2.2, 0, 1)**1.2); thick *= 1-.75*np.clip(1-np.hypot((X-g[0])*.8, Z-g[1])/1.9, 0, 1)**.8
+    c = c*(1-red[..., None])+np.array(hx("#5e1428"))*red[..., None]; c = c*(1-.75*blue[..., None])+np.array(hx("#25788f"))*.75*blue[..., None]
+    img = np.dstack([c, np.clip(thick, 0, 1)]); img[0], img[-1], img[:, 0], img[:, -1] = 0, 0, 0, 0; cv2.imwrite(os.path.join(OUT, "yard/fog.png"), (np.clip(img, 0, 1)*255).astype(np.uint8)[..., [2, 1, 0, 3]])
+if "--fog" in sys.argv: fog(); print("OK fog %.0fs" % (time.time()-T0)); sys.exit()
+paint(); fog()
 if "--paint" in sys.argv: print("OK painted %.0fs" % (time.time()-T0)); sys.exit()
 
 # ---------------------------------------------------------------- out
@@ -333,7 +349,7 @@ for g in pieces(way):
             if rest.distance(Point((a[0]+b[0])/2, (a[1]+b[1])/2)) < .12: fence.append([round(v, 2) for v in (*a, *b)])
 for a, b, c, e in walls: l = math.dist((a, b), (c, e)); n = np.array([-(e-b), c-a])/l*.26; q = [(a+n[0], b+n[1]), (c+n[0], e+n[1]), (c-n[0], e-n[1]), (a-n[0], b-n[1])]; fence += [[round(float(v), 2) for v in (*p, *q[(i+1) % 4])] for i, p in enumerate(q)]
 rq = [rift.boundary.interpolate(i*3.1) for i in range(int(rift.boundary.length/3.1))]
-json.dump({"at": [X0, Z0], "size": [W, D], "q": Q, "field": base64.b64encode(enc.tobytes()).decode(), "stones": out, "urns": [[round(v, 2) for v in u] for u in urns], "eyes": eyes, "mists": [[round(v, 2) for v in q] for q in mists], "graves": [[round(v, 2) for v in g] for g in graves], "fence": fence, "glows": [[round(p.x, 2), round(p.y, 2)] for p in rq if field.distance(p) < 1.2]}, open(os.path.join(OUT, "models/yard.json"), "w"))
+json.dump({"at": [X0, Z0], "size": [W, D], "q": Q, "field": base64.b64encode(enc.tobytes()).decode(), "stones": out, "urns": [[round(v, 2) for v in u] for u in urns], "eyes": eyes, "watch": watch, "hands": hands, "mists": [[round(v, 2) for v in q] for q in mists], "graves": [[round(v, 2) for v in g] for g in graves], "fence": fence, "glows": [[round(p.x, 2), round(p.y, 2)] for p in rq if field.distance(p) < 1.2]}, open(os.path.join(OUT, "models/yard.json"), "w"))
 count = {}
 for (k, i, j), I in inks.items():
     for f, m in zip(I.F, I.M): count[k] = count.get(k, 0)+len(f)-2

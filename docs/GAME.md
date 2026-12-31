@@ -1,3 +1,5 @@
+> **Old.** This describes the first version, which the maker turned down (lantern, fire, bells and all). The design document that counts is [GDD.md](../GDD.md).
+
 # Emberfall (working title)
 
 **In one line:** a hand-inked, top-down adventure through one connected ruin over a misty drop, where the wind carries you and fire opens the way.

@@ -5,10 +5,12 @@ class_name Yard extends Node3D
 const CHUNK := 20.0
 const FROM := 168.0                # here it is all there; it begins to show at UNTIL, a walk away
 const UNTIL := 146.0
-const MIST := Vector3(0.265, 0.190, 0.345)
-const NIGHT := Vector3(0.110, 0.080, 0.130)
-const NEAR_ := Vector3(0.455, 0.290, 0.490)
-const BEHIND := Vector3(0.400, 0.345, 0.570)
+const MIST := Vector3(0.190, 0.140, 0.255)
+const NIGHT := Vector3(0.075, 0.055, 0.095)
+const NEAR_ := Vector3(0.300, 0.205, 0.365)
+const BEHIND := Vector3(0.225, 0.195, 0.350)
+const GLOOM := 1.0                 # how much darker it is than painted
+const SHEETS := [0.06, 0.20, 0.38, 0.58]          # how high up the fog lies, sheet over sheet
 const PITCH := deg_to_rad(36.5)
 const FOV := 36.0
 var w: Lowlight
@@ -35,7 +37,7 @@ func setup() -> void:
 	for x: MeshInstance3D in room.find_children("*", "MeshInstance3D", true, false):
 		x.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; x.layers = 2; if x.name.begins_with("Floor"): x.material_override = pave
 		elif x.name.begins_with("Rift"): x.material_override = deep
-	stones(); fence(); burn(); for c: Dictionary in w.fore.covers: if c.zone[0] > 184.0: for i in w.fore.get_child_count(): lean(w.fore.get_child(i), c.mats)
+	pave.set_shader_parameter("gloom", GLOOM); stones(); fence(); fog(); burn(); haunt(); for c: Dictionary in w.fore.covers: if c.zone[0] > 184.0: for i in w.fore.get_child_count(): lean(w.fore.get_child(i), c.mats)
 func many(mesh: Mesh, n: int, mat: Material = null) -> MultiMesh:
 	var m := MultiMesh.new(); m.transform_format = MultiMesh.TRANSFORM_3D; m.use_colors = true; m.use_custom_data = true; m.mesh = mesh; m.instance_count = n; var i := MultiMeshInstance3D.new(); i.multimesh = m; i.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; i.layers = 2; if mat: i.material_override = mat
 	add_child(i); i.top_level = true; i.global_transform = Transform3D.IDENTITY; return m
@@ -49,6 +51,24 @@ func stones() -> void:
 			var l: Array = by[k]; var m := many(mesh, l.size())
 			for i in l.size(): var q: Array = l[i]; m.set_instance_transform(i, Transform3D(Basis(Vector3.UP, q[2]) * Basis(Vector3.BACK, q[3]) * Basis(Vector3.RIGHT, q[4]) * Basis.from_scale(Vector3.ONE * q[5]), Vector3(q[0], 0, q[1]))); m.set_instance_color(i, Color(q[6], q[7], q[8])); m.set_instance_custom_data(i, Color(q[9], q[10], q[11], q[12]))
 	lib.free(); data.erase("stones")
+## Fog is a few sheets over each other (shaders/fog.gdshader). Hell has some of it too.
+static func sheets(on: Node3D, map: Texture2D, at: Vector4, up: Array, strong: float) -> void:
+	for i in up.size():
+		var m := MeshInstance3D.new(); var q := PlaneMesh.new(); q.size = Vector2(at.z, at.w); m.mesh = q; m.position = Vector3(at.z * 0.5, up[i], at.w * 0.5); m.layers = 2; m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		var f := ShaderMaterial.new(); f.shader = load("res://shaders/fog.gdshader"); f.set_shader_parameter("map", map); f.set_shader_parameter("where", at); f.set_shader_parameter("strong", strong); f.set_shader_parameter("high", i / float(up.size() - 1)); f.render_priority = 2 + i; m.material_override = f; on.add_child(m)
+## It creeps over the ground, thick among the graves and thin where you walk, blue where a flame is near and red over the rifts, and it parts round you.
+func fog() -> void:
+	var map: Texture2D = load("res://assets/yard/fog.png"); var at := Vector4(position.x, position.z, data.size[0], data.size[1]); var s: ShaderMaterial = load("res://shaders/stone.tres"); s.set_shader_parameter("fog_map", map); s.set_shader_parameter("fog_where", at); s.set_shader_parameter("gloom", GLOOM)
+	sheets(self, map, at, SHEETS, 1.0)
+## Who stands out there, and who has not quite got out. None of them ever comes to you, and when you come near they are gone.
+func haunt() -> void:
+	var s := ShaderMaterial.new(); s.shader = load("res://shaders/watcher.gdshader"); var q := QuadMesh.new(); q.size = Vector2(2.6, 3.6); q.center_offset = Vector3(0, 1.75, 0); var m := many(q, data.watch.size(), s)
+	for i in data.watch.size(): var u: Array = data.watch[i]; m.set_instance_transform(i, Transform3D(Basis(Vector3.RIGHT, -0.16), Vector3(u[0], 0, u[1]))); m.set_instance_custom_data(i, Color(u[2] * 1.16, u[3], 0, 0))
+	var live: ShaderMaterial = (load("res://shaders/stone.tres") as ShaderMaterial).duplicate(); live.set_shader_parameter("alive", 1.0); var lib: Node3D = load("res://assets/models/stones.glb").instantiate()
+	for h in 2:
+		var l: Array = data.hands.filter(func(u: Array) -> bool: return (int(u[3] * 1000) % 2) == h); var c := many((lib.get_node(["handa", "handb"][h]) as MeshInstance3D).mesh, l.size(), live)
+		for i in l.size(): var u: Array = l[i]; c.set_instance_transform(i, Transform3D(Basis(Vector3.UP, (u[3] - 0.5) * 2.2) * Basis.from_scale(Vector3.ONE * float(u[2])), Vector3(u[0], 0, u[1]))); c.set_instance_color(i, Color.WHITE); c.set_instance_custom_data(i, Color(0.10, 0.2, 0, 0))
+	lib.free()
 ## Nobody walks in among the graves, and nobody dashes through them.
 func fence() -> void:
 	var f := PackedVector3Array(); for q: Array in data.fence: var a := Vector3(q[0], -0.5, q[1]); var b := Vector3(q[2], -0.5, q[3]); var u := Vector3.UP * 3.5; f.append_array([a, b, b + u, a, b + u, a + u])
