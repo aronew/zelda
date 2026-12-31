@@ -55,7 +55,7 @@ func stones() -> void:
 static func sheets(on: Node3D, map: Texture2D, at: Vector4, up: Array, strong: float) -> void:
 	for i in up.size():
 		var m := MeshInstance3D.new(); var q := PlaneMesh.new(); q.size = Vector2(at.z, at.w); m.mesh = q; m.position = Vector3(at.z * 0.5, up[i], at.w * 0.5); m.layers = 2; m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		var f := ShaderMaterial.new(); f.shader = load("res://shaders/fog.gdshader"); f.set_shader_parameter("map", map); f.set_shader_parameter("where", at); f.set_shader_parameter("strong", strong); f.set_shader_parameter("high", i / float(up.size() - 1)); f.render_priority = 2 + i; m.material_override = f; on.add_child(m)
+		var f := ShaderMaterial.new(); f.shader = load("res://shaders/fog.gdshader"); f.set_shader_parameter("map", map); f.set_shader_parameter("waves", load("res://assets/yard/noise.png")); f.set_shader_parameter("where", at); f.set_shader_parameter("strong", strong); f.set_shader_parameter("high", i / float(up.size() - 1)); f.render_priority = 2 + i; m.material_override = f; on.add_child(m)
 ## It creeps over the ground, thick among the graves and thin where you walk, blue where a flame is near and red over the rifts, and it parts round you.
 func fog() -> void:
 	var map: Texture2D = load("res://assets/yard/fog.png"); var at := Vector4(position.x, position.z, data.size[0], data.size[1]); var s: ShaderMaterial = load("res://shaders/stone.tres"); s.set_shader_parameter("fog_map", map); s.set_shader_parameter("fog_where", at); s.set_shader_parameter("gloom", GLOOM)
