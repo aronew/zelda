@@ -80,18 +80,18 @@ Said after playing the opening ("So far, really good direction. It looks really 
 2. **More to do in it.** **Ideas:** headstones you can read, each a joke or a hint; the dead who still wait and want one thing from you, with no arrow pointing at it; crypts to go down into; a mourner who follows you; a chapel you see from everywhere and reach late; graves with names that somebody in Hell asks about.
 3. **Creepier creatures**, in the spirit of the doorman in Hell: "that like pig demon thing … stuff like that would be cool to have in the game, I like those guys". The four there are stay. **Ideas:** a fat gravedigger pig who throws earth and buries you; a mourner whose veil hides what is under it; pall-bearers, four legs and one coffin, that charge with the lid open; a choir boy without a face who makes the others braver.
 4. **The hero**, see above. **The name of the game.**
-5. **Everything a finished game has:** start menu, pause menu, settings, sound and music on a high level. The maker has ElevenLabs for sound, music and voices. Its key goes into the secure form for it, never into the chat or the repository. All sounds so far are computed by `art/audio/make_first.py`.
+5. **Everything a finished game has:** start menu, pause menu, settings, sound and music on a high level. The maker has ElevenLabs and has connected it to Claude: sound effects, music loops, character voices, no key needed (start with its guide for game assets). It spends the maker's credits, about 230,000 a month, new ones on the 7th. All sounds so far are computed by `art/audio/make_first.py`.
 
 Before big changes we talk, with pictures. A stretch at a time, the maker plays each one.
 
 ## The game jam
 
-Asmongold's AI Game Jam, [joinaigamejam.com](https://joinaigamejam.com/), rules read on December 31, 2026. They may still change: read them again.
+Asmongold's AI Game Jam, [joinaigamejam.com](https://joinaigamejam.com/), rules, questions and draft terms read twice on December 31, 2026. The terms are still a draft: read them again.
 
 - **This game cannot be entered.** The rules: "Existing games are ineligible." "Continuing an earlier prototype, reskinning a release or remastering an existing game is ineligible." The FAQ adds that rewriting the same project, new assets or a new page do not reset its start date. Entering it anyway would mean telling the organizers something untrue, and they may ask for the version history.
 - **A new game can.** Work on it starts January 1, 2027, 00:00 Central Time (06:00 UTC), not before: no design document, no prompts, no art, no menus, no levels. Before that only broad ideas, learning tools, collecting general assets. A sequel or spin-off counts only as "a genuinely new game begun during the jam".
 - General tools may be reused if we have the rights, and substantial reuse has to be disclosed. How much of what is in this repository counts as a tool is for the organizers to say (#submission-support on their Discord). Levels made for this game do not.
-- **Submit by January 28, 23:59 Central Time**: a free Windows or browser game with at least 30 minutes of play, a clear beginning and an end, on a new itch.io page as one ZIP of at most 512 MiB; a trailer of at least 60 seconds with at least 30 seconds of uncut play; a list of every AI tool used.
+- **Submit by January 28, 23:59 Central Time**: a free Windows or browser game with at least 30 minutes of play, a clear beginning and an end, on a new itch.io page as one ZIP of at most 512 MiB; a trailer of at least 60 seconds with at least 30 seconds of uncut play; a list of every AI tool used. Nobody real in it, neither name nor face nor voice, Asmongold included, without written permission. Fit for a livestream.
 - **Prizes:** $50,000, $25,000 and $15,000 by community vote, $10,000 from the judges. **The voters see only the trailer.** The judges: fun 40, new ideas 20, finish 15, look and sound 15, playing it again 10.
 - **Who may enter:** 18 or older, a Discord account made before December 1, 2026, a linked Twitch account, one game per person.
 - If the maker enters: a new, empty repository from the first minute, commits from day one as proof, and no design of that game in this file.
