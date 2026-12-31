@@ -5,7 +5,7 @@ const NEAR := 16.0
 const NEAR_SMALL := 17.4
 static var kinds := {"wick": Wick, "burr": Burr, "mock": Mock, "hermit": Hermit}
 var foes: Array[Creature] = []               # everything that can be hit
-var pack: Array[Small] = []                  # the small ones, and what only looks like them
+var pack: Array[Small] = []                  # the small ones
 var home := 0                                # lights that are out
 var culprit := ""                            # what it was that hit you
 var bowls := 0                               # how often one of them was thrown into another
@@ -36,7 +36,7 @@ func _enter_tree() -> void:
 	if ResourceLoader.exists("res://assets/models/%s.glb" % Game.place): r.add_child(load("res://assets/models/%s.glb" % Game.place).instantiate())
 	while ResourceLoader.exists("res://assets/models/%s_%d.glb" % [Game.place, i]): r.add_child(load("res://assets/models/%s_%d.glb" % [Game.place, i]).instantiate()); i += 1
 	air_mist = Vector3(0.082, 0.100, 0.118); air_night = Vector3(0.070, 0.074, 0.084)
-	for n in ["chip", "whisk", "inhale", "stroke", "ouch", "kindle", "loose", "snuff", "paw", "bellow", "waken", "crash", "alight", "scrabble", "plunge", "lastbreath", "drums", "wburst", "wtick1", "wtick2", "wtick3", "wswell", "wspit", "wknock", "wbreak", "whome", "bcoil", "broll", "bbounce", "mflap", "mcry", "mdrop", "mstick", "hgrind", "hsit", "hcrack", "catch", "roar", "loosen", "groan", "whisper", "keepsake", "jar1", "jar2", "gulp", "draught", "tooth1", "tooth2", "tooth3", "teeth", "whet", "fit", "unfit", "lid", "rubble", "felling"]: Sfx.bank[n] = load("res://assets/audio/first/%s.wav" % n)
+	for n in ["chip", "whisk", "inhale", "stroke", "ouch", "kindle", "loose", "snuff", "paw", "bellow", "waken", "crash", "alight", "scrabble", "plunge", "lastbreath", "drums", "wburst", "wtick1", "wtick2", "wtick3", "wswell", "wspit", "wknock", "wbreak", "whome", "bcoil", "broll", "bbounce", "mflap", "mcry", "mdrop", "mstick", "hgrind", "hsit", "hcrack", "catch", "roar", "loosen", "groan", "whisper", "keepsake", "jar1", "jar2", "gulp", "draught", "tooth1", "tooth2", "tooth3", "teeth", "whet", "fit", "unfit", "lid", "rubble", "felling", "heed", "mumble1", "mumble2", "mumble3"]: Sfx.bank[n] = load("res://assets/audio/first/%s.wav" % n)
 	super(); dist = NEAR; zoom = NEAR
 
 func bind_keys() -> void:
@@ -57,9 +57,9 @@ func dress() -> void:
 	fore.bird_t = 1e9                        # the great raven in front of the picture would hide shots
 
 # ------------------------------------------------------------------ who is there
-func lay(kind: String, p: Vector3, g: int, bait: bool) -> Small:
-	var w: Small = kinds[kind].new(); add_child(w); w.setup(self, p, g, bait); pack.append(w); foes.append(w); w.fell.connect(one_less); return w
-func alive() -> Array: return pack.filter(func(o: Small): return not o.bait and not o.dead)
+func lay(kind: String, p: Vector3, g: int) -> Small:
+	var w: Small = kinds[kind].new(); add_child(w); w.setup(self, p, g); pack.append(w); foes.append(w); w.fell.connect(one_less); return w
+func alive() -> Array: return pack.filter(func(o: Small): return not o.dead)
 ## One group at a time: the others sleep on while it is up. Which one is first is up to you.
 func turn_of(g: int) -> bool: return not alive().any(func(o: Small): return o.group != g and (not o.asleep or o.delay > 0.0))
 func someone_down() -> bool: return pack.any(func(o: Small): return o.up() and o.open() and o.stands() and o.global_position.distance_to(me.global_position) < 6.0)
@@ -71,15 +71,16 @@ func way_on(it_: Small, dir: Vector3, hand: bool) -> Vector3:
 		var v := o.global_position - it_.global_position; v.y = 0; var a := rad_to_deg(dir.angle_to(v)); if a > (60.0 if hand else 34.0) or v.length() > 13.0 or not clear(it_.global_position, o.global_position): continue
 		if a + 3.0 * v.length() < l: l = a + 3.0 * v.length(); best = v.normalized()
 	return best
-## One of them has noticed you, so the others of its group have too.
+## One of them is up, so the others of its group get up too, one after the other and in no hurry.
 func stir(w: Small) -> void:
 	var k := 0
 	for o in pack:
-		if o.group == w.group and o.asleep and not o.bait and o.delay <= 0.0: o.delay = 0.01 if o == w else 0.35 + 0.30 * k; k += int(o != w)
+		if o.group == w.group and o.asleep and o.delay <= 0.0: o.delay = 0.01 if o == w else 1.0 + 0.8 * k; k += int(o != w)
 	if not fighting: fighting = true; over = false; won = false; tries += int(clock == 0.0); get_tree().call_group("birds", "scare", w.global_position, 6.0); Sfx.play("flap", -10)
-## Two at a time, and not in the same breath.
+## Two at a time at most, and a good second apart: you can watch one thing, and then the next.
+const APART := 1.1
 func may_act() -> bool:
-	if clock - act_t < 0.40: return false
+	if clock - act_t < APART: return false
 	var busy := 0; for o in pack: busy += int(o.busy() and not o.dead)
 	if busy >= 2: return false
 	act_t = clock; return true
@@ -121,8 +122,6 @@ func wounded(_v: Vector3) -> void:
 	if spite: Sfx.play("roar", -8, 0.05); Air.shock(me.global_position, 1.0); for o in pack: if o.up() and o.stands() and o.global_position.distance_to(me.global_position) < 4.6: o.topple((o.global_position - me.global_position).normalized())
 ## What a beaten one had in it.
 func paid(_p: Vector3, _n: int) -> void: pass
-## A heap that was only a heap.
-func burst_open(_o: Small, _dir: Vector3) -> void: pass
 ## A thrown one has come apart here.
 func burst_here(o: Small, _v: Vector3) -> void:
 	if burst_more: Sfx.play("smash", -6, 0.1); for i in 8: var s := bolts.add(o.global_position, Vector3(0, 0, 15.0).rotated(Vector3.UP, i * TAU / 8.0 + 0.2), Bolts.YOURS, 0.18, 0.42); if s: s.harm = 5
@@ -156,11 +155,13 @@ func track_small(d: float) -> void:
 	var pull := me.aim * 1.2 if n < 0.05 else mid / n * 0.36 + me.aim * 0.4; zoom = lerpf(calm, NEAR_SMALL, minf(1.0, n)) + 4.6 * smoothstep(4.0, 11.0, far)
 	if me.mode == Hunter.M.CUT or me.ready_cut > 0.0 and Engine.time_scale < 0.5: zoom -= 1.3
 	if me.mode == Hunter.M.HOUR: zoom += 2.4
-	var rate := 3.2
+	var rate := 3.2; var own := view(p) if n < 0.05 else []; if own: pull = own[0]; zoom = own[1]; rate = own[2]
 	if won and hud.ending == 0 and is_instance_valid(last_seen): var v := last_seen.global_position - p; v.y = 0; pull = v.limit_length(10.0) * 0.55; zoom = NEAR - 1.4; rate = 5.0
 	lead = lead.lerp(pull, 1.0 - exp(-rate * d / maxf(Engine.time_scale, 0.2))); dist = lerpf(dist, zoom, 1.0 - exp(-2.4 * d)); aim_camera(p + lead + Vector3(0, 0, -0.5), dist, d, 7.0)
 	lit_round()
 
+## Something worth a look while nothing is up: [how far off you the camera leans, how far it stands, how fast it goes there], or nothing.
+func view(_p: Vector3) -> Array: return []
 ## How close it is, for the drums: 0 is quiet.
 func danger() -> float:
 	var up := 0; for w in pack: up += int(w.up())

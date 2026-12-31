@@ -11,19 +11,30 @@ The maker's verdict after playing Lowlight with the lantern and the burning dash
 - **Gaining abilities to open ability gates is not the goal of a metroidvania.** AI keeps thinking it is and builds the game around it, "which is just fundamentally wrong". What is fun: running around, the combat, exploring, progressing. Judge every place by that. Nothing on the road is locked by an ability.
 - The two skills (a bullet-hell metroidvania kit and a hammer-launch kit, both from Bloody Hell, "really fun to run around in, do the combat, explore, and progress") are to be followed closely. The maker said the old Lowlight did not, and that was right: no money, no shop, no builds, hardly any gap to dash, few enemies, nothing left to do on a second visit. **Never commit the skills themselves.**
 
+The verdict on the version after that ("were getting closer", December 2026):
+
+- **Loved, keep it:** teeth as money, and how the teeth look.
+- **Nothing may rush the player.** "the whole game is rushed", "like you want me to finish the game", "hey whats the rush". One new thing at a time, quiet stretches between fights, no text that sends anybody to the boss.
+- **Enemies must not feel "on fast forward".** They are seen first, look at you, get up, and draw a long breath before they strike. Do not judge this from film strips: the maker found them far too quick when the strips looked fine.
+- **A fight is a challenge.** "enemies fly off the arena in one hit, which doesn't feel like a challenge." Every enemy takes a real fight and gets its turn. Alive it never goes over an edge; only the blow that ends it throws it.
+- **No enemy hides under leaves or comes out of them.** "it just looks weird". They lie in the open.
+- **Money and upgrades come slowly.** About 300 teeth in five minutes was "too much too quick", and so were the linings and patches.
+- **A shop must read as a shop at one glance**, its goods must say what they are, and whoever keeps it is easy to see and has something to say.
+- **Explain things**, one sentence at a time, where they are first needed. Whatever can be picked up has to be plain to see for somebody who does not know what it is.
+
 ## Wishes that hold everywhere
 
 - **No bells.** Not as places, bosses, props, sounds, names or story. The first version still has them (the Bell Warden, the bell yard, the fallen bell, `bell.wav`); do not carry any of it over.
 - The inked comic look stays as it is. It is the best thing here.
 - Ravens and crows are black, not grey, with tattered wings. No pigeons.
 - Places feel alive: wind, moving leaves, birds.
-- Secrets are hidden under leaves, behind dark shapes in the layer nearest the camera.
+- Secrets are hidden under leaves, behind dark shapes in the layer nearest the camera. Secrets only, never enemies.
 - More world to explore before the first boss. Do not hand out abilities too early.
 - Not too many puzzles. Never let anyone search for something that is not there. No collecting lights to open a gate.
 - Fights must be fun, not a chore. Get one room with one enemy right before adding anything else.
 - Groups need room: 20 or more units of open floor, one group awake at a time, two attackers at once at most. Mix kinds in every group; each kind asks for a different answer from the player.
 - **The Hart is the first boss.** The maker fought him, needed several tries, and likes him as he is: do not change that fight unless asked. He belongs late, after plenty of exploring.
-- **Weird dark creatures, unique to this game.** They pass for ordinary things (a dead tree, a heap of leaves). The small ones: Wick (heap of leaves, spits), Burr (thorn bush, rolls), Mock (raven, drops from above), Hermit (statue, turns with arms of shots). The maker says they look good and "we have a little roster". On the fence about the Hermit: the first arena was too small to judge him in.
+- **Weird dark creatures, unique to this game.** Asleep they may look like something ordinary (a dead tree, a raven, a statue), but in plain sight. The small ones: Wick (a beaked thing on thin legs, spits), Burr (thorn bush, rolls), Mock (raven, drops from above), Hermit (statue, turns with arms of shots). The maker says they look good and "we have a little roster". On the fence about the Hermit: the first arena was too small to judge him in.
 - **More dark places wanted, a graveyard first of all.** They showed five pictures from Dead Cells for ideas: a gallows wood in teal light, a red ember pit with chains, a blue graveyard with cold flames, hanging cages in violet, a green bone hall with tall windows. Take the ideas, never copy the pictures. What they share: one colour of light per place, everything near the camera black, something hanging.
 - **No hard cuts between places.** The next environment is seen slowly while walking towards it, so that one blends into the other. It goes by how far you have walked, never by crossing a line, and it works the same on the way back (`colour()` in `lowlight.gd`).
 - **The layout comes from the skill's generator** (`world.js`, then `check.js`, then rooms redrawn by hand). Drawing it from the rules instead fell flat: "it doesnt feel like a top down metroidvania it feels really lame". "Rebuild from this map" is what the maker said to seed 11, `--rooms 36`, rooms 0 to 12 (`art/levels/area_one.json`, picture `docs/world_seed11.png`).
@@ -33,11 +44,13 @@ The maker's verdict after playing Lowlight with the lantern and the burning dash
 
 The fresh start lives in `scripts/first/` (place name "first" is the practice ground, "lowlight" the world). "Put Out the Light" (`scripts/dark/`) was a side experiment and is not continued.
 
-Lowlight was rebuilt after that verdict. **Claude's design, not judged by the maker yet:**
+Lowlight was rebuilt after the first verdict and slowed down after the second. **Claude's design, the slower version not judged by the maker yet:**
 
-- A hunt, not a collection. "Hunt the Hart." He stands in sight across the drop from where you wake, the road to him is open from the first minute, nothing is locked. Everything beside that road makes you stronger.
-- One weapon, the sword (`hunter.gd`): a blow puts a small one on its back, the next sends it flying into the others; held back, the swing goes all the way round; shots can be struck back; dashing through an attack gives the long cut; blood fills a flask that mends you, or is spilled all at once in the red hour (the broken blade, behind the second ring).
-- Progress (`lowlight.gd`): teeth are money, chests with teeth open with a blow, a grindstone is rest and save, a hide frame beside it opens the coat (`board.gd`, `coat.gd`: patches of one to five squares, about 14 squares of room for 49, so a build is a choice). The Tailor sells, near the start and again before the Hart. What you put down gets up when you rest or fall; half your teeth stay where you fell. Dead trees fell into bridges for good, cracked walls break when something is thrown into them. No patch is ever a key.
-- The ground (`art/levels/lowlight.py`): rooms 0 to 5 of the map (5 is the graveyard) and the Hart's court; sixteen groups, two rings, about twenty things to find.
+- No errand and no hurry. You wake in a court with nobody in it. The Hart can be seen across the drop, the road to him is open, nothing is locked, and nothing tells you to go there.
+- One weapon, the sword (`hunter.gd`). Three blows are as much as a small one takes at once: then it springs back out of reach, breathes in and strikes (`small.gd`). After that it is worn out, and that is your time. Held back, the swing goes all the way round and puts it on its back; shots can be struck back; dashing through an attack gives the long cut; blood fills a flask that mends you, or is spilled all at once in the red hour. A lone one lasts four to seven seconds against a test player who never misses.
+- Explained as you go: `lessons.gd` (one sentence, one key, stays until you have done it, never said again), `talk.gd` (balloons), a card for everything found that stays until you close it.
+- The stall (`trader.gd`): striped awning, a sign, a rug, a lit counter, a price tag under everything. The Tailor calls you over, says a word about whatever you stop at, and has something new to tell each time.
+- Progress (`lowlight.gd`): teeth are money, about 30 by the first visit to the stall and about 100 before the Hart; chests with teeth open with a blow, a grindstone is rest and save, a hide frame beside it opens the coat (`board.gd`, `coat.gd`: patches of one to five squares, 6 squares of room at first and 14 in the end for 29, so a build is a choice). What you put down gets up when you rest or fall; half your teeth stay where you fell. Dead trees fell into bridges for good, cracked walls break when something is thrown into them. The raven sits in a cage of bone in the open and shouts. No patch is ever a key.
+- The ground (`art/levels/lowlight.py`): rooms 0 to 5 of the map (5 is the graveyard) and the Hart's court; eleven groups, each new kind alone first, one ring, fifteen things to find.
 - Left out of the hammer kit: its weapons, sliding-block puzzles.
 - Next, only after the maker has played it: a fork that meets again, a gap too wide to dash (room 8), more dark places.

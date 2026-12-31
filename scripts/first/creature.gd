@@ -8,7 +8,7 @@ var world: Node3D
 func tick(_d: float) -> void: pass
 func stands() -> bool: return not dead                    # something that flies along the ground can meet it
 func shows() -> bool: return stands()                     # a hand would aim at it
-func can_be_struck() -> bool: return stands()             # a sword finds more than an eye does: it also goes into a heap of leaves
+func can_be_struck() -> bool: return stands()             # a sword finds more than an eye does: also what is still asleep
 func here() -> bool: return not dead and not asleep       # and in the red hour nothing is out of reach
 func doing() -> String: return "touch"
 func take(_n: int, _dir: Vector3, _at: Vector3) -> void: pass                       # a shot

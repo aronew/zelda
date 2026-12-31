@@ -1,15 +1,19 @@
 extends "res://scripts/first/dev_fight.gd"
 ## The same test players against the small ones. They go from group to group, nearest first.
 var states := {}
+func _ready() -> void: super(); if kind == "poses": poses()
 var tally := {}
 
 func _physics_process(d: float) -> void:
 	T += d; var p := me.global_position; me.bot_hold = false; me.bot_mend = false; tap_t -= d
+	if T > limit * fights:
+		for q: Small in w.alive(): if q.up(): print("FIGHTBOT stuck %s at %s: goal %s, ground %.2f, empty %s, on wall %s, sees %s, clear %s, wait %.2f, rest %.2f, t %.2f, stun %.2f, hop %s" % [q.named(), q.global_position, q.goal, w.ground(q.global_position), w.empty(q.global_position), q.is_on_wall(), q.sees(), w.clear(q.global_position, p), q.wait, q.rest_t, q.t, q.stun, q.hop])
 	if T > limit * fights: print("FIGHTBOT timeout ", kind, " me ", p.snapped(Vector3.ONE * 0.1), " left ", w.alive().map(func(q): return [q.named(), q.group, q.global_position.snapped(Vector3.ONE * 0.1)])); get_tree().quit(); return
 	watch_small()
 	if kind == "look": look_out(); return
 	if kind == "edge": edge(); return
 	if kind == "line": line_up(); return
+	if kind == "poses": return
 	if kind == "throw": throw_(); return
 	if kind == "ring": ring_(); return
 	if kind == "hour": red(); return
@@ -30,6 +34,25 @@ func _physics_process(d: float) -> void:
 		if next: me.bot_move = steer(p, next.global_position)
 		return
 	engage(foe, d)
+
+## Each kind from close by, asleep, noticing you, getting up, at work, struck and worn out. --play=poses --pics=prefix [--who=wick,burr]
+func poses() -> void:
+	await get_tree().physics_frame; w.still = true; w.hud.visible = false; me.frozen = true; me.guard = 999.0; w.hud.fade.color.a = 0.0; var list := "wick,burr,mock,hermit"; for a in OS.get_cmdline_user_args(): if a.begins_with("--who="): list = a.substr(6)
+	for q in w.pack: q.sweep_up()
+	w.pack.clear(); w.foes.clear(); w.quiet = true; w.act_t = -9.0
+	for n in list.split(","):
+		var at := Vector3(26.0, 0, 43.0); me.global_position = at + Vector3(0.6, 0, 6.2); var q: Small = w.lay(n, at, 3); q.facing = Vector3(-0.5, 0, 0.9).normalized(); q.model.rotation.y = atan2(q.facing.x, q.facing.z)
+		var was_ := ""; var clock_ := 0.0; var steps := {"nap": [0.4], "perch": [0.4], "statue": [0.4], "rise": [0.35, 0.8], "hold": [0.3], "stroll": [0.4, 0.8], "trot": [0.5, 0.9], "swell": [0.4, 1.0], "spit": [0.1, 0.5], "spent": [0.6, 1.5], "coil": [0.5, 1.2], "roll": [0.35], "dizzy": [0.5, 1.8], "hang": [0.5], "drop": [0.6, 1.10], "stuck": [0.3, 1.2], "hop": [0.4], "wake": [0.8, 1.5, 2.1], "walk": [0.6], "raise": [0.9], "turn": [0.9, 2.4], "sit": [0.9], "knocked": [0.5, 1.4]}
+		w.fighting = true; var looked := 0.0; shots.clear()
+		for f in 60 * 13:
+			await get_tree().physics_frame; w.beat(1.0 / 60.0); w.focus = q.global_position + Vector3(0, 0, 0.6); w.dist = 7.5; w.aim_camera(w.focus, 7.5, 1.0, 60.0); w.lit_round(); clock_ += 1.0 / 60.0
+			if q.asleep and q.delay <= 0.0 and q.heed > 0.55 and looked == 0.0: looked = 1.0; await pic(n + "_looks")
+			if q.named() != was_: was_ = q.named(); clock_ = 0.0
+			for k: float in steps.get(was_, []): if absf(clock_ - k) < 0.009: await pic("%s_%s%02d" % [n, was_, roundi(k * 10)])
+			if f == 60 * 9: q.blow(Vector3(0.3, 0, -1).normalized(), Vector3(0.3, 0, -1).normalized(), 7.0, false); await get_tree().physics_frame; w.beat(0.1); await pic(n + "_struck")
+			if f == 60 * 10: q.blow(Vector3(0.3, 0, -1).normalized(), Vector3(0.3, 0, -1).normalized(), 15.0, true)
+		q.sweep_up(); w.pack.clear(); w.foes.clear(); w.bolts.clear()
+	get_tree().quit()
 
 func shots_near(r: float) -> int:
 	var n := 0
@@ -78,8 +101,6 @@ func steer(p: Vector3, to: Vector3) -> Vector3:
 
 func dodge(v: Vector3, l: float) -> void:
 	if me.ready_cut > 0.0: me.press_blow(); return
-	if kind == "sharp" and me.mode == Hunter.M.RUN and me.cool <= 0.0:       # knock one over when it is close and about to spit
-		for q in w.pack: if q is Wick and q.state == Wick.S.SWELL and q.t > 0.25 and q.global_position.distance_to(me.global_position) < 4.4 and w.ground(q.global_position) > 0.8: me.bot_move = me.flat_to(q); me.press_dash(); return
 	var p := me.global_position; var sharp := kind == "sharp"
 	if me.mode in [Hunter.M.RUN, Hunter.M.BLOW] and me.cool <= 0.0:
 		for q in w.pack:
@@ -87,7 +108,7 @@ func dodge(v: Vector3, l: float) -> void:
 				var to: Vector3 = p - q.global_position; var key := "%d_%d" % [q.get_instance_id(), q.bounces + 10 * roundi(q.t * 0.0)]
 				if to.length() < (2.9 if sharp else 3.6) and to.normalized().dot(q.road) > 0.86 and seen.get(key, -9.0) < T - 1.0:
 					seen[key] = T; if sharp or randf() < 0.72: me.bot_move = -q.road if sharp else (Vector3(-q.road.z, 0, q.road.x) * side).normalized(); me.press_dash(); return
-			if q is Mock and q.state == Mock.S.DROP and p.distance_to(q.spot) < 1.6 and q.t > (0.50 if sharp else 0.34):
+			if q is Mock and q.state == Mock.S.DROP and p.distance_to(q.spot) < 1.6 and q.t > (0.95 if sharp else 0.70):
 				if seen.get(q, -9.0) < T - 0.6: seen[q] = T; if sharp or randf() < 0.8: me.bot_move = (p - q.spot).normalized() if p.distance_to(q.spot) > 0.2 and w.ground(p + (p - q.spot).normalized() * 3.0) > 0.4 else inward(p); me.press_dash(); return
 	bolts_dodge()
 
@@ -105,9 +126,9 @@ func bolts_dodge() -> void:
 func watch_small() -> void:
 	for q in w.pack:
 		if not q.husk.is_empty() and not seen.has([q, "fly"]): seen[[q, "fly"]] = true; tally.fly = tally.get("fly", 0) + 1; if pics != "": get_tree().create_timer(0.13, true, true).timeout.connect(pic.bind("fly", q)); get_tree().create_timer(0.30, true, true).timeout.connect(pic.bind("flown", q))
-		if q.bait or states.get(q, "") == q.named(): continue
+		if states.get(q, "") == q.named(): continue
 		var n: String = q.named(); states[q] = n; tally[n] = tally.get(n, 0) + 1
-		if pics != "": get_tree().create_timer({"heap": 0.8, "rise": 0.32, "swell": 0.55, "spit": 0.42, "spent": 0.5, "knocked": 0.5, "scuttle": 0.25, "dead": 0.35, "over": 0.3, "hold": 0.1, "coil": 0.66, "roll": 0.22, "dizzy": 0.4, "hang": 0.4, "drop": 0.50, "stuck": 0.12, "hop": 0.3, "wake": 1.35, "turn": 1.3, "sit": 0.6, "reel": 0.15, "walk": 0.4}.get(n, 0.2), true, true).timeout.connect(pic.bind(n, q))
+		if pics != "": get_tree().create_timer({"nap": 0.8, "rise": 0.6, "swell": 0.95, "spit": 0.42, "spent": 0.7, "knocked": 0.5, "stroll": 0.5, "dead": 0.35, "hold": 0.1, "trot": 0.5, "coil": 1.1, "roll": 0.3, "dizzy": 0.6, "hang": 0.6, "drop": 1.05, "stuck": 0.2, "hop": 0.4, "wake": 1.9, "turn": 1.6, "sit": 0.9, "reel": 0.25, "walk": 0.6}.get(n, 0.2), true, true).timeout.connect(pic.bind(n, q))
 	if me.drinking > 0.5 and not seen.has("mend"): seen.mend = true; pic("mend")
 	if me.mode != was_me:
 		was_me = me.mode
@@ -115,17 +136,15 @@ func watch_small() -> void:
 		if pics != "" and was_me == Hunter.M.CUT: get_tree().create_timer(0.03, true, true).timeout.connect(pic.bind("cut")); get_tree().create_timer(0.12, true, true).timeout.connect(pic.bind("cut_after"))
 	if w.hud.ending > 0 and w.hud.end_a > 0.8 and not seen.has("card"): seen.card = true; pic("card")
 
-## Can one be shot off the stone? It stands by the edge, spitting, and is shot from inland.
+## Can one be pushed off the stone while it lives? It stands at the rim, and is struck from inland until it is dead.
 var tries := 0
 func edge() -> void:
-	me.guard = 9.0; var q: Wick = seen.get("edge"); if not q: q = w.lay("wick", Vector3(26.0, 0, 54.6), 0, false); seen.edge = q
+	me.guard = 9.0; var q: Wick = seen.get("edge"); if not q: q = w.lay("wick", Vector3(26.0, 0, 54.6), 0); seen.edge = q
 	if not seen.has("set"):
 		seen.set = true; me.global_position = Vector3(26.0, 0, 50.6); me.firm = me.global_position; q.rise(); w.fighting = true; from_t = 0
-	me.bot_aim = q.global_position - me.global_position; me.bot_move = Vector3.ZERO
-	if q.state == Wick.S.HOLD and T > 0.9: q.go(Wick.S.SWELL); q.spat = 0; q.aim = q.facing
+	me.bot_aim = q.global_position - me.global_position; me.bot_move = Vector3.ZERO; seen.low = minf(seen.get("low", 9.0), w.ground(q.global_position) if not q.dead else 9.0)
 	if T > 1.0: me.bot_move = (q.global_position - me.global_position).normalized() if me.global_position.distance_to(q.global_position) > 1.8 else Vector3.ZERO; if me.global_position.distance_to(q.global_position) < 2.2: tap(1.0)
-	if Engine.get_physics_frames() % 12 == 0 and T < 6.0: print("FIGHT edge t=%.1f %s ground=%.2f shove=%.1f hp=%.0f" % [T, Wick.S.keys()[q.state], w.ground(q.global_position), q.shove.length(), q.hp])
-	if q.dead or T > 6.0: print("FIGHT edge ends: ", Wick.S.keys()[q.state], " over ", tally.get("over", 0)); get_tree().quit()
+	if q.dead or T > 14.0: print("FIGHT edge ends: ", q.named(), " after %.1f s and %d blows, nearest to the edge while alive %.2f, left the stone %s" % [T, me.stats.blows, seen.low, not q.husk.is_empty()]); get_tree().quit()
 
 ## Does a struck body do what it should? One into another, one over the edge, and a Burr from one to the next.
 func throw_() -> void:
@@ -137,32 +156,32 @@ func throw_() -> void:
 		seen.at = at
 		for q in w.pack: q.sweep_up()
 		w.pack.clear(); w.foes.clear(); var c := Vector3(26.0, 0, 53.6) if at == 1 else Vector3(26.0, 0, 44.0); seen.aim = Vector3(0, 0, 1) if at == 1 else Vector3(1, 0, 0); me.global_position = c - seen.aim * 1.4
-		var them := [w.lay("burr" if at == 2 else "wick", c, 0, false)]
-		if at != 1: them.append(w.lay("wick", c + Vector3(5.0, 0, 0.6), 0, false))
-		if at == 2: them.append(w.lay("wick", c + Vector3(3.6, 0, -4.4), 0, false))
+		var them := [w.lay("burr" if at == 2 else "wick", c, 0)]
+		if at != 1: them.append(w.lay("wick", c + Vector3(4.0, 0, 0.4), 0))
+		if at == 2: them.append(w.lay("wick", c + Vector3(3.2, 0, -3.6), 0))
 		seen.them = them; w.fighting = true
 		for q in them: q.rise()
+		them[0].hp = 4.0                              # the last blow is the one that throws
 	for q in seen.them:
 		q.rest_t = 99.0
 		if not q.open() and u < 1.2: q.wait = 9.0
-		if q is Wick: q.shy_t = 9.0
-	if u > 0.9 and u < 1.0 and not seen.them[0].open() and not seen.them[0].dead: seen.them[0].topple(Vector3.ZERO)
-	me.bot_aim = seen.aim; if u > 1.05 and u < 1.07: me.press_blow()
+	me.bot_aim = seen.aim; if u > 1.25 and u < 1.27: me.press_blow()
 
 ## The great swing with a ring of them round you, and the red hour.
 func round_me(kinds_: Array, r: float) -> void:
 	for q in w.pack: q.sweep_up()
 	w.pack.clear(); w.foes.clear(); var c := Vector3(26.0, 0, 45.0); me.global_position = c; me.firm = c; w.focus = c; seen.them = []
-	for i in kinds_.size(): var q: Small = w.lay(kinds_[i], c + Vector3(0, 0, r).rotated(Vector3.UP, i * TAU / kinds_.size() + 0.4), 0, false); seen.them.append(q); q.rise()
+	for i in kinds_.size(): var q: Small = w.lay(kinds_[i], c + Vector3(0, 0, r).rotated(Vector3.UP, i * TAU / kinds_.size() + 0.4), 0); seen.them.append(q); q.rise()
 	w.fighting = true
 func ring_() -> void:
 	me.guard = 9.0; me.bot_move = Vector3.ZERO; me.bot_aim = Vector3(0.4, 0, -1)
 	if not seen.has("set"): seen.set = true; round_me(["wick", "burr", "wick", "burr", "wick"], 2.4)
-	for q in seen.them: if is_instance_valid(q) and not q.dead: q.wait = 9.0; q.rest_t = 9.0; if q is Wick: q.shy_t = 9.0
+	for q in seen.them: if is_instance_valid(q) and not q.dead: q.wait = 9.0; q.rest_t = 9.0
 	me.bot_hold = T > 1.0 and T < 1.65
 	if T > 1.5 and not seen.has("w"): seen.w = true; pic("wound")
 	if me.mode == Hunter.M.BLOW and me.combo == 4 and not seen.has("g"): seen.g = true; for k: float in [0.10, 0.17, 0.26, 0.40, 0.6]: get_tree().create_timer(k, true, true).timeout.connect(pic.bind("great%02d" % roundi(k * 100)))
-	if T > 3.2: print("FIGHT ring: flew %d of %d, left %d, back %d" % [me.stats.flew, seen.them.size(), w.alive().size(), me.stats.back]); get_tree().quit()
+	if T > 1.9 and not seen.has("down"): seen.down = true; print("FIGHT ring: down %d of %d, life %s" % [seen.them.filter(func(q: Small) -> bool: return q.dead or q.open()).size(), seen.them.size(), seen.them.map(func(q: Small) -> float: return q.hp)])
+	if T > 3.2: print("FIGHT ring: flew %d of %d, left %d" % [me.stats.flew, seen.them.size(), w.alive().size()]); get_tree().quit()
 func red() -> void:
 	me.guard = 9.0; me.bot_move = Vector3.ZERO; me.hour_known = true
 	if not seen.has("set"): seen.set = true; round_me(["wick", "mock", "burr", "wick", "mock", "burr", "hermit"], 5.0); me.blood = 90.0
@@ -181,10 +200,10 @@ func line_up() -> void:
 	if seen.has("line"): return
 	seen.line = true; me.global_position = Vector3(26.0, 0, 46.0); me.firm = me.global_position; w.focus = me.global_position
 	for f in w.pack: f.visible = false
-	var show := [["burr", ["Bush", "Tell"], Vector3(23.3, 0, 44.0)], ["burr", ["Body"], Vector3(25.0, 0, 43.8)], ["burr", ["Round"], Vector3(26.4, 0, 43.8)], ["mock", [], Vector3(28.0, 0, 42.6)], ["hermit", ["a"], Vector3(23.4, 0, 46.7)], ["hermit", ["b"], Vector3(28.8, 0, 47.0)]]
+	var show := [["burr", ["Body"], Vector3(25.0, 0, 43.8)], ["burr", ["Round"], Vector3(26.4, 0, 43.8)], ["mock", [], Vector3(28.0, 0, 42.6)], ["hermit", ["a"], Vector3(23.4, 0, 46.7)], ["hermit", ["b"], Vector3(28.8, 0, 47.0)]]
 	for q: Array in show:
 		var m: Node3D = load("res://assets/models/%s.glb" % q[0]).instantiate(); w.add_child(m); m.global_position = q[2]; Fx.own_materials(m, 0.5); m.rotation.y = 0.35
-		if q[0] == "burr": for n in ["Bush", "Tell", "Body", "Round"]: m.find_child(n, true, false).visible = n in q[1]
+		if q[0] == "burr": for n in ["Body", "Round"]: m.find_child(n, true, false).visible = n in q[1]
 		if q[0] == "hermit":
 			for i in 7: m.find_child("Bit%d" % i, true, false).visible = false
 			var up: bool = q[1][0] == "b"; for i in 6: m.find_child("Leg%d" % i, true, false).visible = up; m.find_child("Leg%d" % i, true, false).rotation = Vector3(-0.5, i * TAU / 6.0, 0)

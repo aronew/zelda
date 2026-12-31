@@ -8,20 +8,19 @@ const FIRST := [[2, 1], [3, 1], [2, 2], [3, 2], [2, 3], [3, 3]]           # what
 const PATCHES := {
 	"long": {"name": "Long Blade", "does": "The sword reaches further.", "cells": [[0, 0], [0, 1], [0, 2]], "col": "#6b4a3a"},
 	"wrist": {"name": "Quick Wrist", "does": "The great swing is ready much sooner.", "cells": [[0, 0], [1, 0]], "col": "#4f5a4c"},
-	"throw": {"name": "Hard Throw", "does": "What you strike flies further, and off one more wall.", "cells": [[0, 0], [0, 1], [0, 2], [1, 2]], "col": "#7a3b33"},
-	"burst": {"name": "Splinters", "does": "What you throw bursts, and the splinters hurt the others.", "cells": [[1, 0], [0, 1], [1, 1], [2, 1], [1, 2]], "col": "#8a5a34"},
+	"throw": {"name": "Hard Throw", "does": "Your third blow knocks them off their feet, and the last one throws them further.", "cells": [[0, 0], [0, 1], [0, 2], [1, 2]], "col": "#7a3b33"},
+	"burst": {"name": "Splinters", "does": "Your last blow makes them burst, and the splinters hurt the others.", "cells": [[1, 0], [0, 1], [1, 1], [2, 1], [1, 2]], "col": "#8a5a34"},
 	"split": {"name": "Three for One", "does": "A shot you strike back becomes three.", "cells": [[0, 0], [0, 1], [1, 1]], "col": "#4a5668"},
-	"edge": {"name": "Keen Dash", "does": "Dash through them and they fly.", "cells": [[0, 0], [0, 1], [1, 1], [1, 2], [2, 2]], "col": "#5c4a66"},
-	"thirst": {"name": "Thirst", "does": "Every blow draws more blood.", "cells": [[0, 0], [0, 1]], "col": "#7e2b30"},
+	"edge": {"name": "Keen Dash", "does": "Your dash cuts whoever you go through.", "cells": [[0, 0], [0, 1], [1, 1], [1, 2], [2, 2]], "col": "#5c4a66"},
+	"thirst": {"name": "Thirst", "does": "Every blow draws more blood. Drink it, and it mends you.", "cells": [[0, 0], [0, 1]], "col": "#7e2b30"},
 	"draught": {"name": "Deep Draught", "does": "You drink in half the time.", "cells": [[0, 0], [1, 0], [0, 1]], "col": "#6d3a44"},
 	"last": {"name": "Last Stand", "does": "With one heart left, every blow is a great one.", "cells": [[0, 0], [1, 0], [2, 0]], "col": "#3f3a46"},
 	"spite": {"name": "Spite", "does": "Whoever hurts you is knocked over, and so are his friends.", "cells": [[0, 0], [1, 0], [1, 1]], "col": "#556043"},
-	"raven": {"name": "The Raven", "does": "It stays with you. In a fight it drops on one of them now and then.", "cells": [[0, 0], [1, 0], [2, 0], [1, 1]], "col": "#2f2c33"},
 	"greed": {"name": "Greed", "does": "A third more teeth in everything.", "cells": [[0, 0]], "col": "#8c7440"},
 	"after": {"name": "Follow Through", "does": "The first blow out of a dash goes all the way round.", "cells": [[1, 0], [2, 0], [0, 1], [1, 1]], "col": "#4b5f63"},
 	"spurs": {"name": "Spurs", "does": "You run faster.", "cells": [[0, 0], [1, 0]], "col": "#75603f"},
 	"antler": {"name": "The Hart's Antler", "does": "Every dash carries further.", "cells": [[0, 0], [2, 0], [0, 1], [1, 1], [2, 1]], "col": "#3b4b57"}}
-## What is drawn on them: brush lines, from -1 to 1.
+## What is drawn on them: brush lines, from -1 to 1. The raven is no patch, it only has its picture here.
 const DRAWN := {
 	"long": [[-.62, .78, .70, -.62], [.70, -.62, .82, -.86, .56, -.74], [-.62, .22, -.10, .74]],
 	"wrist": [[-.62, .30, -.70, -.14, -.42, -.58, .06, -.72, .50, -.52, .70, -.08, .58, .38, .16, .66], [.16, .66, .44, .78], [.16, .66, .30, .38]],

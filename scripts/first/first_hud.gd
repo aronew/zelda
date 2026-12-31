@@ -110,7 +110,7 @@ func teach(s: Vector2) -> void:
 	var k := hero as Hunter; var y := s.y - 128.0; var f := Fx.world as Field; if not f or k.frozen: return
 	if k.mode == Hunter.M.HOUR and used.hour < 4.0: line("Tap to cut through them" if touch else "Aim and strike, again and again", s.y * 0.2, 30, font, 1.0)
 	elif k.ready_cut > 0.0 and k.stats.cuts < 1: line("Now strike", s.y * 0.24, 34, head, 1.0)
-	elif k.stats.flew < 2 and f.someone_down(): line("It is down. Hit it again and it flies", y, 27, font, 1.0)
+	elif k.stats.flew < 2 and f.someone_down(): line("It is down. Now", y, 27, font, 1.0)
 	elif used.mend < 0.5 and k.blood >= Hunter.GULP and k.hp < k.hearts and not f.fighting: line("Hold MEND to drink: a third of the blood for a heart" if touch else "Hold E to drink: a third of the blood for a heart", y, 27, font, 1.0)
 	elif k.hour_known and used.hour <= 0.0 and k.blood >= Hunter.FLASK and f.fighting: line("The flask is full. Tap HOUR" if touch else "The flask is full. Press F", y, 27, font, 1.0)
 

@@ -1,10 +1,11 @@
 """What the dark has grown in Lowlight, and what people left there.
 Branch0-3      black antlers that come up out of the stone and close a ring round you
-Cage           black branches that have closed round a raven, on a stump of old stone. Eight ribs that can let go
+Cage           the ribs of something big, closed round a raven, on a stump of old stone. Eight of them, and they can let go
 Jar0-2         what stood along every wall when people lived here
 Tooth0-2       money
 Chest          a jaw with a lid. Foot and lid are two parts
 Stone, Frame   where you rest and where you sew: a grindstone (its wheel turns) and a hide on poles
+Shop           his stall: striped awning, counter, rug, a sign with room for a word, a tag for every one of his goods
 Tailor         who sells you things: coat, head and two jointed arms
 Heart, Patch, Lining, Map, Blade     what lies out to be bought or found
 Snag           a dead tree over a drop that can be brought down
@@ -16,7 +17,7 @@ from darkkit import *
 OUT = os.path.join(HERE, "../../assets/models"); BLACK, BLACKL, BLACKD = hexc("#1d1918"), hexc("#3a322e"), hexc("#121010"); STONE, DARK = hexc("#786e59"), hexc("#565148"); cs = lambda a: (math.cos(a), math.sin(a))
 HORN = [BLACK, BLACKL, BLACK, BLACKD, BLACKD, BLACK]
 def beam(I, P, w0, w1): n = len(P); I.tube(P, [w0+(w1-w0)*k/(n-1) for k in range(n)], BLACK, 6, .026, True, cols=HORN)
-def tine(I, p, d, L, w, up=.35): d = Vector(d).normalized(); p = Vector(p); I.tube([p, p+d*L*.5+Vector((0, 0, up*L*.12)), p+d*L+Vector((0, 0, up*L*.5))], [w, w*.72, .006], BLACK, 5, .018, True, cols=[BLACK, BLACKL, BLACK, BLACKD, BLACK])
+def tine(I, p, d, L, w, up=.35, cols=None): d = Vector(d).normalized(); p = Vector(p); I.tube([p, p+d*L*.5+Vector((0, 0, up*L*.12)), p+d*L+Vector((0, 0, up*L*.5))], [w, w*.72, .006], BLACK, 5, .018, True, cols=cols or [BLACK, BLACKL, BLACK, BLACKD, BLACK])
 def branches():
     """One stretch of the ring each: they come up crooked and lean inwards (towards -y), locked into each other."""
     for k in range(4):
@@ -123,6 +124,71 @@ def tailor():
         if q < 0: I.tube([(.17, -.55, .15), (.30, -.72, .40)], [.013, .003], hexc("#cfcabd"), 5, .014, True); I.stroke([(.30, -.71, .38), (.22, -.70, .16), (.08, -.62, .02), (-.02, -.50, -.10), (.06, -.42, -.24)], .013, .010, .1, color=hexc("#c9423a"))
         else: I.mesh([(-.36, -.52, .20), (-.04, -.50, .22), (-.02, -.56, -.12), (-.34, -.60, -.16)], [[3, 2, 1, 0]], hexc("#6b3332"), False, .016); I.mesh([(-.36, -.515, .20), (-.04, -.495, .22), (-.02, -.555, -.12), (-.34, -.595, -.16)], [[0, 1, 2, 3]], hexc("#4a2322"), False, 0)
         I.build("TailorHandMesh"+n_, f)
+MOLAR = [(-4.5, 8), (0, 9.5), (5, 7.6), (5.6, 2), (3.4, -4), (1.6, -10), (-.6, -12.5), (-1.8, -6), (-4.6, -1), (-5.6, 4)]       # the tooth as the screen draws it: on the sign, on the tags, beside your purse
+def shop():
+    """The Last Stall. It has to say what it is from the far end of the court, so it is the one thing here with clean stripes, a pale wall behind him and lights of its own.
+    He stands at the origin behind the counter and faces -Y. The awning ends above his hat, not in front of it: the camera looks down at him from the front. Nothing of it is wider than 5.6 to either side."""
+    root = empty("Shop"); r = random.Random(31); RED, REDD, CREAM, OCHRE, DUSK = hexc("#a8322b"), hexc("#6d211f"), hexc("#dccba4"), hexc("#bf9a63"), hexc("#33262c"); I = Ink(300); W = 5.3
+    # ---- the rug before the counter, with a place to stand for each of the five
+    y0, y1 = -2.15, -4.95; rows = [(0, REDD), (.10, CREAM), (.16, REDD), (.24, RED), (.76, REDD), (.84, CREAM), (.90, REDD), (1, REDD)]; n = 16; jag = [r.uniform(-.07, .07) for _ in range(40)]
+    X = lambda i, k: -4.75+9.5*i/n+(jag[k] if i == 0 else jag[k+9] if i == n else 0); V = [(X(i, k), y0+(y1-y0)*u+jag[(i*3+k) % 40]*.5, .028) for k, (u, _) in enumerate(rows) for i in range(n+1)]; F = [[k*(n+1)+i, (k+1)*(n+1)+i, (k+1)*(n+1)+i+1, k*(n+1)+i+1] for k in range(len(rows)-1) for i in range(n)]
+    I.mesh(V, F, [shade(rows[k][1], r.uniform(.93, 1.05)) for k in range(len(rows)-1) for i in range(n)], hull=0)
+    for k in range(len(rows)): I.stroke([(X(i, k), y0+(y1-y0)*rows[k][0]+jag[(i*3+k) % 40]*.5, .034) for i in range(n+1)], .026 if k in (0, len(rows)-1) else .014, .010, .06, gap=.05)
+    for x in (0, n):
+        I.stroke([(X(x, k), y0+(y1-y0)*rows[k][0], .034) for k in range(len(rows))], .028, .006, .05)
+        for k in range(17): y = y0+(y1-y0)*(k+.5)/17; e = -1 if x == 0 else 1; I.stroke([(X(x, 3)+e*.02, y, .03), (X(x, 3)+e*r.uniform(.22, .34), y+r.uniform(-.05, .05), .02)], .030, .010, .3, color=shade(CREAM, .8))
+    for x in range(-4, 5, 2):
+        c = (x, (y0+y1)/2, .036); q = [(c[0]-.62, c[1], .036), (c[0], c[1]-.50, .036), (c[0]+.62, c[1], .036), (c[0], c[1]+.50, .036)]; I.mesh(q, [[0, 1, 2, 3]], CREAM, hull=0); I.mesh([(c[0]+(a-c[0])*.52, c[1]+(b-c[1])*.52, .042) for a, b, _ in q], [[0, 1, 2, 3]], REDD, hull=0); I.stroke([(*p[:2], .046) for p in (*q, q[0])], .020, .008, .1)
+    # ---- the counter: a long board, and striped cloth down its front
+    I.chunk((0, -1.15, .82), (2*W+.5, 1.06, .14), WOODL, 311, chops=2, chop=.02, tilt=.004, hatch=2, cracks=2)
+    for x in (-4.9, -2.45, 0, 2.45, 4.9): I.chunk((x, -1.0, 0), (.34, .62, .82), WOOD, 320+int(x), chops=1, chop=.06, tilt=.01, hatch=1)
+    m = 18; w = 2*W/m; hem = [.17+(.09 if i % 2 else 0)+r.uniform(-.02, .02) for i in range(m+1)]; fold = [.03*math.sin(i*2.3) for i in range(m+1)]
+    for i in range(m):
+        a, b = -W+w*i, -W+w*(i+1); c = RED if i % 2 else CREAM; q = [(a, -1.70+fold[i], .86), (b, -1.70+fold[i+1], .86), (b, -1.74+fold[i+1], hem[i+1]), ((a+b)/2, -1.76, min(hem[i], hem[i+1])-.10), (a, -1.74+fold[i], hem[i])]; I.mesh(q, [[0, 4, 3, 2, 1]], shade(c, r.uniform(.94, 1.04)), hull=0); I.stroke([q[4], q[3], q[2]], .024, .003, .05); I.stroke([q[0], q[4]], .016, .004, .1)
+    I.stroke([(-W, -1.72, .86), (0, -1.73, .87), (W, -1.72, .86)], .030, .006, .02)
+    for x in range(-4, 5, 2): I.chunk((x, -1.18, .955), (1.10, .66, .085), DUSK, 340+x, chops=1, chop=.05, tilt=.01, hatch=0, cracks=0)          # a dark cushion under each
+    I.tube([(5.05, -1.16, .955), (5.05, -1.16, 1.02), (5.05, -1.16, 1.17)], [(.24, .22), (.40, .36), (.47, .43)], WOOD, 12, .028, False, cols=[WOOD, WOODL, WOOD, WOODD]*3); I.mesh([(5.05+math.cos(a)*.40, -1.16+math.sin(a)*.36, 1.165) for a in [q*math.pi/6 for q in range(12)]], [list(range(12))], WOODD, hull=0)          # the bowl for the teeth
+    # ---- posts, and a pale cloth behind him, so that he stands out against it
+    for x in (-W, W):
+        I.tube([(x, .10, -.05), (x+.03, .12, 1.6), (x, .10, 3.18)], [.085, .075, .070], WOOD, 6, .026, False, cols=[WOODL, WOOD, WOODD]*2); I.tube([(x, 2.15, -.05), (x, 2.15, 3.75)], [.085, .070], WOODD, 6, .026, False)
+    m = 20; w = 2*W/m; P_ = [[(-W+w*i, 1.45+.09*math.sin(i*1.7), z+.05*math.sin(i*.9)*(z > 1)) for i in range(m+1)] for z in (3.45, 2.2, 1.1, 0)]; V = [p for l in P_ for p in l]; F = [[k*(m+1)+i, (k+1)*(m+1)+i, (k+1)*(m+1)+i+1, k*(m+1)+i+1] for k in range(3) for i in range(m)]; I.mesh(V, F, [shade(OCHRE, (1.10, .96, .78)[k]*(1.05 if i % 2 else .93)) for k in range(3) for i in range(m)], hull=0)
+    for i in range(1, m, 2): I.stroke([(P_[k][i][0], P_[k][i][1]-.02, P_[k][i][2]) for k in range(3)], .013, .008, .3, gap=.15)
+    I.tube([(-W, 1.0, 2.92), (0, 1.0, 2.86), (W, 1.0, 2.92)], [.035, .035, .035], WOODD, 5, .016, False)
+    def hung(x, c, L, k):
+        """A coat on its hook, arms hanging."""
+        y = .92; d = shade(c, .62); q = [(-.13, 2.80), (.13, 2.80), (.40, 2.62), (.52, 2.62-L*.62), (.36, 2.60-L*.62), (.30, 2.36), (.36, 2.62-L), (.12, 2.56-L), (-.06, 2.64-L), (-.34, 2.58-L), (-.30, 2.36), (-.36, 2.60-L*.62), (-.52, 2.62-L*.60), (-.40, 2.62)]
+        I.mesh([(x+a, y, b) for a, b in q], [[0, 13, 10, 5, 2, 1], [13, 12, 11, 10], [2, 5, 4, 3], [10, 9, 8, 7, 6, 5]], [c, d, shade(c, .8), shade(c, .92)], hull=.034); I.stroke([(x, y-.02, 2.70), (x+.02, y-.02, 2.2), (x-.02, y-.02, 2.66-L)], .018, .006, .2)
+        for z in (2.5, 2.25, 2.0): I.ball((x+.07, y-.03, z), .024, BONE, 5, 4, .010)
+    for k, (x, c, L) in enumerate(((-4.45, "#5a6a4f", 1.30), (-3.25, "#7e2b30", 1.45), (-2.10, "#4b5a70", 1.15), (2.15, "#8a5a34", 1.35), (3.30, "#4f5a4c", 1.20), (4.45, "#6b3340", 1.45))): hung(x, hexc(c), L, k)
+    # ---- the awning
+    n, m = 13, 5; back = (2.45, 3.95); front = (.22, 3.16); V = []; hole = {(3, 2), (8, 1)}
+    for j in range(m):
+        u = j/(m-1)
+        for i in range(n): V.append((-W-.25+(2*W+.5)*i/(n-1), back[0]+(front[0]-back[0])*u, back[1]+(front[1]-back[1])*u-.13*math.sin(math.pi*((i*2) % (n-1))/(n-1))*math.sin(math.pi*u*.9)-.02*(i % 2)))
+    F = [[j*n+i, (j+1)*n+i, (j+1)*n+i+1, j*n+i+1] for j in range(m-1) for i in range(n-1) if (i, j) not in hole]; I.mesh(V, F, [shade(RED if i % 2 else CREAM, (.90+.05*j)*r.uniform(.95, 1.04)) for j in range(m-1) for i in range(n-1) if (i, j) not in hole], hull=0); I.mesh([(a, b, c-.02) for a, b, c in V], [f_[::-1] for f_ in F], REDD, hull=0)
+    for i in range(n): I.stroke([V[j*n+i] for j in range(m)], .034 if i in (0, n-1) else .016, .005, .05)
+    I.stroke([V[i] for i in range(n)], .034, .004, .05); I.stroke([V[(m-1)*n+i] for i in range(n)], .030, .004, .05)
+    for i, j in hole: k = j*n+i; I.stroke([V[k], V[k+1], V[k+n+1], V[k+n], V[k]], .024, .016, .05)
+    for i in range(n-1):                                                # scallops along its front
+        a, b = V[(m-1)*n+i], V[(m-1)*n+i+1]; q = [a, b]+[(b[0]+(a[0]-b[0])*u, a[1]-.02, a[2]-.10-.30*math.sin(math.pi*u)*r.uniform(.92, 1.08)) for u in (0, .2, .4, .6, .8, 1)]; I.mesh(q, [[0, *range(len(q)-1, 0, -1)]], shade(RED if i % 2 else CREAM, .96), hull=0); I.stroke([q[1], *q[2:], q[0]], .026, .003, .05)
+    # ---- the sign: a board that leans back towards you, and a tooth on either side of it
+    lean = lambda x, u, d=0: (x, .02+.62*u+d*.7, 3.34+.66*u-d*.7)         # up along the board by u, out of it by -d
+    q = [(-2.15, .02), (-2.05, .98), (-.6, 1.04), (.8, .97), (2.10, 1.02), (2.2, .03), (.7, -.03), (-.9, .02)]; I.mesh([lean(x, u) for x, u in q]+[lean(x, u, .16) for x, u in q], [list(range(8))[::-1], [8+k for k in range(8)]]+[[k, (k+1) % 8, 8+(k+1) % 8, 8+k] for k in range(8)], [hexc("#4a352a"), WOODD]+[WOOD]*8, hull=.034)
+    for u in (.30, .66): I.stroke([lean(-2.0, u, -.012), lean(-.4, u+.02, -.012), lean(1.1, u-.01, -.012), lean(2.05, u+.01, -.012)], .012, .010, .2, gap=.12)
+    for x in (-1.95, 1.95): I.ball(lean(x, .5, -.02), .045, RUST, 6, 5, .014)
+    for x in (-3.15, 3.15):
+        k = .052*(1 if x < 0 else -1); q = [lean(x+a*k, .42+b*.052) for a, b in MOLAR]; h = [lean(x+a*k, .42+b*.052, .17) for a, b in MOLAR]; m = len(q); o = list(range(m)); cc = [BONE, BONED]+[shade(BONE, .72)]*m; f_ = [o[::-1] if k > 0 else o, [m+a for a in (o if k > 0 else o[::-1])]]+[[a, (a+1) % m, m+(a+1) % m, m+a] if k > 0 else [m+a, m+(a+1) % m, (a+1) % m, a] for a in o]; I.mesh(q+h, f_, cc, hull=.045)
+        I.stroke([lean(x-2.6*k, .42+6*.052, -.02), lean(x-.2*k, .42+4.4*.052, -.02), lean(x+2.8*k, .42+6.2*.052, -.02)], .026, .004, .2); I.stroke([lean(x+3.6*k, .42+3*.052, -.02), lean(x+2.2*k, .42-3*.052, -.02), lean(x+.8*k, .42-8*.052, -.02)], .022, .006, .4, color=BONED)
+    # ---- two lanterns under the edge, and what a tailor keeps
+    for x in (-3.15, 3.15):
+        I.tube([(x, .06, 3.02), (x, .06, 2.80)], [.014, .014], INK, 4, 0, True); I.tube([(x, .06, 2.80), (x, .06, 2.74), (x, .06, 2.70)], [.05, .17, .18], RUST, 6, .020, False); I.ball((x, .06, 2.52), (.135, .135, .17), hexc("#ffd58a"), 8, 6, 0, mat="glow"); I.tube([(x, .06, 2.34), (x, .06, 2.29)], [.17, .14], RUST, 6, .020, False)
+        for k in range(6): a = k*math.pi/3+.2; I.stroke([(x+math.cos(a)*.165, .06+math.sin(a)*.165, 2.71), (x+math.cos(a)*.165, .06+math.sin(a)*.165, 2.33)], .020, .002, .02)
+    for x, z, c, w in ((-4.55, .16, "#5a6a4f", .15), (-4.30, .42, "#8a5a34", .13), (-4.75, .44, "#6b3332", .13), (4.45, .16, "#6b3332", .15), (4.70, .43, "#4b5a70", .13)):
+        y = .35; q = hexc(c); I.tube([(x-.62, y, z+.02), (x+.62, y+.02, z)], [w, w], q, 9, .024, False, cols=[q, shade(q, 1.12), q, shade(q, .7), shade(q, .6)]*2)
+    I.build("ShopMesh", root)
+    for k, x in enumerate(range(-4, 5, 2)):                               # a tag before each, big enough to be read, leaning back
+        I = Ink(330+k); q = [(-.86, .02), (-.80, .66), (.72, .68), (.87, .56), (.84, .0), (0, -.03)]; at = lambda a, u, d=0: (a, .69*u+.72*d, .72*u-.69*d); T = empty("Tag%d" % k, root, (x, -2.17, .42)); m = len(q)
+        I.mesh([at(a, u) for a, u in q]+[at(a, u, .05) for a, u in q], [list(range(m))[::-1], [m+a for a in range(m)]]+[[a, (a+1) % m, m+(a+1) % m, m+a] for a in range(m)], [shade(CREAM, 1.06), shade(CREAM, .5)]+[shade(CREAM, .7)]*m, hull=.030); I.build("TagMesh%d" % k, T)
 def goods():
     """What lies out to be bought, and what stands on stones in out-of-the-way places. Each about .7 high, middle at the origin."""
     HIDE, HIDEL, RED, REDL, LINEN = hexc("#6e4a34"), hexc("#94684a"), hexc("#9c2a26"), hexc("#c8483a"), hexc("#b8a37e"); r = random.Random(18)
@@ -175,7 +241,7 @@ def cage():
     I.build("CageFoot", root)
     for k in range(8):
         a = k*2*math.pi/8+.2; x, y = cs(a); g = empty("Rib%d" % k, root, (x*.40, y*.38, .70)); I = Ink(70+k); o = lambda R, h: Vector((x*(R-.40), y*(R-.38), h)); sway = Vector((-y, x, 0))*r.uniform(-.12, .12)
-        I.tube([o(.40, 0), o(.74, .30)+sway*.5, o(.80, .72)+sway, o(.60, 1.16)+sway*1.4, o(.22, 1.44)+sway*1.2, o(-.04, 1.50+.06*(k % 3))], [.075, .070, .060, .048, .032, .008], BLACK, 6, .024, True, cols=HORN)
-        for h, R_, L in ((.34, .75, .42), (.80, .80, .50), (1.18, .60, .34)): d = Vector((x*r.uniform(.5, 1), y*r.uniform(.5, 1), r.uniform(.3, 1.0)))+Vector((-y, x, 0))*r.uniform(-.8, .8); tine(I, o(R_, h)+sway*h, d, L*r.uniform(.8, 1.2), .034)
+        I.tube([o(.40, 0), o(.74, .30)+sway*.5, o(.80, .72)+sway, o(.60, 1.16)+sway*1.4, o(.22, 1.44)+sway*1.2, o(-.04, 1.50+.06*(k % 3))], [.075, .070, .060, .048, .032, .008], BONE, 6, .024, True, cols=[BONE, BONE, shade(BONE, .90), BONED, shade(BONED, .82), shade(BONE, .94)])
+        for h, R_, L in ((.80, .80, .30),): d = Vector((x, y, r.uniform(.3, .8)))+Vector((-y, x, 0))*r.uniform(-.5, .5); tine(I, o(R_, h)+sway*h, d, L*r.uniform(.8, 1.2), .040, cols=[BONE, BONE, BONED, BONED, BONE])
         I.build("RibMesh%d" % k, g)
-if __name__ == "__main__": reset(); branches(); cage(); jars(); teeth(); chest(); grindstone(); frame_(); tailor(); goods(); snag(); weak_wall(); export(os.path.join(OUT, "lowlight_things.glb")); print("OK lowlight things")
+if __name__ == "__main__": reset(); branches(); cage(); jars(); teeth(); chest(); grindstone(); frame_(); tailor(); shop(); goods(); snag(); weak_wall(); export(os.path.join(OUT, "lowlight_things.glb")); print("OK lowlight things")

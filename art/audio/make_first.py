@@ -114,3 +114,6 @@ d = 1.0; T = t(d); x = sticks(.7, 16, 260, 2400, 40, 91); y = 1.3*sweep(d, 190, 
 d = 1.6; T = t(d); x = 1.6*sweep(d, 150, 27, 9)*env(d, .002, 4.2)+1.1*lp(n(d), 800)*env(d, .002, 5)+.9*bp(n(d), 300, 2300)*np.exp(-T*3.4)*(n(d) > .9)*1.7; save("rubble", x, .95)
 d = 1.9; T = t(d); u = T/d; x = np.tanh(2.2*voice(46+60*u**3, 1.05, 9))*(bp(n(d), 5, 34)*7 > .15)*np.minimum(1, T/.05)*(.3+.7*u)*(T < 1.75)+.7*bp(n(d), 240, 1400)*u**2.2*(T < 1.8); save("felling", x, .8)
 print("OK blood and teeth")
+# somebody has noticed you: a breath drawn in through wood. And the way the Tailor talks: low, through a closed mouth, one syllable to every few letters
+d = .95; T = t(d); u = T/d; save("heed", (bp(n(d), 260, 1300)*np.sin(np.pi*u)**1.6*u*1.8+.45*np.tanh(1.8*voice(64+26*u**2, 1.1, 8))*np.sin(np.pi*u)**2+.5*bp(n(d), 700, 2600)*(np.sin(2*np.pi*(5+9*u)*T) > .72)*u*(1-u)*3)*np.minimum(1, T/.03), .5)
+for i, (f0, f1, lo, hi, d) in enumerate(((104, 92, 240, 760, .17), (118, 126, 320, 1050, .14), (92, 80, 200, 620, .21))): T = t(d); u = T/d; save(f"mumble{i+1}", (bp(np.tanh(1.6*voice(f0+(f1-f0)*u+3*np.sin(2*np.pi*27*T), .8, 14)), lo, hi)*1.6+.10*bp(n(d), 500, 1800))*np.minimum(1, T/.018)*(1-u)**.7, .42)

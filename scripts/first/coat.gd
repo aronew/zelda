@@ -32,7 +32,7 @@ func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT); process_mode = PROCESS_MODE_ALWAYS; mouse_filter = MOUSE_FILTER_STOP; hand = get_viewport().get_mouse_position(); by_key = Input.get_connected_joypads().size() > 0 and Input.is_joy_button_pressed(0, JOY_BUTTON_B)
 	if fresh != "" and not Board.has(fresh):
 		turn = 0; on_coat = true; at = Vector2i(2, 2); row = maxi(0, pile().find(fresh)); if not touch: held = fresh
-	elif Game.spare > 0: say("New lining: choose the square it goes to")
+	elif Game.spare > 0: say("New lining. Choose a square for it" if Game.spare == 1 else "New lining. Choose %d squares for it" % Game.spare)
 func say(s: String) -> void: note = s; note_t = 3.4
 func _process(d: float) -> void: t += d; note_t -= d; queue_redraw()
 
@@ -41,7 +41,7 @@ func cell_at(p: Vector2) -> Vector2i: var q := (p - org()) / C; return Vector2i(
 ## What is not sewn on. What you hold keeps its place there, so that nothing moves about.
 func pile() -> Array: return Game.patches.filter(func(id: String) -> bool: return not Game.sewn.has(id))
 func across() -> int: return 3
-func slot(i: int) -> Rect2: return Rect2(Vector2(size.x * 0.045 + (i % across()) * BOX.x, 176 + (i / across()) * BOX.y), BOX - Vector2(8, 8))
+func slot(i: int) -> Rect2: return Rect2(Vector2(size.x * 0.045 + (i % across()) * BOX.x, 226 + (i / across()) * BOX.y), BOX - Vector2(8, 8))
 func over_pile(p: Vector2) -> int:
 	var l := pile(); for i in l.size(): if slot(i).has_point(p): return i
 	return -1
@@ -70,7 +70,7 @@ func aimed() -> Vector2i:
 func put(aim: Vector2i) -> bool:
 	if not Board.on_lining(held, aim, turn): Sfx.play("unfit", -6, 0.05); say("Not there"); return false
 	for id in Board.under(held, aim, turn): Board.unpick(id)
-	fresh = ""; Board.sew(held, aim, turn); held = ""; was = []; Sfx.play("fit", -2, 0.05); return true
+	fresh = ""; note = ""; Board.sew(held, aim, turn); held = ""; was = []; Sfx.play("fit", -2, 0.05); return true
 func let_go() -> void: if held != "": held = ""; was = []; Sfx.play("rustle", -12)
 func turn_it() -> void: if held != "": turn = (turn + 1) % 4; Sfx.play("rustle", -14, 0.15)
 func line_it(c: Vector2i) -> bool:
@@ -189,7 +189,7 @@ func _draw() -> void:
 				draw_line(q.get_center() - Vector2(9, 0), q.get_center() + Vector2(9, 0), g, 4.0); draw_line(q.get_center() - Vector2(0, 9), q.get_center() + Vector2(0, 9), g, 4.0)
 	var off: Array = Board.under(held, aimed(), turn) if held != "" and Board.on_lining(held, aimed(), turn) else []          # they would come off for it
 	for id: String in Game.sewn: var s: Array = Game.sewn[id]; leather(id, int(s[2]), o + Vector2(s[0], s[1]) * C, C, 0.30 if id in off else 1.0)
-	var l := pile(); write("Your coat", Vector2(size.x * 0.045, 92), 54, head); write("What is sewn on works." if not Game.patches.is_empty() else "No patches yet. Chests have them, and the Tailor.", Vector2(size.x * 0.045 + 2, 130), 23, font, 0.8)
+	var l := pile(); write("Your coat", Vector2(size.x * 0.045, 92), 54, head); var tale := ["This is the inside of your coat.", "A patch works for as long as it is sewn on.", "Each takes up its squares, and there is not room for all."] if not Game.patches.is_empty() else ["This is the inside of your coat.", "Patches go here. You have none yet.", "Some jaws have one, and the Tailor sells them."]; for i in 3: write(tale[i], Vector2(size.x * 0.045 + 2, 128 + 27 * i), 23, font, 0.85)
 	for i in l.size():
 		var q := slot(i); var on_: bool = held == "" and (over_pile(hand) == i and not by_key or by_key and not on_coat and row == i); var id: String = l[i]; var big := Vector2.ZERO; for c in Board.turned(id, 0): big = Vector2(maxf(big.x, c.x + 1), maxf(big.y, c.y + 1))
 		if id == fresh: draw_rect(q, Color(1.0, 0.77, 0.42, 0.20 + 0.14 * sin(t * 5.0)))

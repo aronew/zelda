@@ -22,4 +22,4 @@ func struck(dir: Vector3, _great: bool) -> void:
 	Fx.hitstop(50); Fx.shake(0.16); Fx.strike(position + Vector3(0, 1.2, 0.2), dir, 0.9, Color("#ffd58a"), 0.14); sparks(18); spin = 17.0
 	if cool > 0.0: Sfx.play("clank", -8, 0.1); return
 	if w.fighting or w.ring_on(): Sfx.play("clank", -4, 0.05); w.hud.tell("Not while they are up.", 1.4); return
-	cool = 1.6; Sfx.play("whet", 0, 0.03); w.rest_at(self)
+	cool = 3.6; Sfx.play("whet", 0, 0.03); w.rest_at(self)

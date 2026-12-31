@@ -35,7 +35,7 @@ func _process(_d: float) -> void:
 func lamps() -> Array: return data.mark.get("lamps", []) if not data.mark.has("chests") else []
 func finds() -> Array: return data.mark.get("finds", [])
 func count() -> String:
-	if not finds().is_empty(): var n: Array = Fx.world.found_of(); return "%d of %d found" % n
+	if data.mark.has("chests"): return ""          # nobody is counting
 	return "" if lamps().is_empty() else "%d of %d lamps burn" % [lamps().filter(func(l): return Game.done.has("lamp_" + l.id)).size(), lamps().size()]
 func in_view(q: Vector2, r: float) -> bool: return span <= 0.0 or q.distance_to(size / 2) < r
 func marks() -> void:

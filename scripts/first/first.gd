@@ -10,8 +10,6 @@ const COURSE := [["burr"], ["wick", "mock"], ["wick", "wick", "burr"], ["mock", 
 const DEAL := [2, 3, 3, 4, 4]                # how many of whom, when they are dealt: fuller than the first time. More bodies are more to throw
 const SPOTS := [[Vector3(25.0, 0, 48.2), Vector3(28.8, 0, 46.8)], [Vector3(17.0, 0, 44.6), Vector3(20.0, 0, 41.0), Vector3(19.6, 0, 46.8)], [Vector3(32.4, 0, 48.6), Vector3(30.6, 0, 43.8), Vector3(35.4, 0, 47.0)],
 	[Vector3(25.6, 0, 38.2), Vector3(30.8, 0, 37.0), Vector3(20.8, 0, 36.8), Vector3(28.2, 0, 40.0)], [Vector3(26.0, 0, 13.2), Vector3(19.6, 0, 16.0), Vector3(32.4, 0, 17.0), Vector3(26.4, 0, 21.0)]]
-const ONLY_LEAVES := [Vector3(21.8, 0, 51.8), Vector3(24.2, 0, 41.8), Vector3(16.4, 0, 40.6), Vector3(31.2, 0, 10.4), Vector3(20.6, 0, 20.8)]
-const ONLY_THORNS := [Vector3(18.4, 0, 49.8), Vector3(33.8, 0, 39.6), Vector3(20.6, 0, 9.6)]
 const BACK := [Vector3(26.0, 0, 53.0), Vector3(26.0, 0, 27.6)]      # after a loss: the south rim, or the causeway when only the Hermit's court is left
 const FAR := Vector3(26.6, -2.5, 1.8)        # where the Hart stands and watches, out in the mist
 var cast: Array = []                         # who lies where this time
@@ -52,10 +50,8 @@ func set_out() -> void:
 	for g in cast.size():
 		for i in cast[g].size():
 			total += 1
-			if not g in gone: lay(cast[g][i], SPOTS[g][i], g, false)
+			if not g in gone: lay(cast[g][i], SPOTS[g][i], g)
 			else: home += 1
-	for p: Vector3 in ONLY_LEAVES: lay("wick", p, 0, true)
-	for p: Vector3 in ONLY_THORNS: lay("burr", p, 0, true)
 ## Never a group of one kind, and the Hermit always comes last.
 func deal() -> Array:
 	var r := []

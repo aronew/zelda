@@ -20,7 +20,7 @@ func _process(dt: float) -> void:
 func struck(dir: Vector3, _great: bool) -> void:
 	over = true; clack = 0.0; w.mark_done("chest_" + d.id); Sfx.play("lid", 1, 0.05); Fx.hitstop(70); Fx.shake(0.32); Fx.kick(dir, 0.14); Fx.strike(position + Vector3.UP * 0.6, dir, 1.1, Color("#ffe2ad"), 0.15); Fx.dust(position, 9, 2.6)
 	var tw := create_tween(); tw.tween_method(func(k: float) -> void: gape = k; pose(), 0.0, 1.0, 0.55).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
-	w.teeth.burst(position + Vector3.UP * 0.55, w.share_of(d["in"].teeth)); lay_out()
+	w.teeth.burst(position + Vector3.UP * 0.55, w.share_of(int(d["in"].get("teeth", 0)))); lay_out()
 ## What was in it, apart from teeth, hangs over it until you take it.
 func lay_out() -> void:
 	var what: Dictionary = d["in"]; if not what.has("patch") and not what.has("lining") or w.is_done("found_" + d.id): return

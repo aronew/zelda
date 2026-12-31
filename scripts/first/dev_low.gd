@@ -21,9 +21,9 @@ var plan: Array = []
 var got_teeth := 0
 var spent := 0
 var skipped := 0
-const WHOLE := [["wait", 0.5], ["rest", "start"], ["clear", "landing"], ["ring", "leaf"], ["find", "leaves"], ["chest", "upper"], ["clear", "upper"], ["chest", "middle"], ["clear", "ravens"], ["find", "raven"], ["rest", "stall"], ["coat"], ["buy", "lining"], ["buy", "thirst"], ["buy", "map"], ["buy", "greed"], ["chest", "stall"],
-	["clear", "south"], ["chest", "south"], ["fell", "tree"], ["chest", "tree"], ["rest", "stall"], ["coat"], ["buy", "heart"], ["buy", "lining"], ["buy", "lining2"], ["find", "hollow"], ["clear", "nest"], ["chest", "nest"], ["clear", "round"], ["break", "wall"], ["find", "wall"], ["clear", "east"], ["clear", "gate"], ["chest", "yard"], ["clear", "yard"], ["rest", "yard"], ["coat"], ["find", "behind"], ["ring", "ring"], ["find", "hour"],
-	["chest", "stone"], ["rest", "graves"], ["clear", "first"], ["clear", "stones"], ["clear", "low"], ["clear", "far"], ["chest", "far"], ["clear", "road"], ["break", "shut"], ["chest", "shut"], ["rest", "graves"], ["clear", "road"], ["find", "pocket"], ["clear", "field"], ["chest", "field"], ["find", "under"], ["clear", "corner"], ["chest", "corner"], ["rest", "hart"], ["buy", "burst"], ["buy", "lining"], ["buy", "thirst"], ["buy", "lining2"], ["buy", "greed"], ["buy", "last"], ["coat"], ["hart"], ["find", "antler"], ["fell", "hart"], ["go", Vector3(140, 0, 96)]]
+const WHOLE := [["wait", 0.5], ["rest", "start"], ["clear", "leaf"], ["chest", "behind"], ["chest", "upper"], ["clear", "upper"], ["chest", "middle"], ["clear", "ravens"], ["cage"], ["rest", "stall"], ["talk"], ["buy", "thirst"], ["buy", "map"], ["buy", "greed"],
+	["clear", "south"], ["chest", "south"], ["fell", "tree"], ["chest", "tree"], ["rest", "stall"], ["coat"], ["buy", "heart"], ["buy", "lining"], ["clear", "nest"], ["chest", "nest"], ["clear", "round"], ["break", "wall"], ["find", "wall"], ["clear", "yard"], ["chest", "yard"], ["rest", "yard"], ["find", "hour"], ["ring", "ring"],
+	["rest", "graves"], ["clear", "first"], ["clear", "low"], ["chest", "far"], ["break", "shut"], ["chest", "shut"], ["find", "pocket"], ["clear", "field"], ["clear", "corner"], ["chest", "corner"], ["find", "under"], ["rest", "hart"], ["talk"], ["buy", "heart"], ["buy", "burst"], ["buy", "lining"], ["buy", "thirst"], ["buy", "last"], ["buy", "lining2"], ["coat"], ["hart"], ["find", "antler"], ["fell", "hart"], ["go", Vector3(140, 0, 96)]]
 const STRAIGHT := [["rest", "start"], ["ring", "ring"], ["rest", "graves"], ["go", Vector3(219, 0, 72)], ["rest", "hart"], ["hart"], ["find", "antler"]]
 
 func _ready() -> void:
@@ -43,6 +43,8 @@ func _ready() -> void:
 	if kind == "cover": cover(); return
 	if kind == "wild": wild(); return
 	if kind == "fall": falling(); return
+	if kind == "shop": shopping(); return
+	if kind == "show": showing(); return
 	await get_tree().physics_frame; await get_tree().physics_frame; await weave()
 	if kind == "reach": reach(); return
 	plan = (STRAIGHT if kind == "straight" else WHOLE).slice(0, last_step_); kind = as_
@@ -52,6 +54,7 @@ func _ready() -> void:
 		last_hp = h)
 	ready_ = true
 var ready_ := false
+var traced := {}
 var film_n := 0
 var film_t := 0.0
 func note(s: String) -> void: log_.append("%6.1f %s" % [T, s])
@@ -59,7 +62,7 @@ func note(s: String) -> void: log_.append("%6.1f %s" % [T, s])
 # ------------------------------------------------------------------ the net
 ## Every point one can stand on, every step between them and every dash over a drop, by the rules of Hunter.land(). Kept on disk until the ground changes.
 func weave() -> void:
-	var file := "user://net3_%s.bin" % FileAccess.get_md5("res://assets/models/lowlight.json"); var t0 := Time.get_ticks_msec(); var p: Array = []; var links: Array = []; var need := {}
+	var file := "user://net4_%s.bin" % FileAccess.get_md5("res://assets/models/lowlight.json"); var t0 := Time.get_ticks_msec(); var p: Array = []; var links: Array = []; var need := {}
 	if FileAccess.file_exists(file): var f := FileAccess.open(file, FileAccess.READ); var v: Dictionary = f.get_var(); p = v.p; links = v.l; need = v.n
 	else:
 		for b: Variant in w.jars.body: if b: b.collision_layer = 0
@@ -72,7 +75,7 @@ func weave() -> void:
 			for o in w.stuff:
 				if o is Snag: var a := Vector2(o.position.x, o.position.z); var b := Vector2(o.d.to[0], o.d.to[1]); if g < 0.42 and Geometry2D.get_closest_point_to_segment(Vector2(q.x, q.z), a, b).distance_to(Vector2(q.x, q.z)) < 0.5: g = 0.5; key = "felled_" + o.d.id
 				if o is Weak and o.away(q) < 0.8: key = "broke_" + o.d.id
-			if g < 0.42 or not w.empty(q): continue
+			if g < 0.42 or not w.empty(q) or in_stall(q): continue
 			id[Vector2i(x, z)] = p.size(); if key != "": need[p.size()] = key
 			p.append(Vector2(q.x, q.z))
 		w.decks = decks
@@ -95,6 +98,8 @@ func weave() -> void:
 	for i in p.size(): net.add_point(i, p[i])
 	for l in links: net.connect_points(l[0], l[1], l[2])
 	needs = need; open_ways(); print("LOW net: %d points, %d links, %d ms" % [p.size(), links.size(), Time.get_ticks_msec() - t0])
+## His stall stands in one of two places. The net keeps off both.
+func in_stall(q: Vector3) -> bool: return [w.M.trader.at, w.M.trader.later].any(func(a: Array) -> bool: return absf(q.x - a[0]) < 6.0 and absf(q.z - a[1] + 0.42) < 2.5)
 ## Is there room for shoulders all the way from one point to the next? Furniture has corners.
 func wide(a: Vector3, b: Vector3) -> bool:
 	var out := (b - a).normalized().rotated(Vector3.UP, PI * 0.5) * 0.12
@@ -142,12 +147,15 @@ func _physics_process(d: float) -> void:
 	T += d; me.bot_hold = false; me.bot_mend = false; tap_t -= d; watch_small(); var p := me.global_position; it = w.it
 	if film_n > 0 and (film_t > 0.0 or w.fighting):          # --film=n: a strip of n pictures from the first fight on, eight a second
 		film_t += d; if film_t >= 0.125: film_t = 0.001; film_n -= 1; shots.clear(); pic("film%03d" % (999 - film_n)); if film_n == 0: get_tree().create_timer(0.4).timeout.connect(get_tree().quit)
+	if "--trace" in OS.get_cmdline_user_args():              # what each of them does, and what it has left, change by change
+		for o: Small in w.pack:
+			var now_ := "%s %s %d%s%s" % [o.get_instance_id() % 1000, o.named(), ceili(o.hp), " angry" if o.angry else "", " stopped" if o.stun > 0.0 else ""]; if now_ != traced.get(o, "") and (o.up() or o.dead): traced[o] = now_; print("TRACE %6.2f %s  %.1f off" % [T, now_, o.global_position.distance_to(p)])
 	if it and w.hunting(): watch(d)
 	if w.fighting != seen.get("fight", false): seen.fight = w.fighting; note("%s in %s at %s, %d of %d hearts, %d teeth" % ["fight" if w.fighting else "quiet", w.where, p.snapped(Vector3.ONE), me.hp, me.hearts, Game.teeth]); if w.fighting and pics != "": for k: float in [1.2, 2.2, 3.2]: get_tree().create_timer(k, true, true).timeout.connect(pic.bind("fight_%s%d" % [w.where, int(k)]))
 	if Game.teeth != got_teeth: if Game.teeth < got_teeth: spent += got_teeth - Game.teeth
 	got_teeth = Game.teeth
 	if w.over and not seen.has("over") and pics != "": seen.over = true; for k: float in [0.5, 1.1, 2.6]: get_tree().create_timer(k, true, true).timeout.connect(pic.bind("fell%d" % int(k * 10)))
-	if w.hud.has_gift() and w.hud.gift_t > 1.0 and not seen.has("gift" + w.hud.gift[0]): seen["gift" + w.hud.gift[0]] = true; note("holds %s: %s" % [w.hud.gift[0], w.hud.gift[2]]); pic("gift_" + (w.hud.gift[0] as String).replace(" ", "_").replace("'", ""))
+	if w.hud.has_gift() and w.hud.gift_t > 1.0 and not seen.has("gift" + w.hud.gift.name): seen["gift" + w.hud.gift.name] = true; note("holds %s: %s %s" % [w.hud.gift.name, w.hud.gift.does, w.hud.gift.more]); pic("gift_" + (w.hud.gift.name as String).replace(" ", "_").replace("'", ""))
 	for f in w.friends: if f.state == Friend.S.DIVE and not seen.has("dive"): seen.dive = true; get_tree().create_timer(0.22, true, true).timeout.connect(pic.bind("dive"))
 	if T > limit or step_ >= plan.size(): finish_(); return
 	if w.over or me.frozen or w.look != Vector3.INF or get_tree().paused: me.bot_move = Vector3.ZERO; leap_ = {}; return
@@ -201,9 +209,16 @@ func errand(s: Array, d: float) -> bool:
 			var g := {}; for q in w.trader.goods: if q.d.id == s[1]: g = q
 			if w.is_done("bought_" + s[1]): return true
 			if g.is_empty() or w.trader.dear(g.d): note("cannot buy %s with %d" % [s[1], Game.teeth]); skipped += 1; return true
-			if not walk_to(g.at, d, 0.7) or w.hand != "buy": return false
-			if pics != "" and not seen.has("sale"): seen.sale = T; get_tree().create_timer(0.35, true, true).timeout.connect(pic.bind("sale"))
-			if seen.get("sale", -9.0) < T - 0.6: w.use(); note("bought %s for %d, %d left" % [s[1], g.d.price, Game.teeth])
+			if not walk_to(w.trader.position + Vector3(-4.0 + 2.0 * int(g.i), 0, 3.2), d, 0.35) or w.hand != "buy": return false
+			seen.wait = seen.get("wait", 0.0) + d; if seen.wait > 1.4: seen.wait = 0.0; if pics != "": pic("sale_" + s[1])
+			if seen.wait == 0.0: w.use(); note("bought %s for %d, %d left" % [s[1], g.d.price, Game.teeth])
+		"talk":
+			if not walk_to(w.trader.position + Vector3(0.8, 0, 6.2), d, 0.5) or w.hand != "talk": return false
+			if not w.trader.more() and not w.hud.talk.on(): note("the Tailor has told %s" % [Game.done.keys().filter(func(q: String) -> bool: return q.begins_with("said_"))]); return true
+			seen.wait = seen.get("wait", 0.0) + d; if seen.wait > 1.0: seen.wait = 0.0; w.use()
+		"cage":
+			if w.is_done("found_raven"): seen.wait = seen.get("wait", 0.0) + d; me.bot_move = Vector3.ZERO; return seen.wait > 2.4
+			strike_at(w.flat(w.M.raven.at), 1.95, d)
 		"fell":
 			if w.is_done("felled_" + s[1]):
 				seen.wait = seen.get("wait", 0.0) + d; me.bot_move = Vector3.ZERO
@@ -262,7 +277,8 @@ func reach() -> void:
 	for c in w.M.rests: spots["rest " + c.id] = c.at
 	for g in w.M.groups: spots["group " + g.id] = [g.who[0][1], g.who[0][2]]
 	for g in w.M.arenas: spots["ring " + g.id] = g.at
-	for g in w.M.trader.goods: spots["goods " + g.id] = g.at
+	for i in 5: for k: String in ["at", "later"]: spots["counter %s %d" % [k, i]] = [w.M.trader[k][0] - 4.0 + 2.0 * i, w.M.trader[k][1] + 3.2]
+	spots["raven"] = w.M.raven.at
 	spots["hart"] = w.M.hart.at; spots["snag tree"] = w.M.snags[0].at; spots["snag hart"] = w.M.snags[1].at; var from := net.get_closest_point(Vector2(w.M.spawn[0], w.M.spawn[1]))
 	for pass_ in 2:
 		if pass_ == 1: for i: int in needs: net.set_point_disabled(i, false)
@@ -289,7 +305,7 @@ func reach() -> void:
 				for c: int in isle: for b: int in can: var l := net.get_point_position(b).distance_to(net.get_point_position(c)); if l < best: best = l; from_ = net.get_point_position(b); to_ = net.get_point_position(c)
 				print("REACH %s stands on %d points of its own, nearest ground %s to %s, %.1f apart, ground %.2f and %.2f" % [k, isle.size(), from_, to_, best, w.ground(Vector3(from_.x, 0, from_.y)), w.ground(Vector3(to_.x, 0, to_.y))])
 	# how often a road asks for a dash over a drop, and how long the ways are in between
-	for road: Array in [["the straight road to him", "start", "rest yard", "ring ring", "rest graves", "rest hart", "hart"], ["to the Tailor and round", "start", "ring leaf", "chest upper", "chest middle", "rest stall", "chest south", "start"], ["the roost", "rest stall", "find hollow", "chest nest", "find wall", "rest yard"], ["the graves", "rest graves", "chest stone", "chest far", "chest shut", "rest graves"], ["the low graves", "rest graves", "find pocket", "chest field", "chest corner", "rest hart"]]:
+	for road: Array in [["the straight road to him", "start", "rest yard", "ring ring", "rest graves", "rest hart", "hart"], ["to the Tailor and round", "start", "group leaf", "chest upper", "chest middle", "rest stall", "chest south", "start"], ["the roost", "rest stall", "chest nest", "find wall", "rest yard"], ["the graves", "rest graves", "chest far", "chest shut", "rest graves"], ["the low graves", "rest graves", "find pocket", "group field", "chest corner", "rest hart"]]:
 		var n := 0; var l := 0.0; var all_ := []
 		for i in range(1, road.size() - 1):
 			var a: Array = w.M.spawn if road[i] == "start" else spots[road[i]]; var b: Array = w.M.spawn if road[i + 1] == "start" else spots[road[i + 1]]; var r := net.get_point_path(net.get_closest_point(Vector2(a[0], a[1])), net.get_closest_point(Vector2(b[0], b[1])), true); var m := 0
@@ -305,18 +321,73 @@ func cover() -> void:
 	await get_tree().create_timer(1.4).timeout; w.rouse(); var f := Vector3(cos(deg_to_rad(float(n[5]))), 0, -sin(deg_to_rad(float(n[5])))); me.facing = f; me.aim = f; me.wind = 0.4; me.full = true
 	for k in 12: await get_tree().create_timer(0.27).timeout; shots.clear(); if k in [4, 5]: await pic("cover%02d" % k)
 	get_tree().quit()
-## The first ten seconds, as they are. --play=opening
+## The first minutes, as they are: waking up, standing about, walking, the stone, the edge from which he is seen. --play=opening
 func opening() -> void:
-	me.bot = null; Game.done.erase("arrived"); w.intro()
-	for k in 12: await get_tree().create_timer(0.8).timeout; shots.clear(); if k > 2 and k < 9: await pic("open%02d" % k)
-	get_tree().quit()
+	me.bot = self; for k: String in ["arrived", "seen_landing", "seen_hart"]: Game.done.erase(k)
+	w.intro(); var at := 0.0
+	for k: float in [1.0, 2.6, 5.4, 8.0, 10.5]: await since(k - at); at = k; print("OPEN %4.1f s: dark %.2f, says '%s' (%.2f), name %.2f" % [k, w.hud.fade.color.a, w.hud.said, w.hud.said_a, w.hud.big.modulate.a if w.hud.big else 0.0]); await pic("open%02d" % int(k))
+	await going(Vector3(134.9, 0, 104.3)); await since(1.5); print("OPEN at the stone: '%s' (%.2f)" % [w.hud.said, w.hud.said_a]); await pic("open_stone")
+	me.bot_aim = Vector3(-0.5, 0, -1); for k in 3: me.press_blow(); await since(0.4)
+	await since(2.4); await pic("open_rested"); await since(3.0); me.guard = 99.0
+	await going(Vector3(137.2, 0, 103.4)); await going(Vector3(137.0, 0, 98.6)); await going(Vector3(140.5, 0, 95.0)); await since(2.2); print("OPEN at the edge %s: seen him %s, lean %s, lights %d, watching %s, ease %s (fighting %s, look %s, hunting %s), he is at %s" % [me.global_position, w.is_done("seen_hart"), w.lead, w.it.lit, w.it.watching, w.at_ease(), w.fighting, w.look, w.hunting(), w.it.global_position]); await pic("open_hart"); await since(3.5); print("OPEN after: lean %s, '%s'" % [w.lead, w.hud.said]); await pic("open_gap"); get_tree().quit()
 ## What happens when you fall, and that it can be fetched again. --play=fall --teeth=61
 func falling() -> void:
 	me.bot = self; await get_tree().create_timer(0.6).timeout; me.global_position = Vector3(130, 0, 96); me.firm = me.global_position; await get_tree().create_timer(0.5).timeout; print("FALL before: teeth %d" % Game.teeth)
 	me.guard = 0.0; me.take_hit(me.global_position + Vector3.RIGHT, 9, 3.0); for k in 5: await get_tree().create_timer(0.4, true, false, true).timeout; shots.clear(); await pic("fall%d" % k)
 	await get_tree().create_timer(1.6, true, false, true).timeout; print("FALL after: teeth %d, left %s, hearts %d, at %s" % [Game.teeth, Game.left, me.hp, me.global_position.snapped(Vector3.ONE * 0.1)]); shots.clear(); await pic("fall_up")
 	var h: Vector3 = w.heap.position; me.global_position = h + Vector3(3.2, 0, 0); await get_tree().create_timer(0.9).timeout; shots.clear(); await pic("fall_heap"); me.global_position = h + Vector3(0, 0, 0.6); await get_tree().create_timer(0.35).timeout; shots.clear(); await pic("fall_fetch"); await get_tree().create_timer(2.0).timeout; print("FALL fetched: teeth %d, left %s" % [Game.teeth, Game.left]); get_tree().quit()
-## The coat with real clicks, keys and taps. --play=coat --have=wrist,long,raven,burst,thirst --spare=1 [--touch]
+## At the counter: he calls, he greets, he talks, one looks at things, one is too dear, one is bought. --play=shop --teeth=22 [--spots=1 for the later place]
+func going(to: Vector3, most := 6.0) -> void:
+	var n := 0.0
+	while n < most and flat2(me.global_position).distance_to(flat2(to)) > 0.25: me.bot_move = ((to - me.global_position) * Vector3(1, 0, 1)).limit_length(1.0); me.bot_aim = me.facing; await get_tree().physics_frame; n += 1.0 / 60.0
+	me.bot_move = Vector3.ZERO
+func since(s: float) -> Signal: return get_tree().create_timer(s, false).timeout
+func shopping() -> void:
+	me.bot = self; var there := "--spots=1" in OS.get_cmdline_user_args(); var a: Vector3 = w.flat(w.M.trader.later if there else w.M.trader.at); var t: Trader = w.trader; var says: Talk = w.hud.talk
+	me.global_position = a + Vector3(-5 if there else 17, 0, 9.5); me.firm = me.global_position; await since(1.0); await going(a + Vector3(-3 if there else 9.5, 0, 8.5)); await since(1.6); print("SHOP far off: says %s, called %s" % [says.lines, w.is_done("called")]); await pic("1call")
+	await going(a + Vector3(1, 0, 6.6)); await since(1.2); print("SHOP near: says %s, hand %s, met %s" % [says.lines, w.hand, w.is_done("met_tailor")]); await pic("2hello")
+	var n := 0
+	for k in 30:
+		if not says.on(): break
+		w.use(); n += 1; await since(0.45)
+	print("SHOP greeting through after %d presses" % n); await since(0.5); await pic("3ask"); w.use(); await since(1.4); print("SHOP asked: says %s, whole %s" % [says.lines, says.whole()]); await pic("4more")
+	for i in 5:
+		await going(a + Vector3(-4 + 2 * i, 0, 3.0)); await since(1.5); print("SHOP at %d: %s, says %s, hand %s" % [i, t.near_.get("d", {}), says.lines, w.hand]); await pic("5good%d" % i)
+	await going(a + Vector3(0, 0, 3.0)); w.use(); await since(0.9); print("SHOP too dear: %d teeth, says %s" % [Game.teeth, says.lines]); await pic("6dear")
+	await going(a + Vector3(-2, 0, 3.0)); await since(0.3); w.use(); await since(0.3); await pic("7bought"); await since(3.0); print("SHOP bought: %d teeth, patches %s sewn %s, coat %s" % [Game.teeth, Game.patches, Game.sewn, w.hud.coat]); await since(2.0); await pic("8after")
+	await going(a + Vector3(2, 0, 6.4)); w.use(); await since(0.4); n = 0
+	while n < 60 and (t.more() or says.on()): w.use(); n += 1; await since(0.35)
+	print("SHOP he has told all of it: %s, after %d presses" % [Game.done.keys().filter(func(q: String) -> bool: return q.begins_with("said_")), n]); await going(a + Vector3(3, 0, 13.0)); await since(0.6); print("SHOP walked away: says %s, hand '%s'" % [says.lines, w.hand]); get_tree().quit()
+## Single moments as you see them. --play=show --show=cage,jaw,patch,lining,gap,rest --pics=...
+func from(p: Vector3) -> void: me.global_position = p; me.firm = p; w.focus = p; await since(0.6)
+func blows(at: Vector3, n := 1) -> void: for k in n: me.bot_aim = (at - me.global_position) * Vector3(1, 0, 1); me.press_blow(); await since(0.42)
+func showing() -> void:
+	me.bot = self; var what := "cage"; for a in OS.get_cmdline_user_args(): if a.begins_with("--show="): what = a.get_slice("=", 1)
+	if "--peace" in OS.get_cmdline_user_args(): for o in w.pack.duplicate(): w.forget(o)          # nobody about
+	for one: String in what.split(","):
+		match one:
+			"cage":
+				var c: Vector3 = w.flat(w.M.raven.at); await from(c + Vector3(2.5, 0, 8.0)); await pic("cage1"); await going(c + Vector3(0.6, 0, 4.6)); await since(1.8); await pic("cage2"); await going(c + Vector3(0.2, 0, 1.95)); await since(1.2); await pic("cage3")
+				await blows(c); await since(0.5); await pic("cage4"); await since(1.6); await pic("cage5"); await going(c + Vector3(6, 0, 5)); await since(3.0); await pic("cage6")
+			"jaw":
+				var c: Vector3 = w.flat(w.M.chests[0].at); await from(c + Vector3(3.0, 0, 6.0)); await since(1.0); await pic("jaw1"); await going(c + Vector3(0.3, 0, 1.7)); await since(1.4); await pic("jaw2"); await blows(c); await since(0.35); await pic("jaw3")
+				await going(c + Vector3(0.4, 0, 4.9)); await since(0.3); await pic("jaw4"); await going(c + Vector3(0.0, 0, 1.9)); await since(0.45); await pic("jaw5"); await since(1.4); await pic("jaw6"); await since(2.0); await pic("jaw7")
+			"teeth":
+				var c: Vector3 = w.flat(w.M.chests[1].at); await from(c + Vector3(0.8, 0, 4.0)); await going(c + Vector3(0.3, 0, 1.75)); await blows(c)
+				for k in 9: await pic("teeth%d" % k); await since(0.28)
+			"jars":
+				for i in 4: if w.jars.at.size() > i: print("SHOW jar %d at %s" % [i, w.jars.at[i]])
+			"patch", "lining":
+				if one == "lining": for o in w.stuff: if o is Snag and not o.over: o.fell_it()          # it lies behind a drop
+				var d: Dictionary = w.M.chests.filter(func(q: Dictionary) -> bool: return q["in"].has(one))[0]; var c: Vector3 = w.flat(d.at); await from(c + Vector3(1.0, 0, 5.0)); await since(0.6); await pic(one + "1"); await going(c + Vector3(0.2, 0, 1.75)); await blows(c); await since(0.9); await pic(one + "2")
+				await going(c + Vector3(0.1, 0, 1.0)); await since(1.0); await pic(one + "3"); await since(1.5); await pic(one + "4"); await since(4.5); await pic(one + "5")
+			"gap":
+				await from(Vector3(118.5, 0, 91.0)); print("SHOW gap %s" % w.lessons.gap_near(me.global_position)); await since(2.0); await pic("gap1")
+			"rest":
+				var r: Vector3 = w.flat(w.M.rests[1].at); await from(r + Vector3(1.0, 0, 5.0)); await going(r + Vector3(-0.6, 0, 1.9)); await since(1.6); await pic("rest1"); print("SHOW rest hand %s, says %s" % [w.hand, w.hud.said]); await blows(r + Vector3(-1.4, 0, 0)); await since(0.9); await pic("rest2"); await since(1.4); await pic("rest3"); await since(2.2); await pic("rest4")
+		print("SHOW %s done: %d teeth, patches %s, spare %d, now '%s'" % [one, Game.teeth, Game.patches, Game.spare, w.lessons.now])
+	get_tree().quit()
+## The coat with real clicks, keys and taps. --play=coat --have=wrist,long,throw,burst,thirst --spare=1 [--touch]
 func real(e: InputEvent) -> void: Input.parse_input_event(e); for k in 3: await get_tree().process_frame
 func mouse_(p: Vector2, click := 0) -> void:
 	var xf := get_viewport().get_screen_transform(); var m := InputEventMouseMotion.new(); m.position = xf * p; m.global_position = m.position; m.relative = Vector2(9, 9); await real(m)
@@ -329,19 +400,19 @@ func key_(k: Key) -> void: for down in [true, false]: var e := InputEventKey.new
 func says(what: String, ok: bool) -> void: print("COAT %s %s: sewn %s, in hand '%s', spare %d, squares %d" % ["ok  " if ok else "FAIL", what, Game.sewn, w.hud.coat.held if w.hud.coat else "-", Game.spare, Board.open_().size()])
 func sewing() -> void:
 	me.bot = null; await get_tree().create_timer(0.5).timeout; var c: Coat; var fingers := "--touch" in OS.get_cmdline_user_args()
-	Game.sewn = {}; Board.sew("long", Vector2i(2, 1), 0); Board.sew("wrist", Vector2i(3, 1), 1); w.hud.show_coat("raven"); await get_tree().process_frame; c = w.hud.coat; print("COAT size %s" % c.size)
+	Game.sewn = {}; Board.sew("long", Vector2i(2, 1), 0); Board.sew("wrist", Vector2i(3, 1), 1); w.hud.show_coat("throw"); await get_tree().process_frame; c = w.hud.coat; print("COAT size %s" % c.size)
 	var mid := func(x: int, y: int) -> Vector2: return c.org() + (Vector2(x, y) + Vector2(0.5, 0.5)) * Coat.C
 	if fingers:
-		await pic("t_open"); await finger(c.slot(c.pile().find("raven")).get_center(), mid.call(2, 2) + Vector2(0, 78)); says("drag onto the coat", false or Board.has("raven") or c.held == "raven"); await pic("t_drag")
-		if c.held == "raven": await finger(c.turn_at().get_center()); await pic("t_turned"); await finger(mid.call(2, 1)); says("turned and set down", Board.has("raven"))
+		await pic("t_open"); await finger(c.slot(c.pile().find("throw")).get_center(), mid.call(2, 2) + Vector2(0, 78)); says("drag onto the coat", false or Board.has("throw") or c.held == "throw"); await pic("t_drag")
+		if c.held == "throw": await finger(c.turn_at().get_center()); await pic("t_turned"); await finger(mid.call(2, 1)); says("turned and set down", Board.has("throw"))
 		await finger(c.slot(c.pile().find("thirst")).get_center()); says("tap takes it", c.held == "thirst"); await pic("t_held"); await finger(mid.call(2, 3)); says("tap puts it down", Board.has("thirst")); await pic("t_put")
 		await finger(mid.call(4, 2)); says("a new square", Game.spare == 0); await finger(c.done_at().get_center()); await get_tree().process_frame; says("done", w.hud.coat == null and not get_tree().paused); get_tree().quit(); return
-	says("opens with it in hand", c.held == "raven"); await mouse_(mid.call(3, 1)); await pic("m_hand"); await mouse_(mid.call(3, 1), 2); await mouse_(mid.call(3, 1), 2); await pic("m_turned"); await mouse_(mid.call(2, 1), 1); says("no room there", c.held == "raven"); await pic("m_no")
+	says("opens with it in hand", c.held == "throw"); await mouse_(mid.call(3, 1)); await pic("m_hand"); await mouse_(mid.call(3, 1), 2); await mouse_(mid.call(3, 1), 2); await pic("m_turned"); await mouse_(mid.call(2, 1), 1); says("no room there", c.held == "throw"); await pic("m_no")
 	for k in 4:                                    # wherever it goes in
-		if Board.has("raven"): break
+		if Board.has("throw"): break
 		await mouse_(mid.call(2, 1), 2)
-		for y in 3: for x in 2: if not Board.has("raven") and Board.on_lining("raven", Vector2i(2 + x, 1 + y) - Board.turned("raven", c.turn)[c.grab], c.turn): await mouse_(mid.call(2 + x, 1 + y)); await pic("m_fits"); await mouse_(mid.call(2 + x, 1 + y), 1)
-	says("sewn in, the others make way", Board.has("raven") and Game.sewn.size() < 3); await mouse_(mid.call(4, 2)); await pic("m_put"); await mouse_(mid.call(4, 2), 1); says("a new square", Game.spare == 0); await pic("m_lined")
+		for y in 3: for x in 2: if not Board.has("throw") and Board.on_lining("throw", Vector2i(2 + x, 1 + y) - Board.turned("throw", c.turn)[c.grab], c.turn): await mouse_(mid.call(2 + x, 1 + y)); await pic("m_fits"); await mouse_(mid.call(2 + x, 1 + y), 1)
+	says("sewn in, the others make way", Board.has("throw") and Game.sewn.size() < 3); await mouse_(mid.call(4, 2)); await pic("m_put"); await mouse_(mid.call(4, 2), 1); says("a new square", Game.spare == 0); await pic("m_lined")
 	await key_(KEY_E); says("closed", w.hud.coat == null and not get_tree().paused); w.hud.show_coat(); await get_tree().process_frame; c = w.hud.coat
 	await key_(KEY_D); await key_(KEY_A); await key_(KEY_A); await pic("k_pile"); await key_(KEY_SPACE); says("the keys take one", c.held != ""); await key_(KEY_R); await key_(KEY_D); await pic("k_hand"); await key_(KEY_S); await key_(KEY_SPACE); says("and put it down", c.held == ""); await pic("k_put")
 	await key_(KEY_ESCAPE); says("closed", w.hud.coat == null and not get_tree().paused); get_tree().quit()
@@ -408,7 +479,8 @@ func coat_right() -> bool:
 func wild() -> void:
 	me.bot = null; var fingers := "--touch" in OS.get_cmdline_user_args(); var spots: Array[Vector3] = []; var held := {}; var later := []; var was := {"coat": false, "sheet": false, "gift": false}; var walk := [KEY_W, KEY_A, KEY_S, KEY_D]; var off := false
 	for k: String in ["chests", "finds", "rests", "snags", "weak", "arenas"]: for q: Dictionary in w.M[k]: spots.append(w.flat(q.at))
-	for g: Dictionary in w.trader.goods: spots.append(g.at)
+	for i in 5: spots.append(w.trader.position + Vector3(-4.0 + 2.0 * i, 0, 3.2))
+	spots.append(w.trader.position + Vector3(0, 0, 6.5)); spots.append(w.flat(w.M.raven.at) + Vector3(0, 0, 1.6))
 	for g: Dictionary in w.M.groups: spots.append(Vector3(g.who[0][1], 0, g.who[0][2]))
 	for k in 3: spots.append(w.flat(w.M.hart.mid))
 	for a in OS.get_cmdline_user_args(): if a.begins_with("--spots="): spots.clear(); for q in a.substr(8).split(";"): spots.append(Vector3(float(q.split(",")[0]), 0, float(q.split(",")[1])))
@@ -447,6 +519,6 @@ func wild() -> void:
 		if f % 170 == 0 and now.coat: press(KEY_ESCAPE, true); later.append([f + 3, press.bind(KEY_ESCAPE, false)])
 		never("nowhere at all", not me.global_position.is_finite()); never("paused with nothing open", get_tree().paused and shut, 40); never("frozen for good", me.frozen and not now.gift and shut and not w.over, 260); never("down for good", w.over, 420); never("slow for good", Engine.time_scale < 0.9 and shut, 420)
 		never("falling for good", me.mode == Hunter.M.FALL and shut, 120); never("teeth below nought", Game.teeth < 0); never("looking away for good", w.look != Vector3.INF and not now.gift and not w.showing and not me.frozen and shut, 300); never("standing on nothing", me.mode in [Hunter.M.RUN, Hunter.M.BLOW] and w.ground(me.global_position) < -0.4 and shut, 6)
-		never("more hearts than there are", me.hp > me.hearts); never("a coat that does not hold", not coat_right() and not now.coat); never("a fight with nobody", w.fighting and not w.ring_on() and not w.hunting() and not w.pack.any(func(o: Small) -> bool: return o.up() or o.delay > 0.0) and shut, 400); never("a ring with nobody", w.ring_on() != null and not w.pack.any(func(o: Small) -> bool: return o.up() or o.delay > 0.0) and shut, 700)
+		never("more hearts than there are", me.hp > me.hearts); never("a coat that does not hold", not coat_right() and not now.coat); never("a fight with nobody", w.fighting and not w.ring_on() and not w.hunting() and not w.pack.any(func(o: Small) -> bool: return o.up() or o.delay > 0.0) and shut, 400); never("a ring with nobody", w.ring_on() != null and not w.pack.any(func(o: Small) -> bool: return o.up() or o.delay > 0.0) and shut, 900)
 	print("WILD done, %d s of play, %d wrong; %s, teeth %d, patches %d, sewn %d, squares %d, hearts %d/%d, things done %d (%d bought, %d chests, %d found), %.1f ms per second" % [int(limit), told.size(), n_, Game.teeth, Game.patches.size(), Game.sewn.size(), Board.open_().size(), me.hp, me.hearts, Game.done.size(), many("bought_"), many("chest_"), many("found_"), (Time.get_ticks_msec() - from) / limit]); get_tree().quit()
 func many(k: String) -> int: return Game.done.keys().filter(func(q: String) -> bool: return q.begins_with(k)).size()

@@ -1,5 +1,5 @@
 """The Wick: a lantern that went wrong and learned to walk. A cage of twigs with one stolen light in it, a bird's skull too big for it, three stilts, and a back full of dead leaves.
-It lies under a heap of leaves until you are close. Faces -Y here (= +Z in the game). scripts/first/wick.gd places the feet and bends the legs.
+Asleep it sits folded up on its own legs. Faces -Y here (= +Z in the game). scripts/first/wick.gd places the feet and bends the legs.
 Two little horns: a Wick that has taken enough lights grows a crown. That is what the Hart is."""
 import sys, os, math, random
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
@@ -41,10 +41,4 @@ for k in range(3):
     I.tube([(0, 0, 0), (0, -.20, .015), (0, -.43, 0)], [.040, .030, .034], BARK, 6, .020, True, cols=[BARK, BARKD, BARKD]); I.spike((0, -.40, .01), (.03, -.50, .10), .018, BARKD, (0, 0, .01), 5, .012, 1.0); I.build(f"LegMesh{k}", leg)
     I = Ink(20+k); I.tube([(0, 0, .03), (.012, -.012, -.30), (-.010, .008, -.62), (0, 0, -.90)], [.030, .024, .021, .018], BARKD, 6, .018, True, cols=[BARK, BARKD, BARKD]); I.spike((0, 0, -.86), (0, 0, -1.04), .022, BONE, (0, 0, 0), 5, .014, 1.0)
     I.spike((.01, -.01, -.34), (.07, .05, -.24), .013, BARKD, (0, 0, .01), 4, .010, 1.0); I.build(f"ShinMesh{k}", shin)
-# --- the heap it sleeps under. Heaps without it lie about too; only the tip of a beak gives it away
-heap = empty("Heap", root); I = Ink(30); I.ball((0, 0, .0), (.50, .45, .22), LEAF[2], 12, 7, 0)
-for i in range(64):
-    a = r.uniform(0, 6.283); e = math.sqrt(r.random()); x, y = math.cos(a), math.sin(a); d = .86*e; z = .03+.30*max(0, 1-(d/.80)**1.6)+r.uniform(0, .05); leaf(I, (x*d, y*d*.92, z), (x*e*.7+r.uniform(-.35, .35), y*e*.7+r.uniform(-.35, .35), 1.0), r.uniform(.150, .215), LEAF[(i*5+i//6) % 6], r.uniform(0, 6))
-for a, l in ((.6, .34), (2.4, .30), (4.0, .38)): I.spike((math.cos(a)*.34, math.sin(a)*.30, .24), (math.cos(a)*(.34+l*.7), math.sin(a)*(.30+l*.6), .24+l*.7), .018, BARKD, (0, 0, .03), 5, .013, 1.0)
-I.build("HeapMesh", heap); tell = empty("Tell", root, (0, -.42, .20)); I = Ink(31); I.tube([(0, .12, .06), (0, -.02, .03), (0, -.20, -.05)], [(.05, .045), (.036, .034), (.008, .008)], BONE, 7, .018, True, cols=[BONE, BONE, BONED]); I.build("TellMesh", tell)
 export(os.path.join(OUT, "wick.glb")); print("OK wick")

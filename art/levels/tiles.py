@@ -4,6 +4,7 @@ import json, math, os, random
 import shapely
 from shapely.geometry import Polygon, LineString, Point, box
 from shapely.ops import unary_union
+from shapely import prepare
 ROOMS = {r["id"]: r for r in json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "area_one.json")))["rooms"]}
 parts = lambda g: [q for q in getattr(g, "geoms", [g]) if q.geom_type == "Polygon" and not q.is_empty]
 
@@ -42,10 +43,10 @@ def chipped(g, seed=1, calm=None):
     return unary_union(out)
 def scatter(area, n, apart, seed, taken=(), weight=None, tries=40):
     """Points in an area, never closer than apart to each other or to what is taken."""
-    r = random.Random(seed); out = []; x0, y0, x1, y1 = area.bounds; miss = 0
+    r = random.Random(seed); out = []; x0, y0, x1, y1 = area.bounds; miss = 0; prepare(area)
     while len(out) < n and miss < n*tries:
         p = (r.uniform(x0, x1), r.uniform(y0, y1)); miss += 1
-        if any(math.dist(p, q) < apart for q in out) or any(math.dist(p, q[:2]) < q[2] for q in taken) or not area.contains(Point(p)): continue
+        if not area.contains(Point(p)) or any(math.dist(p, q) < apart for q in out) or any(math.dist(p, q[:2]) < q[2] for q in taken): continue
         if weight and r.random() > weight(*p): continue
         out.append((round(p[0], 2), round(p[1], 2)))
     return out

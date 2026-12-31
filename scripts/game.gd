@@ -60,7 +60,7 @@ var deaths := 0
 var played := 0.0
 ## Version goes up when old notes no longer fit the ground.
 const NOTES := "user://lowlight.json"
-const VERSION := 3
+const VERSION := 4
 var saving := false
 func save() -> void:
 	if not saving: return

@@ -1,15 +1,15 @@
 class_name Ring extends Node3D
-## The ground closes round you. Black branches come up in a ring, those who live here drop in by waves, and when the last one is down the branches let go. It never closes twice.
-## You see where they come down before they do: a mark on the stone, then the body, then a moment in which it is not yet awake.
+## The ground closes round you. Black branches come up in a ring, those who live here come in over them by waves, and when the last one is down the branches let go. It never closes twice.
+## You see where they land well before they do: a mark on the stone, then the leap, then a moment in which it gathers itself. Between two waves there is time to breathe.
 enum S { OPEN, CLOSING, FIGHT, BREATH, DONE }
-const TUNE := {"inner": 0.70, "rise": 0.55, "first": 1.25, "stagger": 0.30, "mark": 0.85, "wake": 0.45, "breath": 1.0, "sink": 0.9}
+const TUNE := {"inner": 0.70, "rise": 0.80, "first": 2.6, "stagger": 0.9, "mark": 1.60, "leap": 0.85, "wake": 0.60, "breath": 2.8, "sink": 0.9}
 var w: Lowlight
 var d: Dictionary
 var group := 0
 var state := S.OPEN
 var t := 0.0
 var wave := 0
-var due: Array = []                # who is still to come: [when, kind, where, mark]
+var due: Array = []                # who is still to come: [when, kind, where, mark, on its way]
 var mine: Array[Small] = []
 var last := Vector3.ZERO           # where the last of them came down
 var hedge: Thicket
@@ -38,8 +38,8 @@ func tick(dt: float) -> void:
 			if t > TUNE.first - TUNE.mark: call_wave()
 		S.FIGHT:
 			for q in due.duplicate():
-				if t > q[0] and q[3] == null: q[3] = w.omen(q[2], 1.0, TUNE.mark); Sfx.play("bcoil", -9, 0.1)
-				if t > q[0] + TUNE.mark: due.erase(q); drop(q)
+				if t > q[0] and q[3] == null and q[1] != "mock": q[3] = w.omen(q[2], 1.0, TUNE.mark); Sfx.play("bcoil", -13, 0.1)          # what flies does not land
+				if t > q[0] + TUNE.mark - TUNE.leap: due.erase(q); arrive(q)
 			for o in mine: if o.dead: last = o.global_position * Vector3(1, 0, 1)
 			mine = mine.filter(func(o: Small) -> bool: return not o.dead)
 			if due.is_empty() and mine.is_empty():
@@ -58,10 +58,10 @@ func call_wave() -> void:
 	go(S.FIGHT); due.clear(); var i := 0
 	for q in d.waves[wave]: due.append([TUNE.stagger * i, q[0], Vector3(q[1], 0, q[2]), null]); i += 1
 	wave += 1
-## It falls out of the dark above you, lies there for a moment as what it pretends to be, and gets up.
-func drop(q: Array) -> void:
-	var o := w.lay(q[1], q[2], group, false); mine.append(o); o.delay = 0.30 + TUNE.wake; o.global_position.y = 9.0; var tw := o.create_tween(); tw.tween_property(o, "global_position:y", 0.0, 0.30).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
-	tw.tween_callback(func() -> void: Fx.dust(q[2], 14, 3.6); Fx.shake(0.22); Sfx.play("wknock", -4, 0.12); Fx.burst(q[2] + Vector3.UP * 0.3, Color("#74383a"), 12, 4.4, 0.09, Vector3.UP, 70.0, 7.0, 0.9); get_tree().call_group("litter", "gust", q[2], 2.4, 3.6))
+## In over the branches, from the side it is nearest to, in one long leap.
+func arrive(q: Array) -> void:
+	var o := w.lay(q[1], q[2], group); mine.append(o); var v := Vector2((q[2].x - mid.x) / wide.x, (q[2].z - mid.z) / wide.y); if v.length() < 0.05: v = Vector2(0, -1)
+	v = v.normalized() * 1.35; o.come(mid + Vector3(v.x * wide.x, 0, v.y * wide.y), TUNE.leap, TUNE.wake); get_tree().call_group("litter", "gust", mid + Vector3(v.x * wide.x, 0, v.y * wide.y), 2.4, 3.6); Sfx.play("whisk", -5, 0.1)
 func let_go() -> void:
 	go(S.DONE); w.mark_done("arena_" + d.id); for s in hedge.spots: s[4] = randf()
 	hedge.stand(false, TUNE.sink * 1.7); Sfx.play("loosen", 0, 0.04); Fx.shake(0.4); Air.gust(1.0); w.ring_won(self)

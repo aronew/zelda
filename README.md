@@ -123,22 +123,23 @@ Fonts: Grenze Gotisch and Alegreya Sans, both SIL Open Font License (`assets/fon
 
 ## The fresh start: Lowlight
 
-The original game begins again here. What it is about is written down in `CLAUDE.md`: running around, fighting, exploring and getting stronger. No ability is ever a key. The rest of this file describes the first version, which stays as it was.
+The original game begins again here. What it is about is written down in `CLAUDE.md`: running around, fighting, exploring and getting stronger, without any hurry. No ability is ever a key. The rest of this file describes the first version, which stays as it was.
 
 - Play it: `godot -- --area=lowlight`. Two practice fights: `godot -- --area=first` (the small ones) and `godot -- --area=first --fight=hart`. For the browser, `web/build_first.sh` builds all of it to `build/first`, with its own page (`web/first.html`).
-- **A hunt.** The Hart stands in sight across the drop from where you wake, and the road to him is open from the first minute. Everything beside that road makes you stronger.
+- **No errand.** You wake in a court with nobody in it. The Hart can be seen across the drop and the road to him is open, but nothing sends you there. Everything beside that road makes you stronger.
+- **One thing at a time.** `lessons.gd` holds every sentence the game says about itself: each comes up where it is first needed, with its key, stays until you have done it, and never comes back. `talk.gd` draws the balloons.
 
 ### The fight
 
 - You (`scripts/first/hunter.gd`): 6 units a second with no run-up, a dash of 4.5 units with a kept press and a forgiving landing, three hearts at first, 1.7 s of safety after a hit. A fall costs a moment, never health.
-- One sword. **A blow puts a small one on its back, the next one sends it flying, and whoever it meets goes down too.** Held back for half a second, the swing goes all the way round and everything in reach flies. A blow turns shots back to whoever you aim at. A dash gets you out of any swing.
+- One sword. **Three blows are as much as a small one takes at once: then it springs back out of your reach and strikes, whatever you do.** After its attack it is worn out, and that is your time. Held back for half a second, the swing goes all the way round and puts whoever it finds on their backs. The blow that ends one throws it, and whoever it meets is hurt too. A blow turns shots back to whoever you aim at. A dash gets you out of any swing.
 - Dash *into* what is thrown at you and the world holds its breath: the next press is the long cut. Every blow draws blood into a flask; a third of it mends a heart (hold the key), all of it at once is the red hour, once you have the broken blade.
-- The small ones. Each passes for something ordinary, has **one** attack, and asks one question that the others do not. They wake in groups, never more than two attack at once.
+- The small ones. Each lies in plain sight, looks at you for a while before it gets up, has **one** attack with a long breath before it, and asks one question that the others do not. The first of each kind is alone. Later they wake in groups, never more than two attack at once.
 
   | Who | Looks like | Attack | What to do | Then |
   |---|---|---|---|---|
-  | Wick (`wick.gd`), 1 light | a heap of leaves; a live one shows a beak | swallows its light, spits one shot at you and two where you are going | strike them back, turn, or dash into it | spent |
-  | Burr (`burr.gd`), 1 light | a thorn bush that now and then opens its eyes | curls up and rolls along the road it shows; stone turns it twice | step aside, or dash through it; it bowls over its friends and rolls off an edge behind you | dizzy on its back |
+  | Wick (`wick.gd`), 1 light | a crouching thing with a long beak | swallows its light, spits one shot at you and two where you are going | strike them back, turn, or dash into it | spent |
+  | Burr (`burr.gd`), 1 light | a thorn bush with a skull, chin on the ground | curls up and rolls along the road it shows; stone turns it once | step aside, or dash through it; it bowls over its friends and rolls off an edge behind you | dizzy on its back |
   | Mock (`mock.gd`), 1 light | a raven; when the others fly up it stays | hangs above you and drops where you were | keep moving; the round shadow is the place | its beak is stuck |
   | Hermit (`hermit.gd`), 3 lights | a hooded statue | turns, with an arm of shots for every light it still has | walk round with the arms, or dash through one; throw somebody into it | sits down |
 
@@ -150,10 +151,10 @@ The original game begins again here. What it is about is written down in `CLAUDE
 
 - The layout comes from the kit's world generator, seed 11 with 36 rooms (`docs/world_seed11.png`); `art/levels/area_one.json` holds rooms 0 to 12. Built are rooms 0 to 5, the last of them the graveyard, and the Hart's court: a loop round a drop, the roost above it, the graves in blue light, the low graves under them (`docs/lowlight_map.png`, which gives every secret away).
 - **Drops instead of walls.** A road asks for a dash across a gap every 13 to 20 units (`--play=reach` counts them). A drop is under 4 units or over 6: you can cross it or you need not try.
-- **Teeth** are money (`teeth.gd`): from everything you beat, from jars, from chests with teeth of their own that open with a blow (`chest.gd`). The Tailor (`trader.gd`) sells near the start, and waits again before the Hart.
-- **The coat** (`board.gd`, `coat.gd`): fifteen patches of one to five squares, 49 squares in all, and room for six at first and about fourteen in the end. What is sewn on works. Linings are found, bought and won.
+- **Teeth** are money (`teeth.gd`): one or two from everything you beat, a few from chests with teeth of their own that open with a blow (`chest.gd`), now and then one from a jar. About 30 by the first visit to the stall, about 100 before the Hart. The Tailor (`trader.gd`) keeps his stall near the start, and waits again before the Hart: every one of his things has a price tag, he says a word about whatever you stop at, and he has something new to tell each time.
+- **The coat** (`board.gd`, `coat.gd`): patches of one to five squares; nine of them lie in Lowlight, 29 squares in all, and there is room for six at first and fourteen in the end. What is sewn on works. Two linings are found, two are bought.
 - **The grindstone** (`whetstone.gd`): strike it and you are whole, it is saved, and everything you put down gets up again. Falling takes you back to the last one and leaves half your teeth where you fell.
-- Sixteen groups of two to four, two rings that close until three waves are down (`ring.gd`; once won they stay open), dead trees to fell into bridges (`snag.gd`), cracked walls that break when something is thrown into them (`weak.gd`), twenty things to find.
+- Eleven groups of one to three, a ring that closes until three waves are down (`ring.gd`; once won it stays open), dead trees to fell into bridges (`snag.gd`), cracked walls that break when something is thrown into them (`weak.gd`), a raven in a cage of bone (`cage.gd`), fifteen things to find.
 - One colour of light per place, and no hard cuts: `colour()` goes by where you stand, so the next place is already a little here.
 - The ground: `python art/levels/lowlight.py` checks the plan (room for groups, gaps, no traps, what things cost and what there is to earn), `art/blender/build_parts.sh lowlight python` builds it in six parts and proves it, `python art/levels/draw.py lowlight` draws the map. `art/blender/build_lowlight.py` makes the things in it, `art/paint/paint_coat.py` the coat, `art/audio/make_first.py` the sounds (no bells or chimes).
 - It is saved by itself (`Game.save`, `user://lowlight.json`); `--fresh` starts over.
@@ -161,7 +162,7 @@ The original game begins again here. What it is about is written down in `CLAUDE
 ### Tests
 
 - `godot --headless --fixed-fps 60 -- --area=lowlight --play=whole --as=fair --seed=1 --limit=500` plays all of it. Players: `walk` (never dashes), `fair` (sees late, aims badly), `sharp`. `--play=straight` goes for the Hart and nothing else. `--from=N --at=x,z --done=a,b --have=long,wrist --teeth=60` starts further along.
-- `--play=reach` says what can be got to at the start and with everything open, and whether there is a way back from everywhere. `--play=coat` sews with real clicks and keys, `--play=coat --touch` with a finger. `--play=fall` falls and fetches the teeth again. `--play=wild --seed=1 --limit=150 --have=wrist,long [--touch]` presses anything at the wrong moment and prints `NEVER` when something is so that must not be: frozen for good, a fight with nobody, standing on nothing.
+- `--play=reach` says what can be got to at the start and with everything open, and whether there is a way back from everywhere. `--play=coat` sews with real clicks and keys, `--play=coat --touch` with a finger. `--play=fall` falls and fetches the teeth again. `--play=shop [--spots=1]` talks, looks and buys at either stall, `--play=opening` and `--play=show --show=cage,teeth,rest` photograph single moments, `--trace` prints what every creature does. `--play=wild --seed=1 --limit=150 --have=wrist,long [--touch]` presses anything at the wrong moment and prints `NEVER` when something is so that must not be: frozen for good, a fight with nobody, standing on nothing.
 - `--play=tour "--spots=x,z,dist;..." --pics=prefix` takes pictures (needs a window or xvfb), any of the others does too with `--pics=prefix --only=coat,gift`. `--film=32 --only=film` takes a strip of the first fight, eight pictures a second.
 - `godot --headless --fixed-fps 60 -- --area=first --fight=small --play=fair --fights=4 --seed=1`, or `--fight=hart`. Each fight prints its length and what hit whom. They prove that it works. Whether it is fun, only somebody who plays it can say.
 

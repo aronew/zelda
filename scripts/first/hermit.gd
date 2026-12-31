@@ -1,15 +1,16 @@
 class_name Hermit extends Small
 ## The Hermit: something with six thin legs that lives in a hollow statue, the way a crab lives in a shell. It has taken three lights.
 ## It has one attack: it holds its lights out and turns, and from each a line of shots goes out, so that the court has as many arms as it has lights. Walk round with them, or dash through one.
-## Then it has to sit down, and that is your time. Every light it loses leaves fewer arms, that turn faster. A Burr that rolls into it knocks one loose; a body thrown at it makes it sit. It is a wall to throw others at, not a ball.
+## Then it has to sit down, and that is your time. Every light it loses leaves fewer arms, that turn faster. A Burr that rolls into it knocks one loose; a body thrown at it makes it sit.
 enum S { STATUE, WAKE, WALK, RAISE, TURN, SIT, REEL, DEAD }
-const FULL := 45.0                 # three of fifteen
+const EACH := 32.0                 # for every light
+const FULL := 3 * EACH
 const THIGH := 0.50
 const SHANK := 0.84
 const LIFT := 0.52                 # how high the shell is carried
 const TUNE := {
-	"wake": 3.6, "rise": 1.55, "pace": 1.7, "far": 4.6, "stroll": [0.7, 1.2], "raise": 0.85, "turn": 2.7,
-	"every": [0.10, 0.12, 0.13], "step": [14.0, 10.0, 8.0], "speed": 5.2, "sit": 1.9, "reel": 0.65 }
+	"rise": 2.30, "pace": 1.1, "far": 4.6, "stroll": [1.2, 2.0], "raise": 1.40, "turn": 3.6,
+	"every": [0.15, 0.18, 0.20], "step": [12.0, 9.0, 7.0], "speed": 4.0, "sit": 2.9, "reel": 1.0 }
 var state := S.STATUE
 var done := 0
 var next := 0.0
@@ -23,36 +24,36 @@ var foot: Array[Vector3] = []
 var from: Array[Vector3] = []
 var step: Array[float] = []
 
-func setup(w: Node3D, at: Vector3, group_: int, bait_ := false) -> void:
+func setup(w: Node3D, at: Vector3, group_: int) -> void:
 	var names := ["Shell", "Hood", "Skull", "ArmR", "ArmL", "ForeR", "ForeL", "HandR", "HandL"]; for i in 6: names.append("Leg%d" % i); names.append("Shin%d" % i)
 	for i in 7: names.append("Bit%d" % i)
-	settle(w, at, group_, bait_, "hermit", names, 0.50, 1.8); hp = FULL; lights = 3; purse = 12; girth = 0.62; crumbs = [Color("#8f8468"), Color("#6f6a60"), Color("#2f2520")]; collision_layer = 1; facing = Vector3(-0.2, 0, 1).normalized(); model.rotation.y = atan2(facing.x, facing.z); model.scale = Vector3.ONE * 1.08
+	settle(w, at, group_, "hermit", names, 0.50, 1.8); strong(FULL); lights = 3; purse = 5; wisp.visible = false; girth = 0.62; crumbs = [Color("#8f8468"), Color("#6f6a60"), Color("#2f2520")]; collision_layer = 1; facing = Vector3(-0.2, 0, 1).normalized(); model.rotation.y = atan2(facing.x, facing.z); model.scale = Vector3.ONE * 1.08
 	for i in 7: var b: Node3D = j["Bit%d" % i]; b.visible = false; b.set_meta("lies", 0.16); parts.append(b)
 	for i in 6: j["Leg%d" % i].visible = false; foot.append(at); from.append(at); step.append(1.0)
 	for n in ["ArmR", "ArmL", "Skull"]: j[n].visible = false
 	for i in 3: var f := flame(); f.visible = false; flames.append(f)
 func go(s: S) -> void: state = s; t = 0.0; done = 0
-func stands() -> bool: return not dead and not asleep and not bait      # until then it is stone
+func stands() -> bool: return not dead and not asleep                    # until then it is stone
 func open() -> bool: return state == S.SIT
 func busy() -> bool: return state in [S.RAISE, S.TURN]
 func named() -> String: return S.keys()[state].to_lower()
 func doing() -> String: return "turn"
 
 func tick(d: float) -> void:
+	if state == S.STATUE: nap(d); return
 	t += d; rest_t -= d; shove = shove.move_toward(Vector3.ZERO, 15.0 * d); var v := to_me(); var l := v.length(); var walk := Vector3.ZERO
 	match state:
-		S.STATUE: nap(d, l, TUNE.wake); return
 		S.WAKE:
-			if done == 0 and t > 0.45: done = 1; Sfx.play("hgrind", -1, 0.03); Fx.dust(global_position, 14, 3.0); Fx.shake(0.25); for i in 6: j["Leg%d" % i].visible = true; plant(0.4)
-			if done == 1 and t > 0.80: done = 2; j.ArmR.visible = true; j.ArmL.visible = true; j.Skull.visible = true; Sfx.play("wknock", 0, 0.05); Fx.shake(0.35); Fx.burst(global_position + Vector3.UP * 1.4, crumbs[0], 20, 5.0, 0.09, Vector3.UP, 85.0, 11.0, 0.9); Air.shock(global_position, 0.8)
-			for i in 3: if done == 2 + i and t > 1.0 + 0.14 * i: done += 1; flames[i].visible = true; flare = 1.5; Sfx.play("kindle", -6, 0.1); pool.visible = true
-			if t > TUNE.rise: go(S.WALK); wait = 0.35; goal = global_position
+			if done == 0 and t > 0.70: done = 1; Sfx.play("hgrind", -1, 0.03); Fx.dust(global_position, 14, 3.0); Fx.shake(0.25); for i in 6: j["Leg%d" % i].visible = true; plant(0.4)
+			if done == 1 and t > 1.25: done = 2; j.ArmR.visible = true; j.ArmL.visible = true; j.Skull.visible = true; Sfx.play("wknock", 0, 0.05); Fx.shake(0.35); Fx.burst(global_position + Vector3.UP * 1.4, crumbs[0], 20, 5.0, 0.09, Vector3.UP, 85.0, 11.0, 0.9); Air.shock(global_position, 0.8)
+			for i in 3: if done == 2 + i and t > 1.55 + 0.20 * i: done += 1; flames[i].visible = true; flare = 1.5; Sfx.play("kindle", -6, 0.1); pool.visible = true
+			if t > TUNE.rise: go(S.WALK); wait = 0.9; goal = global_position
 		S.WALK:
-			turn_to(v, 3.0, d); var w := goal - global_position; w.y = 0; walk = w.limit_length(1.0) * TUNE.pace * float(w.length() > 0.15)
+			turn_to(v, 2.0, d); var w := goal - global_position; w.y = 0; walk = w.limit_length(1.0) * TUNE.pace * float(w.length() > 0.15)
 			if t > wait and l < 11.0: go(S.RAISE); Sfx.play("wswell", -3, 0.03); spin = 1.0 if facing.cross(world.me.velocity).y >= 0.0 else -1.0
 			elif t > wait: goal = world.road_to(global_position, world.me.global_position) if not world.clear(global_position, world.me.global_position) else better(TUNE.far, 1.0, 3.0)
 		S.RAISE:
-			turn_to(v, 3.0, d); out = smoothstep(0.1, 0.8, t / TUNE.raise); flare = maxf(flare, 1.1 * out); arm = lerp_angle(arm, atan2(v.x, v.z) + PI / maxi(lights, 1), 1.0 - exp(-6.0 * d))       # you begin between two arms
+			turn_to(v, 2.0, d); out = smoothstep(0.1, 0.8, t / TUNE.raise); flare = maxf(flare, 1.1 * out); arm = lerp_angle(arm, atan2(v.x, v.z) + PI / maxi(lights, 1), 1.0 - exp(-4.0 * d))       # you begin between two arms
 			if t > TUNE.raise: go(S.TURN); next = 0.0
 		S.TURN:
 			var i := clampi(lights, 1, 3) - 1; next -= d
@@ -76,45 +77,47 @@ func spread(i: int, r: float) -> Vector3: return Vector3(0, 0, r).rotated(Vector
 func lamp(i: int) -> float: return arm + i * TAU / maxi(lights, 1)
 
 func volley() -> void:
-	for i in lights: var w := Vector3(0, 0, 1).rotated(Vector3.UP, lamp(i)); world.bolts.add(global_position + w * 1.15, w * TUNE.speed, Bolts.ITS, 0.17, 2.7, 1.5)
+	for i in lights: var w := Vector3(0, 0, 1).rotated(Vector3.UP, lamp(i)); world.bolts.add(global_position + w * 1.15, w * TUNE.speed, Bolts.ITS, 0.17, 3.4, 1.5)
 	flare = maxf(flare, 0.8); if done % 2: Sfx.play("wspit", -13, 0.10)
 
 # ------------------------------------------------------------------ what is done to it
-func take(n: int, dir: Vector3, at: Vector3) -> void: chip(dir, at, open(), 0.25); flash = minf(flash, 0.30); lose(n * (1.5 if open() else 0.6), dir)
-func can_be_struck() -> bool: return not dead and not bait
+func take(n: int, dir: Vector3, at: Vector3) -> void: chip(dir, at, open()); flash = minf(flash, 0.30); lose(n * (1.5 if open() else 0.6), dir)
+func can_be_struck() -> bool: return not dead
 ## Too heavy to fly. Standing it is stone; sitting, every blow counts.
 func blow(dir: Vector3, _on: Vector3, n: float, great: bool) -> bool:
 	if asleep: world.stir(self); Sfx.play("clank", -5, 0.1); Fx.burst(global_position + Vector3.UP * 0.8, crumbs[0], 8, 4.0, 0.06, -dir, 60.0, 10.0, 0.5); return false
-	var hard := open(); chip(dir, global_position + Vector3.UP * 1.0 - dir * 0.5, hard, 0.25)
+	var hard := open(); chip(dir, global_position + Vector3.UP * 1.0 - dir * 0.5, hard)
 	if hard: flash = 1.0; Fx.blood.hit(global_position + Vector3.UP * 1.0, dir, 0.7)
 	else: flash = minf(flash, 0.35); Sfx.play("clank", -8, 0.12); Fx.burst(global_position + Vector3.UP * 0.9 - dir * 0.6, crumbs[0], 6, 4.0, 0.05, -dir, 60.0, 10.0, 0.4)
-	lose((15.0 if great else n * 1.5) if hard else 7.5 if great else n * 0.4, dir); return false
+	lose((20.0 if great else n * 1.5) if hard else 6.0 if great else n * 0.3, dir); return false
 func bumped(_dir: Vector3, _sharp := false) -> void: pass
 ## A Burr on the roll knocks a light loose. A body thrown at it makes it sit down.
-func bowled(dir: Vector3, n: float) -> void:
+func bowled(dir: Vector3, _n: float) -> void:
 	if dead: return
 	if asleep: world.stir(self); return
-	flash = 1.0; lose(15.0 if n > 7.0 else n, dir)
+	flash = 1.0; lose(EACH, dir)
 	if not dead and state in [S.WALK, S.RAISE, S.TURN]: go(S.SIT); squash = 0.8; Sfx.play("hsit", 1, 0.05)
 func lose(n: float, dir: Vector3) -> void:
-	hp -= n; var left := ceili(maxf(hp, 0.0) / 15.0)
+	hp -= n; var left := ceili(maxf(hp, 0.0) / EACH)
 	if hp <= 0.0: shove = dir * 5.0; flames[0].visible = false; lights = 1; finish(); return
 	while lights > left:
-		lights -= 1; var f := flames[lights]; f.visible = false; Fx.burst(f.global_position, Color("#9fe6fa"), 12, 3.4, 0.035, Vector3.UP, 85.0, 1.0, 0.5); Sfx.play("snuff", -4, 0.1); world.paid(f.global_position, 2); Sfx.play("hcrack", 0, 0.06); Fx.shake(0.45); Fx.burst(global_position + Vector3.UP * 1.3, crumbs[0], 16, 5.4, 0.09, (Vector3.UP + dir).normalized(), 60.0, 11.0, 0.8)
+		lights -= 1; var f := flames[lights]; f.visible = false; Fx.burst(f.global_position, Color("#9fe6fa"), 12, 3.4, 0.035, Vector3.UP, 85.0, 1.0, 0.5); Sfx.play("snuff", -4, 0.1); world.paid(f.global_position, 1); Sfx.play("hcrack", 0, 0.06); Fx.shake(0.45); Fx.burst(global_position + Vector3.UP * 1.3, crumbs[0], 16, 5.4, 0.09, (Vector3.UP + dir).normalized(), 60.0, 11.0, 0.8)
 		if state != S.WAKE: go(S.REEL); shove = dir * 4.5; squash = 1.0
 func ended() -> void: go(S.DEAD); j.Shell.visible = false; for i in 6: j["Leg%d" % i].visible = false; Sfx.play("hcrack", 1, 0.05); Fx.shake(0.4)
 
 # ------------------------------------------------------------------ the picture
 func _process(d: float) -> void:
-	if not fade(d) or state == S.STATUE: return
+	if not fade(d) or not seen(): return
+	if state == S.STATUE:           # stone grinds on stone: the hood has turned to you
+		var o: Node3D = j.Hood; var yaw := wrapf(atan2(to_me().x, to_me().z) - model.rotation.y, -PI, PI); o.rotation = o.rotation.lerp(Vector3(deg_to_rad(-10.0) * heed, clampf(yaw, -1.0, 1.0) * smoothstep(0.1, 0.8, heed), 0), 1.0 - exp(-3.0 * d)); return
 	var tall := LIFT; var tip := Vector2.ZERO; var hood := Vector2.ZERO; var up := 0.0; var gait := velocity.length()
 	match state:
-		S.WAKE: tall = LIFT * smoothstep(0.45, 0.95, t); tip = Vector2(3.0 * sin(t * 38.0) * float(t < 1.0), 4.0 * sin(t * 7.0)); hood = Vector2(-22.0 * smoothstep(0.1, 0.5, t) * (1.0 - smoothstep(1.2, 1.5, t)), 24.0 * sin(t * 6.0) * float(t < 1.0)); up = 0.6 * smoothstep(0.8, 1.2, t)
-		S.WALK: tall = LIFT + 0.03 * sin(Air.t * 3.0); tip = Vector2(4.0, 5.0 * sin(Air.t * 6.0) * float(gait > 0.3)); hood = Vector2(6.0, 10.0 * sin(Air.t * 1.7)); up = 0.15
+		S.WAKE: tall = LIFT * smoothstep(0.70, 1.50, t); tip = Vector2(2.5 * sin(t * 22.0) * float(t < 1.4), 4.0 * sin(t * 4.0)); hood = Vector2(-22.0 * smoothstep(0.1, 0.7, t) * (1.0 - smoothstep(1.7, 2.2, t)), 20.0 * sin(t * 3.4) * float(t < 1.6)); up = 0.6 * smoothstep(1.25, 1.9, t)
+		S.WALK: tall = LIFT + 0.03 * sin(Air.t * 3.0); tip = Vector2(4.0, 5.0 * sin(Air.t * 3.6) * float(gait > 0.3)); hood = Vector2(6.0, 10.0 * sin(Air.t * 1.1)); up = 0.15
 		S.RAISE: tall = LIFT + 0.12 * out; tip = Vector2(-8.0 * out, 0); hood = Vector2(-16.0 * out, 0); up = out
-		S.TURN: tall = LIFT + 0.10 + 0.03 * sin(t * 20.0); tip = Vector2(5.0 * sin(t * 9.0), 5.0 * cos(t * 9.0)); hood = Vector2(-18.0, 22.0 * sin(t * 5.0)); up = 1.0
+		S.TURN: tall = LIFT + 0.10 + 0.03 * sin(t * 9.0); tip = Vector2(5.0 * sin(t * 4.5), 5.0 * cos(t * 4.5)); hood = Vector2(-18.0, 20.0 * sin(t * 2.6)); up = 1.0
 		S.SIT: var k := 1.0 - smoothstep(0.80, 1.0, t / TUNE.sit); tall = LIFT * (1.0 - k); tip = Vector2(7.0 * k, 3.0 * sin(t * 3.0) * k); hood = Vector2(30.0 * k, 6.0 * sin(t * 3.0)); up = -0.5 * k
-		S.REEL: var k := 1.0 - smoothstep(0.3, 1.0, t / TUNE.reel); tall = LIFT - 0.20 * k; tip = Vector2(-18.0 * k, 12.0 * sin(t * 24.0) * k); hood = Vector2(-26.0 * k, 20.0 * k); up = 0.5 * k
+		S.REEL: var k := 1.0 - smoothstep(0.3, 1.0, t / TUNE.reel); tall = LIFT - 0.20 * k; tip = Vector2(-18.0 * k, 10.0 * sin(t * 11.0) * k); hood = Vector2(-26.0 * k, 20.0 * k); up = 0.5 * k
 	high = lerpf(high, tall, 1.0 - exp(-(24.0 if state == S.SIT and t < 0.3 else 11.0) * d)); lean = lean.lerp(tip, 1.0 - exp(-14.0 * d)); model.rotation.y = lerp_angle(model.rotation.y, atan2(facing.x, facing.z), 1.0 - exp(-6.0 * d))
 	var s: Node3D = j.Shell; s.position.y = high; s.rotation = Vector3(deg_to_rad(lean.x), 0, deg_to_rad(lean.y)); s.scale = Vector3.ONE.lerp(springy(), 0.5); var h: Node3D = j.Hood; var q := 1.0 - exp(-12.0 * d); h.rotation = h.rotation.lerp(Vector3(deg_to_rad(hood.x), deg_to_rad(hood.y), 0), q)
 	for a: Array in [["R", -1.0], ["L", 1.0]]: var w: Node3D = j["Arm" + a[0]]; var f: Node3D = j["Fore" + a[0]]; w.rotation = w.rotation.lerp(Vector3(0, deg_to_rad(10.0 * sin(Air.t * 2.0)), deg_to_rad(lerpf(-46.0, 34.0, clampf(up, -0.5, 1.0) * 0.67 + 0.33)) * a[1]), q); f.rotation = f.rotation.lerp(Vector3(0, deg_to_rad(-22.0) * a[1], deg_to_rad(lerpf(64.0, 26.0, maxf(up, 0.0))) * a[1]), q)
@@ -127,7 +130,7 @@ func legs(d: float) -> void:
 		var home := global_position + spread(i, r) + velocity * 0.12; var leg: Node3D = j["Leg%d" % i]
 		if step[i] >= 1.0 and home.distance_to(foot[i]) > 0.26 and up < 3: step[i] = 0.0; from[i] = foot[i]; up += 1
 		if step[i] < 1.0:
-			step[i] = minf(1.0, step[i] + d / 0.14); foot[i] = from[i].lerp(home, step[i]); foot[i].y = 0.20 * sin(PI * step[i])
+			step[i] = minf(1.0, step[i] + d / 0.26); foot[i] = from[i].lerp(home, step[i]); foot[i].y = 0.20 * sin(PI * step[i])
 			if step[i] >= 1.0: foot[i].y = 0.0; Sfx.play("wtick%d" % randi_range(1, 3), -18, 0.18)
 		leg.position.y = maxf(0.16, high - 0.02); reach(leg, j["Shin%d" % i], model.global_transform.affine_inverse() * foot[i] - leg.position, THIGH, SHANK)
 

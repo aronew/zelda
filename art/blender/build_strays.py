@@ -1,4 +1,4 @@
-"""The other small ones. Each lies about as something you have already stopped looking at: a thorn bush, a raven, a statue.
+"""The other small ones.
 burr    a knot of thorns with a boar's skull in front and one light in the hollow of its back. Rolled up it is a wheel.
 mock    a raven that is not one: a bone mask, torn wings twice as long as they should be, one light behind its ribs.
 hermit  something with six thin legs that lives in a hollow statue, the way a crab lives in a shell. Three lights.
@@ -10,20 +10,9 @@ OUT = os.path.join(HERE, "../../assets/models"); BLACK, BLACKL, BLACKD = hexc("#
 COLD = (.70, 1.0, 1.12); cs = lambda a: (math.cos(a), math.sin(a))
 
 def thorn(I, p, d, L, w): I.spike(p, Vector(p)+Vector(d).normalized()*L, w, BARK, Vector(d).orthogonal().normalized()*L*.10, 5, .014, 1.0, cols=[BARK, BARKD, BARK, BARKD, shade(BARK, 1.2)])
-def cane(I, a, b, h, w, r, thorns=5):
-    """A thorny cane that leaves the ground at a and comes down again at b."""
-    a, b = Vector(a), Vector(b); P = [a.lerp(b, u)+Vector((r.uniform(-.03, .03), r.uniform(-.03, .03), h*math.sin(math.pi*u))) for u in [k/7 for k in range(8)]]; I.tube(P, [w*(1-.05*k) for k in range(8)], BARK, 5, .015, True, cols=[BARK, BARKD, BARKD])
-    for k in range(thorns): i = r.randint(1, 6); n = Vector((r.uniform(-1, 1), r.uniform(-1, 1), r.uniform(-.1, 1.2))); thorn(I, P[i], n, r.uniform(.09, .16), .020)
-
 def burr():
     reset(); r = random.Random(7); root = empty("Burr")
-    # --- the bush: canes in loops, a few red leaves that would not fall, and two eyes that are open now and then
-    bush = empty("Bush", root); I = Ink(1); I.ball((0, .02, .10), (.36, .32, .24), COAT[3], 10, 6, 0)
-    for i in range(15): a = i*2*math.pi/15+r.uniform(-.2, .2); b = a+math.pi+r.uniform(-1.0, 1.0); x, y = cs(a); u, v = cs(b); q = r.uniform(.42, .66); w = r.uniform(.30, .60); cane(I, (x*q, y*q*.9, -.03), (u*w, v*w*.9, -.03), r.uniform(.42, .70), r.uniform(.022, .032), r)
-    for i in range(11): a = r.uniform(0, 6.283); x, y = cs(a); e = r.uniform(.12, .55); z = .60*math.sqrt(max(0, 1-(e/.66)**2))+.05; leaf(I, (x*e, y*e*.9, z), (x*e, y*e, .8), r.uniform(.11, .16), LEAF[(i*5) % 6], r.uniform(0, 6))
-    I.build("BushMesh", bush); tell = empty("Tell", root, (0, -.40, .30)); I = Ink(2)
-    for s in (-1, 1): I.ball((s*.075, 0, 0), (.040, .030, .024), INK, 7, 5, .012); I.ball((s*.075, -.020, .002), (.022, .018, .014), COLD, 7, 5, 0, mat="glow")
-    I.build("TellMesh", tell)
+    for _ in range(1444): r.getrandbits(32)          # a bush it used to hide in was drawn here; the thorns below keep the places they had
     # --- the beast: a thorn hedge on four short legs
     body = empty("Body", root, (0, 0, .46)); I = Ink(3); I.ball((0, .06, .02), (.37, .44, .27), COAT[1], 12, 8, .03); I.ball((0, .06, -.12), (.30, .36, .18), COAT[0], 10, 6, .02)
     for i in range(74):

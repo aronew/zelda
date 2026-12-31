@@ -1,7 +1,8 @@
 class_name Friend extends Node3D
-## A raven you let out. It keeps near you, comes down to peck when you stand about, and in a fight it drops on one of them now and then and knocks it over.
-enum S { FLY, SIT, DIVE }
-const TUNE := {"first": 2.4, "again": 9.0, "dive": 0.34, "reach": 9.0, "hurt": 2}
+## A raven you let out. It keeps near you and comes down to peck when you stand about. In a fight it drops on one of them now and then and knocks it over.
+## And it cannot keep a secret: when something you have not seen lies close by, it flies there and shouts until you come and look.
+enum S { FLY, SIT, DIVE, SHOW }
+const TUNE := {"first": 2.4, "again": 12.0, "tell": 15.0, "quiet": 14.0, "dive": 0.34, "reach": 9.0, "hurt": 2}
 var w: Lowlight
 var n := 0
 var state := S.FLY
@@ -14,6 +15,9 @@ var prey: Small
 var spot := Vector3.ZERO
 var face := 1.0
 var pecks := 0
+var hint := Vector3.ZERO           # what it wants to show you
+var hush := 5.0                    # not again before this has passed
+var call_t := 0.0
 var body := MeshInstance3D.new()
 
 func setup(w_: Lowlight, n_: int, at: Vector3) -> void:
@@ -34,6 +38,14 @@ func _process(d: float) -> void:
 			if idle <= 0.0: spot = Vector3.ZERO
 			if spot != Vector3.ZERO and idle > 1.6 and position.distance_to(spot) < 0.25: go(S.SIT); position = spot; vel = Vector3.ZERO; body.mesh = Crow.frames[0]; pecks = 0
 			if w.fighting and cool < 0.0 and me.hp > 0: hunt(p)
+			hush -= d
+			if hush < 0.0 and not w.fighting and me.hp > 0:
+				hush = 1.2; var q := w.secret_near(p, TUNE.tell); if q != Vector3.INF: hint = q; call_t = 0.5; go(S.SHOW); Sfx.play("flap", -8, 0.1); Sfx.play("caw", -7, 0.08)
+		S.SHOW:                                              # over there!
+			var to := hint + Vector3(0.7 * sin(Air.t * 2.2), 1.75 + 0.2 * sin(Air.t * 4.0), 0.5 * cos(Air.t * 2.2)); vel += ((to - position).limit_length(5.0) * 9.0 - vel * 4.6) * d; position += vel * d; if absf(vel.x) > 0.5: face = signf(vel.x)
+			body.mesh = Crow.frames[Crow.FLAP[int(Air.t * 11.0) % Crow.FLAP.size()]]; call_t -= d
+			if call_t < 0.0 and position.distance_to(to) < 2.0: call_t = randf_range(1.7, 2.8); Sfx.play("caw", -6.0 - 0.3 * position.distance_to(p), 0.08); if w.at_ease() and not w.hud.talk.on(): w.hud.talk.say(body, ["Kraa!"], true, 0.25, 1.5)
+			if w.fighting or t > 13.0 or w.secret_near(hint, 0.5) == Vector3.INF or p.distance_to(hint) > 24.0: hush = TUNE.quiet if t < 13.0 else 40.0; go(S.FLY)
 		S.SIT:
 			if w.fighting or position.distance_to(p) > 3.4: go(S.FLY); spot = Vector3.ZERO; vel = Vector3(0, 4.5, 0); Sfx.play("flap", -16, 0.2)
 			elif t > 0.16: t = randf_range(-0.9, 0.0) if pecks <= 0 else 0.0; pecks = randi_range(2, 5) if pecks <= 0 else pecks - 1; body.mesh = Crow.frames[pecks % 2]; if randf() < 0.12: face = -face
@@ -43,7 +55,7 @@ func _process(d: float) -> void:
 			if k >= 1.0:
 				var v := prey.global_position - from; v.y = 0; v = v.normalized(); prey.take(TUNE.hurt, v, position); if not prey.dead and not prey.open(): prey.topple(v)
 				Sfx.play("caw", -3, 0.08); Sfx.play("wknock", -3, 0.1); Fx.strike(position, v, 0.9, Color("#ffe2ad"), 0.15); Fx.burst(position, Color("#121212"), 7, 3.6, 0.06, Vector3.UP, 80.0, 3.0, 0.9); cool = TUNE.again; vel = Vector3(-v.x * 3.0, 7.0, -v.z * 2.0); go(S.FLY)
-	var tilt := clampf(vel.y * 0.10, -0.5, 0.6) if state == S.FLY else -0.7 if state == S.DIVE else 0.0
+	var tilt := clampf(vel.y * 0.10, -0.5, 0.6) if state in [S.FLY, S.SHOW] else -0.7 if state == S.DIVE else 0.0
 	body.global_basis = get_viewport().get_camera_3d().global_basis * Basis(Vector3.BACK, tilt * face) * Basis.from_scale(Vector3(face, 1, 1) * 1.12)
 func hunt(p: Vector3) -> void:
 	var best: Small = null; var l: float = TUNE.reach

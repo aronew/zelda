@@ -1,5 +1,5 @@
 class_name Jars extends Node3D
-## What people left standing along the walls. Anything that hits a jar breaks it, and in one out of three somebody has kept a tooth.
+## What people left standing along the walls. Anything that hits a jar breaks it, and in one out of eight somebody has kept a tooth. The first you ever break has two, so that you see in peace what they are.
 const CLAY := [Color("#8a6048"), Color("#6f4a3a"), Color("#9a7a58")]
 var w: Lowlight
 var at: Array[Vector3] = []
@@ -35,4 +35,5 @@ func smash(i: int, dir: Vector3) -> void:
 	if not whole(i): return
 	body[i].collision_layer = 0; body[i].queue_free(); body[i] = null; slot[i][0].set_instance_transform(slot[i][1], Transform3D(Basis.from_scale(Vector3.ONE * 0.001), at[i] + Vector3.DOWN * 0.5)); broken += 1
 	var p := at[i] + Vector3.UP * 0.35; Sfx.play("jar%d" % randi_range(1, 2), -4, 0.12); Fx.burst(p, CLAY[i % 3], 11, 5.0, 0.085, (Vector3.UP + dir * 0.8).normalized(), 55.0, 12.0, 0.6); Fx.burst(p, Color("#2a1f1a"), 5, 3.6, 0.07, (Vector3.UP + dir * 0.6).normalized(), 60.0, 11.0, 0.5); Fx.dust(at[i], 4, 1.6); Fx.shake(0.10)
-	if i % 3 == 0 and not paid.has(i): paid[i] = true; w.teeth.burst(p, 1)
+	if not w.is_done("first_jar"): w.mark_done("first_jar"); paid[i] = true; w.teeth.burst(p, 2)
+	elif i % 8 == 0 and not paid.has(i): paid[i] = true; w.teeth.burst(p, 1)
