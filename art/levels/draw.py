@@ -20,6 +20,7 @@ for c in P.CHESTS: gem(c["at"], 10, (240, 184, 72))
 for f in P.FINDS: gem(f["at"], 10, (214, 62, 50))
 gem(P.RAVEN["at"], 11, (20, 20, 22)); D.text((P.RAVEN["at"][0]*S+13, P.RAVEN["at"][1]*S-9), "raven", font=F(15), fill=(236, 226, 200), stroke_width=3, stroke_fill=(24, 26, 32))
 for p, t in ((P.TRADER["at"], "shop"),): x0, y0, x1, y1 = P.SHOP(p).bounds; D.rectangle([x0*S, y0*S, x1*S, y1*S], fill=(170, 52, 44), outline=INK, width=2); D.text((p[0]*S-15 if t == "shop" else p[0]*S-36, p[1]*S-10), t, font=F(15), fill=PALE)
+for q in P.DEAD: dot(q["at"], 7, (150, 220, 150))
 for r in P.RESTS: dot(r["at"], 9, (222, 226, 232))
 dot(P.HART["at"], 15, (120, 40, 40)); dot(M["spawn"], 8, (255, 255, 255))
 x = 24

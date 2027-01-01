@@ -8,7 +8,7 @@ from shapely.geometry import Polygon, box
 def check(P, edge, Q, solids):
     h, w = edge.shape; X, Z = np.meshgrid((np.arange(w)+.5)/Q, (np.arange(h)+.5)/Q); pts = shapely.points(X, Z); ivy = getattr(P, "IVY_GATES", {})
     things = [Polygon(c).convex_hull for c in solids]+[box(x-a, z-b, x+a, z+b) for x, z, a, b in P.SOLIDS]; tree = shapely.STRtree(things); free = np.ones((h, w), bool)
-    j, _ = tree.query(pts.ravel(), "dwithin", .30); free.ravel()[j] = False
+    on = np.nonzero(edge.ravel() > -.3)[0]; j, _ = tree.query(pts.ravel()[on], "dwithin", .30); free.ravel()[on[j]] = False
     burnt = free.copy()
     way = getattr(P, "GATE_WAY", {}); wide = getattr(P, "GATE_WIDE", 0)        # which way each one is walked through; how far to each side it bars a leap
     for k, (x, z) in ivy.items(): free &= ~((abs(X-x) < .65) & (abs(Z-z) < 2.4)) if way.get(k) == "x" else ~((abs(X-x) < 2.1) & (abs(Z-z) < .65))

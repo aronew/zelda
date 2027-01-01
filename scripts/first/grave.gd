@@ -31,7 +31,7 @@ func curl(k: float) -> void: for i in fingers.size(): if fingers[i]: fingers[i].
 
 ## Out. Black at first, and somebody is digging. Then your grave, a raven on the stone, and nothing happens for a breath or two. Then the earth moves.
 func rise() -> void:
-	var me := w.me; var from := position + Vector3(0, 0, 2.35); w.put_me(from, Vector3(0, 0, 1)); me.frozen = true; me.model.visible = false; me.guard = 9.0; open(false); mound.scale = Vector3.ONE; hand.visible = false; w.where = "low"; w.mark_done("seen_low")
+	var me := w.me; var from := position + Vector3(0, 0, 2.35); w.put_me(from, Vector3(0, 0, 1)); me.frozen = true; me.model.visible = false; me.guard = 9.0; open(false); mound.scale = Vector3.ONE; hand.visible = false; w.where = "seats"
 	w.look = position + Vector3(0, 0, -0.1); w.look_dist = 14.6; w.dist = 14.6; w.focus = w.look; w.showing = true; w.hud.fade.color.a = 1.0; bird = perch()
 	for k in 4: Sfx.play("dig", -17 + 3 * k, 0.10); await w.soon(0.78 - 0.07 * k)
 	w.hud.fade_to(0.0, 2.2); await w.soon(3.0); stir(0.2); await w.soon(1.0); stir(0.5); await w.soon(0.75); stir(0.9); await w.soon(0.55)
@@ -41,7 +41,7 @@ func rise() -> void:
 	# and the rest of you
 	Sfx.play("soil", 1, 0.03); Sfx.play("rubble", -5, 0.03); Fx.shake(0.95); Fx.hitstop(70); throw(38, 7.0); throw(24, 4.0); Air.shock(position, 0.9); get_tree().call_group("litter", "gust", position, 4.0, 5.0); get_tree().call_group("birds", "scare", position, 16.0); hand.visible = false; open(true)
 	me.model.visible = true; me.go_(Hunter.M.DOWN); me.velocity = Vector3(0, 0, 1.4); await w.soon(1.7); Fx.dust(me.global_position, 6, 1.4); me.stand_up(me.global_position); me.frozen = true; me.facing = Vector3(0, 0, 1); await w.soon(0.9)
-	w.showing = false; w.look = Vector3.INF; me.frozen = false; me.guard = 1.0; w.hud.place_name("The Graveyard", 3.4)
+	w.showing = false; w.look = Vector3.INF; me.frozen = false; me.guard = 1.0; w.hud.place_name("The Graveyard", 3.4); await w.soon(9.0); if w.where == "seats": w.where = ""          # and which part of it
 ## Somebody was sitting on your stone: the nearest raven there is.
 func perch() -> Crow:
 	var all := get_tree().get_nodes_in_group("birds").filter(func(b: Node) -> bool: return b is Crow); if all.is_empty(): return null

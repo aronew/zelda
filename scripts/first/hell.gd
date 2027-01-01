@@ -2,7 +2,7 @@ class_name Hell extends Node3D
 ## Below. Here the game begins, and here you come home to: the one friendly place there is, and nobody in it is an enemy.
 ## It lies in the same world as Lowlight, only far down the map, so that going down and coming up takes no loading (art/levels/hell.py, art/blender/build_hell.py).
 ## What is different down here: fire in the drop instead of mist, smoke at the back, the light painted onto the stone, and a camera that looks less steeply, so that a throne is a throne.
-const FROM := 130.0                # whoever stands further down the map than this is in Hell
+const FROM := 205.0                # whoever stands further down the map than this is in Hell
 const PITCH := deg_to_rad(33.0)
 const FOV := 38.0
 const GLOOM := 0.55                # how much darker it is than painted

@@ -1,13 +1,15 @@
 class_name Lowlight extends Field
-## Hell (hell.gd), and above it the first area: six rooms laid out by the kit's generator (art/levels/area_one.json, rooms 0 to 5), redrawn as ground in art/levels/lowlight.py, and the Hart's court at the end of them.
-## You come out of your own grave in the east and walk through the graveyard into the red leaves. Nobody hurries you. The Hart can be seen from the first grindstone, across the drop, and the way to him is open from the first minute: nothing is locked, no ability is a key.
+## Hell (hell.gd), and above it the first area: nine rooms laid out by the kit's generator (art/levels/area_one.json, rooms 0 to 7 and 9), redrawn as ground in art/levels/lowlight.py, and the Hart's court at the end of them.
+## You come out of your own grave in the east and walk through the graveyard into the red leaves. Nobody hurries you. The Hart can be seen across the drop long before you get to him, and the way to him is open from the first minute: nothing is locked, no ability is a key.
 ## What lies beside that way makes you stronger: teeth, patches for your coat, hearts, somebody who sells and talks. What you put down gets up again when you rest.
 ## How bright and what colour it is goes by where you stand, never by a line you cross: the next place is always already a little here.
 const COLD := {"sun": 0.21, "sky": 0.095, "reach": Vector2(0.80, 0.60), "tint": Color(0.80, 0.86, 1.0)}
 const WARM := {"sun": 0.37, "sky": 0.165, "reach": Vector2(1.02, 0.80), "tint": Color(0.98, 0.90, 0.78)}
 ## How much light a place has, and what colour the dark is in it.
 const MOOD := {"landing": [0.46, Color(1.0, 0.95, 0.95)], "leaf": [0.66, Color(1.04, 0.84, 0.72)], "upper": [0.56, Color(1.0, 0.88, 0.80)], "south": [0.40, Color(0.96, 0.92, 0.94)], "middle": [0.40, Color(0.86, 0.90, 1.02)], "home": [0.86, Color(1.02, 0.92, 0.80)],
-	"roost": [0.50, Color(0.90, 0.80, 1.06)], "top": [0.56, Color(1.10, 0.84, 0.70)], "yard": [0.58, Color(0.78, 1.0, 0.82)], "ring": [0.50, Color(1.06, 0.80, 0.80)], "hart": [0.46, Color(0.86, 0.90, 1.02)], "wait": [0.46, Color(0.78, 0.90, 1.10)], "graves": [0.52, Color(0.66, 0.88, 1.22)], "low": [0.46, Color(0.72, 0.80, 1.24)]}
+	"roost": [0.50, Color(0.90, 0.80, 1.06)], "top": [0.56, Color(1.10, 0.84, 0.70)], "yard": [0.58, Color(0.78, 1.0, 0.82)], "ring": [0.50, Color(1.06, 0.80, 0.80)], "hart": [0.46, Color(0.86, 0.90, 1.02)], "wait": [0.46, Color(0.78, 0.90, 1.10)], "graves": [0.52, Color(0.66, 0.88, 1.22)], "low": [0.46, Color(0.72, 0.80, 1.24)],
+	"seats": [0.42, Color(0.70, 0.80, 1.28)], "better": [0.52, Color(0.64, 0.94, 1.18)], "poor": [0.38, Color(0.84, 0.72, 1.20)]}
+const GRAVES := ["graves", "low", "seats", "better", "poor"]          # all that is graveyard
 const MIST := [Vector3(0.082, 0.100, 0.118), Vector3(0.052, 0.112, 0.168)]
 const NIGHT := [Vector3(0.070, 0.074, 0.084), Vector3(0.046, 0.070, 0.112)]
 const LINING := 2                            # squares in one piece
@@ -43,11 +45,20 @@ var cold_lamps: Array[OmniLight3D] = []
 var hell := Hell.new()                       # where you come from
 var yard := Yard.new()                     # the graveyard, the first place up here
 var grave: Grave                             # yours
-var whom: Node3D                             # who would talk to you: the Tailor, or somebody down there
+var whom: Node3D                             # who would talk to you: the Tailor, or somebody down there, or somebody dead
+var dead: Array[Folk] = []                   # who waits up here
+var loaf: Loaf                               # a head
+var page: Node3D                             # where the words of a stone hang
+var stone_far := 9.0                         # and how far off it is
+var read_ := -1                              # which stone you stand before
 
 func _enter_tree() -> void:
 	Game.place = "lowlight"; Game.entry = ""; Game.leap = false; Game.ember = false; litter_most = 700; super(); hell.read(self); add_child(hell); yard.read(self); add_child(yard)
+	if Game.rest != null and not data.mark.rests.any(func(r: Dictionary) -> bool: return flat(r.at).distance_to(Game.rest) < 4.0): Game.rest = nearest_rest(Game.rest)
 	if Game.rest == null: $Hero.position = flat(data.mark.spawn) if Game.done.has("climbed") else hell.spot(hell.data.mark.spawn)
+## An old save can know a grindstone that has been moved since.
+func nearest_rest(p: Vector3) -> Vector3:
+	var l: Array = data.mark.rests.duplicate(); l.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return flat(a.at).distance_to(p) < flat(b.at).distance_to(p)); return flat(l[0].at) + Vector3(0, 0, 1.35)
 ## You are in Hell.
 func below() -> bool: return ($Hero as Node3D).global_position.z > Hell.FROM
 func ground(p: Vector3) -> float: return hell.ground(p) if p.z > Hell.FROM else super(p)
@@ -81,12 +92,29 @@ func dress() -> void:
 	for c in M.weak: var n := Weak.new(); add_child(n); n.setup(self, c); stuff.append(n)
 	for f in M.finds: if not is_done("found_" + f.id): var n := Find.new(); add_child(n); n.setup(self, f); finds.append(n)
 	var cage := Cage.new(); add_child(cage); cage.setup(self, M.raven); stuff.append(cage); lessons.setup(self); earned_once = Game.teeth > 0
-	jars = Jars.new(); add_child(jars); jars.setup(self, M.jars); trader = Trader.new(); add_child(trader); var home_ := hell.spot(hell.data.mark.stall); M.trader.below = [home_.x, home_.z]; trader.setup(self, M.trader); hell.setup(); grave = Grave.new(); add_child(grave); grave.setup(self, M.grave); stuff.append(grave); yard.setup(); burn_cold(); lay_heap()
+	jars = Jars.new(); add_child(jars); jars.setup(self, M.jars); trader = Trader.new(); add_child(trader); var home_ := hell.spot(hell.data.mark.stall); M.trader.below = [home_.x, home_.z]; trader.setup(self, M.trader); hell.setup(); people(); grave = Grave.new(); add_child(grave); grave.setup(self, M.grave); stuff.append(grave); yard.setup(); burn_cold(); lay_heap()
 	if not is_done("hart"): it = Hart.new(); add_child(it); it.setup(self, flat(M.hart.at)); it.woke.connect(hart_up); it.fell_dead.connect(hart_down); foes.append(it); stand_him()
 	elif not is_done("found_antler"): lay_antler(flat(M.hart.mid))
 	for p: String in Game.patches: if not Game.sewn.has(p) and "--have" in " ".join(OS.get_cmdline_user_args()): var r := Board.room_for(p); if not r.is_empty(): Board.sew(p, r[0], r[1])
 	equip()
 
+## The dead who wait, and a stone to hang words on.
+func people() -> void:
+	page = Node3D.new(); add_child(page)
+	for q: Dictionary in M.dead:
+		var o: Folk = Loaf.new() if q.id == "head" else Lost.new() if q.id == "body" else Waiting.new(); add_child(o); o.call("setup", self, q); dead.append(o); stuff.append(o); if o is Loaf: loaf = o
+func near_dead() -> Folk:
+	var best: Folk = null; if hell.on: return null
+	for o in dead: if o.within and (not best or o.far / o.hears < best.far / best.hears): best = o
+	return best
+## The stone you stand before, if it has anything to say (art/levels/yard.py, READS).
+func stone_at(p: Vector3) -> int:
+	var best := -1; var l := 2.1; if hell.on: return -1
+	for i in yard.data.reads.size(): var q: Array = yard.data.reads[i]; var k := Vector2(p.x - q[0], p.z - q[1] - 0.5).length(); if k < l: l = k; best = i
+	stone_far = l; return best
+func read_it() -> void:
+	if hud.talk.on() and hud.talk.who == page: hud.talk.press(); return
+	var q: Array = yard.data.reads[read_]; page.position = Vector3(q[0], 0, q[1]); hud.talk.say(page, q[3], false, 2.3 if q[2] == "gate" else 1.5, 0.0); mark_done("read_" + q[2]); Sfx.play("hgrind", -22, 0.3)
 func set_group(g: int) -> void: for q in M.groups[g].who: lay(q[0], Vector3(q[1], 0, q[2]), g)
 func begin() -> void:
 	Sfx.loop("drums", -60)
@@ -187,11 +215,12 @@ func secret_near(p: Vector3, far: float) -> Vector3:
 
 # ------------------------------------------------------------------ resting, sewing, buying
 func at_hand() -> bool: return hand != ""
-func hand_word() -> String: return {"coat": "COAT", "buy": "BUY", "talk": "TALK", "next": "NEXT", "down": "DOWN", "up": "UP"}.get(hand, "MEND")
+func hand_word() -> String: return {"coat": "COAT", "buy": "BUY", "talk": "TALK", "read": "READ", "next": "NEXT", "down": "DOWN", "up": "UP"}.get(hand, "MEND")
 func use() -> void:
 	if hand == "coat": open_coat()
 	elif hand == "buy": trader.buy()
 	elif hand == "talk": whom.answer()
+	elif hand == "read": read_it()
 	elif hand == "next": hud.talk.press()
 	elif hand == "down": go_down()
 	elif hand == "up": go_up()
@@ -201,12 +230,16 @@ func open_coat(fresh := "") -> void:
 func whats_near(p: Vector3) -> void:
 	hand = ""; whom = null; if hell.playing and hud.talk.on(): hand = "next"; return
 	if not at_ease(): return
+	var thirsty: bool = not hell.on and me.blood >= Hunter.GULP and me.hp < me.hearts and not hud.talk.on() and not stones.any(func(s: Whetstone) -> bool: return s.here(p) or s.at_crack(p))
 	if not trader.near_.is_empty(): hand = "buy"
 	elif trader.within: hand = "talk"; whom = trader
 	elif hell.near_one(): hand = "talk"; whom = hell.near_one()
+	elif thirsty: pass          # whoever could do with a drink gets one first. The dead can wait
+	elif near_dead() and not (stone_at(p) >= 0 and stone_far < near_dead().far): hand = "talk"; whom = near_dead()
 	elif stones.any(func(s: Whetstone) -> bool: return s.at_crack(p)): hand = "down"
 	elif stones.any(func(s: Whetstone) -> bool: return s.here(p)): hand = "coat"
 	elif hell.on and is_done("climbed") and p.distance_to(hell.spot(hell.data.mark.gate)) < 2.0: hand = "up"
+	elif stone_at(p) >= 0: hand = "read"; read_ = stone_at(p)
 func rest_at(o: Whetstone) -> void:
 	var down := alive().size() < pack.size(); me.frozen = true; if not hell.on: set_rest(keep(o.position + Vector3(0, 0, 1.35), 0.7))
 	hud.fade_to(1.0, 0.8); await soon(1.7)
@@ -312,7 +345,7 @@ func slayer() -> String:
 	if hunting(): return "hart"
 	var o: Creature = hitter if is_instance_valid(hitter) else null
 	if culprit == "": for q: Small in pack: if q.up() and (q is Wick or q is Hermit) and (not o or not (o is Wick or o is Hermit) or q.global_position.distance_to(me.global_position) < o.global_position.distance_to(me.global_position)): o = q          # a shot
-	return "wick" if o is Wick else "burr" if o is Burr else "mock" if o is Mock else "hermit" if o is Hermit else ""
+	return "sow" if o is Sow else "wick" if o is Wick else "burr" if o is Burr else "mock" if o is Mock else "hermit" if o is Hermit else ""
 ## Up again at the last stone you struck. Only the first fall of all lands you before the throne once more.
 func come_back() -> void:
 	over = false; loud = 0.0; clock = 0.0; var home_ := not is_done("fell"); mark_done("fell"); put_me(hell.spot(hell.data.mark.land) if home_ else wake()); all_back(); lay_heap()
@@ -362,6 +395,10 @@ func view(p: Vector3) -> Array:
 	var v := view_of(p); return v if v else super(p)
 func view_of(p: Vector3) -> Array:
 	if glance_t > 0.0: return [((glance - p) * 0.52).limit_length(9.8) * smoothstep(0.0, 1.0, glance_t), calm + 7.6 * smoothstep(0.0, 1.0, glance_t), 1.5]
+	# half a chapel on a rock: from the stones in the rift you see all of it
+	var c := p - yard.chapel; var far_ := smoothstep(13.0, 16.5, c.z) * (1.0 - smoothstep(25.0, 29.0, c.z)) * (1.0 - smoothstep(12.0, 18.0, absf(c.x))); var at_ := smoothstep(0.0, 1.5, c.z) * (1.0 - smoothstep(8.0, 11.0, c.z)) * (1.0 - smoothstep(7.0, 10.0, absf(c.x)))
+	if far_ > 0.02: return [Vector3(-c.x * 0.45, 0, -10.0) * far_, lerpf(calm, 33.0, far_), 1.3]
+	if at_ > 0.02: return [Vector3(-c.x * 0.5, 0, -2.4) * at_, lerpf(calm, 23.0, at_), 1.6]
 	var q := p - trader.position; if q.z < 0.8 or q.z > 10.0 or absf(q.x) > 9.0: return []
 	var k := (1.0 - smoothstep(5.0, 10.0, q.z)) * (1.0 - smoothstep(6.0, 9.0, absf(q.x))); return [Vector3(-q.x * 0.66, 0, 2.5 - q.z) * k, lerpf(calm, 18.2, k), 2.0]
 
@@ -392,7 +429,7 @@ func _process(d: float) -> void:
 func colour(p: Vector3, _d: float) -> void:
 	var sum := 0.0; var b := 0.0; var c := Vector3.ZERO; var graves := 0.0
 	for q in M.places:
-		var z: Array = q.zone; var l := Vector2(maxf(0.0, maxf(z[0] - p.x, p.x - z[2])), maxf(0.0, maxf(z[1] - p.z, p.z - z[3]))).length(); if q.id in ["graves", "low"]: graves = maxf(graves, 1.0 - smoothstep(0.0, 42.0, l))
+		var z: Array = q.zone; var l := Vector2(maxf(0.0, maxf(z[0] - p.x, p.x - z[2])), maxf(0.0, maxf(z[1] - p.z, p.z - z[3]))).length(); if q.id in GRAVES: graves = maxf(graves, 1.0 - smoothstep(0.0, 42.0, l))
 		var k := pow(maxf(0.0, 1.0 - l / 13.0), 2.0) + 1e-5; var m: Array = MOOD[q.id]; sum += k; b += k * float(m[0]); c += Vector3(m[1].r, m[1].g, m[1].b) * k
 	b /= sum; c /= sum; var own := Color(c.x, c.y, c.z).lerp(MOOD.graves[1], graves * 0.85); var warm := (WARM.tint as Color) * Color.WHITE.lerp(own, 0.35); var k := b * (1.0 - 0.6 * graves)
 	sun.light_energy = lerpf(COLD.sun, WARM.sun, b); sun.light_color = ((COLD.tint as Color) * own).lerp(warm, k); sun.light_color.a = 1.0; env.ambient_light_energy = lerpf(COLD.sky, WARM.sky, b); light_r = COLD.reach.lerp(WARM.reach, b)

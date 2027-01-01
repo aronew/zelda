@@ -1,6 +1,6 @@
 class_name Devil extends Folk
 ## He has not got up from that chair for nine hundred years. He is bored, he is not your enemy, and none of it was his idea.
-const KILLED := {"burr": "A bush. You were beaten by a bush. I am telling everybody.", "wick": "It has no arms. No arms! What is your excuse?", "mock": "A bird sat on you, and you died of it. Poultry in motion.", "hermit": "A statue. It cannot even walk. You had to go to it.", "hart": "The Hart? Ooh. That must have hart.", "": "You tripped. Nobody pushed you. I looked, I wanted to thank them."}
+const KILLED := {"sow": "A pig with a spade. She was only doing her job. You were it.", "burr": "A bush. You were beaten by a bush. I am telling everybody.", "wick": "It has no arms. No arms! What is your excuse?", "mock": "A bird sat on you, and you died of it. Poultry in motion.", "hermit": "A statue. It cannot even walk. You had to go to it.", "hart": "The Hart? Ooh. That must have hart.", "": "You tripped. Nobody pushed you. I looked, I wanted to thank them."}
 var drum := 0.0                    # his fingers
 var beat := -1
 var blink := 2.0
@@ -19,12 +19,14 @@ func tells() -> Dictionary: return {
 	"hart": ["You put the Hart down? He brought the dead to my door for three hundred years. Never spilled one.", "You were the only delivery he could not finish. It ate him up.", "He is sitting over there now. Be nice. He is going through something."],
 	"who": ["There were five of them. One for each time. Somebody up there is very well organised.", "One of the five began it. The others only wanted to go home."],
 	"gate": ["That gate stays shut. Behind it is the old part. It still burns. Nobody pays for it, it just burns.", "We used to need all of it. Now look at the place. Dead in here."],
+	"queue": ["There is a queue? At the back door? Still?", "Tell them five minutes. That has always worked."],
 	"teeth": ["You walk about with a bag of teeth. I live in Hell, and I find that odd.", "Have you looked at them? They are yours. Every time they did it, some of you stayed up there.", "And you pay the Tailor with them. Other people pay through the nose."]}
 func true_now(id: String) -> bool:
 	match id:
 		"fell": return Game.deaths > 0
 		"hart": return w.is_done("hart")
 		"who": return w.is_done("climbed")
+		"queue": return w.is_done("said_q1_next") or w.is_done("read_gate")
 		"teeth": return w.is_done("climbed") and Game.teeth > 0
 	return true
 func idles() -> Array: return [["Still here? Careful. I might start to like you."], ["In the evenings I drum my fingers. It is that or knitting."], ["Never sit down in a chair like this. Good view, bad pay, and you would not believe the hours."], ["There used to be screaming. Now there is a queue. And they call me cruel."], ["Go up, stay down, suit yourself. The Tailor certainly will."], ["The way down here is paved with good intentions, they say. Look at it. It is cracks."]]

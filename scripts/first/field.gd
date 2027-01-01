@@ -3,7 +3,7 @@ class_name Field extends Area
 ## first.gd makes two practice fights of it, lowlight.gd the first area of the world.
 const NEAR := 16.0
 const NEAR_SMALL := 17.4
-static var kinds := {"wick": Wick, "burr": Burr, "mock": Mock, "hermit": Hermit}
+static var kinds := {"wick": Wick, "burr": Burr, "mock": Mock, "sow": Sow, "hermit": Hermit}
 var foes: Array[Creature] = []               # everything that can be hit
 var pack: Array[Small] = []                  # the small ones
 var home := 0                                # lights that are out

@@ -17,6 +17,7 @@ var w: Lowlight
 var data: Dictionary
 var seen_: PackedByteArray; var ew := 0; var eh := 0; var eq := 4.0
 var fires: Array[Vector3] = []
+var chapel := Vector3.ZERO
 
 func read(w_: Lowlight) -> void:
 	w = w_; data = JSON.parse_string(FileAccess.get_file_as_string("res://assets/models/yard.json")); position = Vector3(data.at[0], 0, data.at[1]); seen_ = Marshalls.base64_to_raw(data.field); data.erase("field"); eq = data.q; ew = int(data.size[0] * eq); eh = int(data.size[1] * eq)
@@ -43,6 +44,8 @@ func many(mesh: Mesh, n: int, mat: Material = null) -> MultiMesh:
 	add_child(i); i.top_level = true; i.global_transform = Transform3D.IDENTITY; return m
 func stones() -> void:
 	var lib: Node3D = load("res://assets/models/stones.glb").instantiate()
+	var at_ := func(k: String) -> Vector3: var q: Array = data.stones[k][0]; return Vector3(q[0], 0, q[1])
+	chapel = at_.call("chapel"); var g: Vector3 = at_.call("gate"); letters(g + Vector3(-0.03, 2.20, 0.34), "HELL", 74, 0.05); letters(g + Vector3(0.0, 1.95, 0.32), "BACK IN", 34, 0.05); letters(g + Vector3(-0.02, 1.80, 0.32), "FIVE MINUTES", 32, 0.05)
 	for kind: String in data.stones:
 		var mesh: Mesh = (lib.get_node(kind) as MeshInstance3D).mesh; var by := {}
 		for q: Array in data.stones[kind]: var k := Vector2i(int(q[0] / CHUNK), int(q[1] / CHUNK)); if not by.has(k): by[k] = []
@@ -51,6 +54,8 @@ func stones() -> void:
 			var l: Array = by[k]; var m := many(mesh, l.size())
 			for i in l.size(): var q: Array = l[i]; m.set_instance_transform(i, Transform3D(Basis(Vector3.UP, q[2]) * Basis(Vector3.BACK, q[3]) * Basis(Vector3.RIGHT, q[4]) * Basis.from_scale(Vector3.ONE * q[5]), Vector3(q[0], 0, q[1]))); m.set_instance_color(i, Color(q[6], q[7], q[8])); m.set_instance_custom_data(i, Color(q[9], q[10], q[11], q[12]))
 	lib.free(); data.erase("stones")
+func letters(p: Vector3, s: String, big: int, tilt: float) -> void:
+	var l := Label3D.new(); l.text = s; l.font = load("res://assets/fonts/title.woff2"); l.font_size = big; l.pixel_size = 0.0042; l.modulate = Color("#e8d3a2"); l.outline_modulate = Color("#0d0b0a"); l.outline_size = 10; l.double_sided = false; l.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS; add_child(l); l.global_position = p; l.rotation = Vector3(-0.12, 0, tilt)
 ## Fog is a few sheets over each other (shaders/fog.gdshader). Hell has some of it too.
 static func sheets(on: Node3D, map: Texture2D, at: Vector4, up: Array, strong: float) -> void:
 	for i in up.size():

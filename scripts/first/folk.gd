@@ -1,5 +1,5 @@
 class_name Folk extends Thing
-## Somebody who lives in Hell. Each of them has things to tell, in an order, each once and only while it is true, and after that whatever comes to mind.
+## Somebody who lives in Hell, or is dead and waits up here. Each of them has things to tell, in an order, each once and only while it is true, and after that whatever comes to mind.
 ## The first thing is said in passing, by itself. For the rest you press a key. Whoever is struck has something to say about that too.
 var who := ""
 var man: Node3D                    # the balloon hangs on him
@@ -18,6 +18,7 @@ var within := false
 var telling := ""
 var talk := 0
 var hurt_ := 0
+var upstairs := false              # up here among the graves, not down there
 
 func tells() -> Dictionary: return {}
 func idles() -> Array: return [["..."]]
@@ -26,7 +27,7 @@ func true_now(_id: String) -> bool: return true
 func act(_dt: float) -> void: pass        # what he does all day
 
 func place(w_: Lowlight, model: Node3D, at: Array, yaw := 0.0) -> void:
-	w = w_; position = w.hell.spot(at); spot = position; man = model; Folk.loose(man)
+	w = w_; position = w.flat(at) if upstairs else w.hell.spot(at); spot = position; man = model; Folk.loose(man)
 	add_child(man); man.transform = Transform3D(); rotation.y = yaw; man.visible = true; mats = Fx.own_materials(man, 0.0); for n: Node in man.find_children("*", "Node3D", true, false): parts[String(n.name)] = n
 	for m: MeshInstance3D in man.find_children("*", "MeshInstance3D", true, false): m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 ## Out of the model file, and nobody's any more.
@@ -51,7 +52,8 @@ func ouch(_dir: Vector3, _great: bool) -> void:
 	if ouches().is_empty() or w.hell.playing or talks(): return
 	say([ouches()[hurt_ % ouches().size()]]); hurt_ += 1
 func _process(dt: float) -> void:
-	if not w or not w.me or not w.hell.on: return
+	if not w or not w.me or w.hell.on == upstairs: return
+	if upstairs: visible = w.me.global_position.distance_squared_to(position) < 1100.0; if not visible: within = false; far = 99.0; if who != "head": return
 	t += dt; flash = maxf(0.0, flash - dt * 5.0); for m in mats: m.set_shader_parameter("flash", flash)
 	var p := w.me.global_position; far = Vector2(p.x - spot.x, p.z - spot.z).length(); within = far < hears and w.at_ease() and not w.hell.playing; var b: Talk = w.hud.talk
 	if telling != "" and mine() and b.at >= b.lines.size() - 1: w.mark_done("said_%s_%s" % [who, telling]); telling = ""

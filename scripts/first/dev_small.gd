@@ -66,10 +66,10 @@ func poses() -> void:
 	w.pack.clear(); w.foes.clear(); w.quiet = true; w.act_t = -9.0
 	for n in list.split(","):
 		var at := Vector3(26.0, 0, 43.0); me.global_position = at + Vector3(0.6, 0, 6.2); var q: Small = w.lay(n, at, 3); q.facing = Vector3(-0.5, 0, 0.9).normalized(); q.model.rotation.y = atan2(q.facing.x, q.facing.z)
-		var was_ := ""; var clock_ := 0.0; var steps := {"free": [0.4], "rise": [0.2, 0.6], "hold": [0.3], "stroll": [0.3, 0.6], "trot": [0.4, 0.8], "swell": [0.2, 0.7], "spit": [0.1, 0.4], "spent": [0.5, 1.2], "coil": [0.3, 0.9], "roll": [0.35], "dizzy": [0.5, 1.6], "hang": [0.5], "drop": [0.4, 0.85], "stuck": [0.3, 1.0], "hop": [0.4], "wake": [0.6, 1.1, 1.6], "walk": [0.6], "raise": [0.7], "turn": [0.9, 2.0], "sit": [0.9], "knocked": [0.4, 1.2]}
+		var was_ := ""; var clock_ := 0.0; var steps := {"free": [0.4], "rise": [0.2, 0.6], "hold": [0.3], "stroll": [0.3, 0.6], "trot": [0.4, 0.8], "swell": [0.2, 0.7], "spit": [0.1, 0.4], "spent": [0.5, 1.2], "coil": [0.3, 0.9], "roll": [0.35], "dizzy": [0.5, 1.6], "hang": [0.5], "drop": [0.4, 0.85], "stuck": [0.3, 1.0], "hop": [0.4], "wake": [0.6, 1.1, 1.6], "walk": [0.6], "raise": [0.7], "turn": [0.9, 2.0], "sit": [0.9], "knocked": [0.4, 1.2], "heave": [0.15, 0.3, 0.6, 1.0], "slam": [0.1, 0.16, 0.22, 0.3]}; var back := 9.0 if n == "sow" else 7.5
 		w.fighting = true; var looked := 0.0; shots.clear()
 		for f in 60 * 13:
-			await get_tree().physics_frame; w.beat(1.0 / 60.0); w.focus = q.global_position + Vector3(0, 0, 0.6); w.dist = 7.5; w.aim_camera(w.focus, 7.5, 1.0, 60.0); w.lit_round(); clock_ += 1.0 / 60.0
+			await get_tree().physics_frame; w.beat(1.0 / 60.0); w.focus = q.global_position + Vector3(0, 0, 0.6 if n != "sow" else -0.6); w.dist = back; w.aim_camera(w.focus, back, 1.0, 60.0); w.lit_round(); clock_ += 1.0 / 60.0
 			if q.asleep and q.delay <= 0.0 and q.heed > 0.55 and looked == 0.0: looked = 1.0; await pic(n + "_looks")
 			if q.named() != was_: was_ = q.named(); clock_ = 0.0
 			for k: float in steps.get(was_, []): if absf(clock_ - k) < 0.009: await pic("%s_%s%02d" % [n, was_, roundi(k * 10)])
@@ -158,6 +158,10 @@ func dodge(v: Vector3, l: float) -> void:
 				var to: Vector3 = p - q.global_position; var key := "%d_%d" % [q.get_instance_id(), q.bounces + 10 * roundi(q.t * 0.0)]
 				if to.length() < (2.9 if sharp else 3.6) and to.normalized().dot(q.road) > 0.86 and seen.get(key, -9.0) < T - 1.0:
 					seen[key] = T; if sharp or randf() < 0.72: me.bot_move = -q.road if sharp else (Vector3(-q.road.z, 0, q.road.x) * side).normalized(); me.press_dash(); return
+			# out from under the spade: right through her, or round to her side
+			if q is Sow and (q.state == Sow.S.HEAVE and q.t > Sow.TUNE.heave - (0.04 if sharp else 0.13) or q.state == Sow.S.SLAM and q.t < 0.1) and p.distance_to(q.global_position) < Sow.TUNE.reach + 1.0:
+				var key := "s%d_%d" % [q.get_instance_id(), int(T * 0.7)]; if not seen.has(key): seen[key] = true; if sharp or randf() < 0.75: me.bot_move = (q.global_position - p).normalized(); me.press_dash()
+				return
 			if q is Mock and q.state == Mock.S.DROP and p.distance_to(q.spot) < 1.6 and q.t > Mock.TUNE.drop - (0.25 if sharp else 0.48):
 				if seen.get(q, -9.0) < T - 0.6: seen[q] = T; if sharp or randf() < 0.8: me.bot_move = (p - q.spot).normalized() if p.distance_to(q.spot) > 0.2 and w.ground(p + (p - q.spot).normalized() * 3.0) > 0.4 else inward(p); me.press_dash(); return
 	bolts_dodge()

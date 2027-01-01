@@ -9,10 +9,17 @@ from shapely.ops import unary_union
 from scipy.spatial import Voronoi
 from scipy.ndimage import gaussian_filter
 import lowlight as P, yard as Y
-OUT = os.path.join(HERE, "../../assets"); PX = 20; R = random.Random(17); YD = P.YARD; way, field, rift, rest, deck = (YD[k] for k in ("way", "field", "rift", "rest", "deck")); X0, Z0, x1, z1 = [math.floor(field.bounds[0])-1, math.floor(field.bounds[1])-1, math.ceil(field.bounds[2])+1, math.ceil(field.bounds[3])+1]; W, D = x1-X0, z1-Z0
+OUT = os.path.join(HERE, "../../assets"); PX = 16; R = random.Random(17); YD = P.YARD; way, field, rift, rest, deck = (YD[k] for k in ("way", "field", "rift", "rest", "deck")); X0, Z0, x1, z1 = [math.floor(field.bounds[0])-1, math.floor(field.bounds[1])-1, math.ceil(field.bounds[2])+1, math.ceil(field.bounds[3])+1]; W, D = x1-X0, z1-Z0
 SIZE = {k: v for k, v in json.load(open(os.path.join(HERE, "stones.json"))).items()}; pieces = Y.pieces; [shapely.prepare(g) for g in (way, field, rift, rest)]
 inw = lambda x, z: bool(shapely.contains_xy(way, x, z))
-edge_w, edge_f, edge_r = way.boundary, field.boundary, rift.boundary
+MORE = W*D/(116*137)                                                      # so much more ground there is now than when the numbers below were found
+# who lies where: the cheap seats are wood and crooked, the better end is stone, straight and fenced in, and the poor have what was left over
+FAVOUR = {"seats": {"wood": 4, "post": 2.2, "cross": 2, "shard": 1.5, "broken": 2.2, "obelisk": .12, "pillar": .1, "celtic": .3, "gothic": .4, "tomb": .2, "chain": .2, "fence": .25, "leancross": 1.8}, "better": {"tomb": 4, "obelisk": 2.4, "pillar": 2.2, "celtic": 2.4, "gothic": 2.6, "round": 1.6, "chain": 3, "fence": 3.4, "spire": 2.4, "wood": 0, "post": .25, "broken": .25, "shard": .25, "leancross": .3, "rubble": .4, "rubbleb": .4, "skulls": .2},
+    "poor": {"wood": 7, "post": 3, "shard": 2, "skulls": 5, "rubble": 1.6, "obelisk": .1, "pillar": .1, "celtic": .08, "bigcross": .5, "leancross": 1.8, "tomb": .1, "gothic": .2, "fence": .1, "chain": .1, "tree": 2.4, "spire": .2, "flat": .3}}
+CROOKED = {"seats": 1.35, "better": .30, "poor": 1.75}
+_parts = [(k, g.bounds) for k, g in Y.PART.items()]
+def part(x, z): return next((k for k, (a, b, c, d) in _parts if a <= x < c and b <= z < d), "old")
+edge_w, edge_f, edge_r = way.boundary, field.boundary, rift.boundary; [shapely.prepare(g) for g in (edge_w, edge_f, edge_r)]
 
 # ---------------------------------------------------------------- where things stand
 put_ = []; grid = {}; urns = []; graves = []; eyes = []; walls = []
@@ -23,31 +30,49 @@ def clash(x, z, r):
                 if math.hypot(a-x, b-z) < r+q: return True
     return False
 def reserve(x, z, r): grid.setdefault((int(x//3), int(z//3)), []).append((x, z, r))
+RQ = 12; _w = np.zeros((D*RQ, W*RQ), np.uint8)                              # the way as a picture: asked many thousand times
+for g_ in pieces(way): m_ = np.zeros_like(_w); cv2.fillPoly(m_, [np.round((np.array(c)-(X0, Z0))*RQ).astype(np.int32) for c in [g_.exterior.coords, *[h.coords for h in g_.interiors]]], 1); _w |= m_
+_n = np.where(_w > 0, np.arange(D*RQ)[:, None], -10**6); _n = np.maximum.accumulate(_n, 0)
+from scipy import ndimage as _nd
+_sd = {}
+def far(g, x, z):
+    """How far it is from so many points to a piece of ground, and below nought how deep they are in it. Read off a picture of it: to a hand's breadth, and a hundred times as quick as asking the outline."""
+    if id(g) not in _sd:
+        m = np.zeros(((D+8)*RQ, (W+8)*RQ), np.uint8)
+        for p_ in pieces(g): u = np.zeros_like(m); cv2.fillPoly(u, [np.round((np.array(c)-(X0-4, Z0-4))*RQ).astype(np.int32) for c in [p_.exterior.coords, *[h.coords for h in p_.interiors]]], 1); m |= u
+        _sd[id(g)] = ((_nd.distance_transform_edt(m == 0)-_nd.distance_transform_edt(m > 0))/RQ).astype(np.float32)
+    return cv2.remap(_sd[id(g)], ((np.asarray(x, np.float32)-X0+4)*RQ).reshape(-1, 1), ((np.asarray(z, np.float32)-Z0+4)*RQ).reshape(-1, 1), cv2.INTER_LINEAR).reshape(np.shape(x)) if np.size(x) < 30000 else _nd.map_coordinates(_sd[id(g)], [(np.asarray(z)-Z0+4)*RQ, (np.asarray(x)-X0+4)*RQ], order=1, mode="nearest")
 def north(x, z):
     """How far it is from here to open ground behind this spot, seen from the camera: what stands here must not hide it."""
-    for k in range(1, 26):
-        t = k*.25
-        if inw(x, z-t): return t
-    return 99.0
+    j, i = int((z-Z0)*RQ)-2, int((x-X0)*RQ)
+    if not (0 <= j < D*RQ and 0 <= i < W*RQ): return 99.0
+    t = (j+2-_n[j, i])/RQ; return t if t < 6.3 else 99.0
 def tallest(x, z): return (north(x, z)+.75)/1.25
 def put(kind, x, z, yaw=None, lean=None, tilt=0.0, s=1.0, tight=.80, force=False, r=None):
     hw, hd, h = SIZE[kind]; r = r if r is not None else (.62*max(hw, hd)+.38*min(hw, hd))*s*tight
     if not force:
         p = Point(x, z)
         if not field.contains(p) or way.contains(p) or edge_f.distance(p) < min(.5, hd*s) or edge_w.distance(p) < hd*s*.80 or h*s > tallest(x, z)+.02 or clash(x, z, r): return False
-    yaw = R.uniform(-.34, .34) if yaw is None else yaw; lean = R.gauss(0, .15 if kind in ("post", "tall", "shard", "wood") else .10) if lean is None else lean; reserve(x, z, r); put_.append([kind, x, z, yaw, lean, tilt, s]); return True
+    cr = CROOKED.get(part(x, z), 1); yaw = R.uniform(-.34, .34)*cr if yaw is None else yaw; lean = R.gauss(0, .15 if kind in ("post", "tall", "shard", "wood") else .10)*cr if lean is None else lean; reserve(x, z, r); put_.append([kind, x, z, yaw, lean, tilt, s]); return True
 STANDS = ["round", "low", "gothic", "shoulder", "square", "broken", "two", "post", "shard", "tall", "cross", "ring", "wood", "spire"]; LOWS = ["low", "broken", "rubble", "rubbleb", "flat", "wallb", "wall", "skulls", "round", "tomb"]
-def pick(cap, among, weights=None): q = [(k, w) for k, w in zip(among, weights or [1]*len(among)) if SIZE[k][2] <= cap]; return R.choices([k for k, _ in q], [w for _, w in q])[0] if q else None
+def pick(cap, among, weights, x, z): f = FAVOUR.get(part(x, z), {}); q = [(k, w*f.get(k, 1)) for k, w in zip(among, weights) if SIZE[k][2] <= cap and w*f.get(k, 1) > 0]; return R.choices([k for k, _ in q], [w for _, w in q])[0] if q else None
 def fire(kind, x, z, s=1.0, force=False):
     if not put(kind, x, z, R.uniform(-.2, .2), R.gauss(0, .02), 0, s, 1.0, force): return False
     urns.append([x, z, (SIZE[kind][2]-.06)*s, s*R.uniform(.92, 1.12)]); return True
-for x, z, r in [(*l["at"], .7) for l in P.LAMPS if Y.ZONE.contains(Point(l["at"]))]: reserve(x, z, r)
+for x, z, r in [(*l["at"], .7) for l in P.LAMPS if Y.ZONE.contains(Point(l["at"]))]+[(P.GATE["at"][0]+dx, P.GATE["at"][1]+dz, 1.1) for dx in (-1.6, 0, 1.6) for dz in (-1.4, -.2)]+[(266.4+dx, z, 1.3) for dx in (-6, -4, -2, 0, 2, 4, 6) for z in (125.8, 127.6)]: reserve(x, z, r)
 # the ones that make the picture: where you come out, at every turn of the way, and at the bridge
-BY_HAND = [("bigcross", 250.4, 80.2, .12, .03, 1.0), ("obelisk", 246.0, 79.0, -.10, .02, 1.0), ("leancross", 261.4, 88.6, -.25, 0, 1.0), ("celtic", 260.6, 93.4, -.12, 0, 1.0), ("pillar", 234.2, 82.2, .16, 0, 1.0), ("obelisk", 227.0, 80.2, .14, -.03, .95), ("bigcross", 212.8, 84.6, -.12, .05, .96), ("pillar", 200.4, 84.2, .10, 0, 1.0),
-    ("leancross", 206.4, 83.0, .16, 0, .92), ("celtic", 194.6, 84.4, .14, 0, 1.0), ("obelisk", 224.6, 54.0, -.10, .02, .9), ("leancross", 212.2, 52.0, .12, 0, .95), ("bigcross", 194.6, 42.0, .20, .04, .9), ("celtic", 200.0, 30.6, -.1, 0, 1.0), ("obelisk", 190.2, 27.6, .10, -.02, .95), ("bigcross", 214.0, 28.6, -.12, -.04, 1.0), ("pillar", 226.4, 28.2, .12, 0, 1.0), ("leancross", 234.6, 32.4, -.14, 0, .95), ("bigcross", 245.6, 33.0, .10, .05, .95), ("obelisk", 173.6, 34.6, -.1, 0, .9)]
+BY_HAND = [("obelisk", 246.0, 79.0, -.10, .02, 1.0), ("pillar", 234.2, 82.2, .16, 0, 1.0), ("obelisk", 227.0, 80.2, .14, -.03, .95), ("bigcross", 212.8, 84.6, -.12, .05, .96), ("pillar", 200.4, 84.2, .10, 0, 1.0),
+    ("leancross", 206.4, 83.0, .16, 0, .92), ("celtic", 194.6, 84.4, .14, 0, 1.0), ("obelisk", 224.6, 54.0, -.10, .02, .9), ("leancross", 212.2, 52.0, .12, 0, .95), ("bigcross", 194.6, 42.0, .20, .04, .9), ("celtic", 200.0, 30.6, -.1, 0, 1.0), ("obelisk", 190.2, 27.6, .10, -.02, .95), ("bigcross", 214.0, 28.6, -.12, -.04, 1.0), ("pillar", 226.4, 28.2, .12, 0, 1.0), ("leancross", 234.6, 32.4, -.14, 0, .95), ("bigcross", 245.6, 33.0, .10, .05, .95), ("obelisk", 173.6, 34.6, -.1, 0, .9),
+    # the cheap seats
+    ("leancross", 346.8, 140.6, .14, 0, 1.0), ("tree", 358.6, 141.2, -.2, 0, .95), ("leancross", 332.4, 141.6, -.16, 0, .95), ("bigcross", 308.8, 130.4, .14, .07, .95), ("leancross", 323.8, 129.2, -.14, 0, 1.0), ("bigcross", 294.0, 143.0, .12, -.06, .92), ("leancross", 277.4, 143.4, .2, 0, .9), ("tree", 302.0, 144.0, .3, 0, .85),
+    # the better end
+    ("obelisk", 314.6, 90.8, 0, 0, 1.0), ("obelisk", 329.0, 91.4, 0, 0, 1.0), ("celtic", 332.6, 97.2, -.1, 0, 1.0), ("pillar", 309.6, 96.0, .06, 0, 1.0), ("bigcross", 303.6, 94.8, 0, 0, 1.0), ("obelisk", 287.6, 97.0, .05, 0, .95), ("celtic", 281.6, 98.2, .1, 0, 1.0), ("bigcross", 285.4, 74.4, .06, 0, 1.0), ("celtic", 298.2, 74.6, -.08, 0, 1.0), ("obelisk", 315.4, 70.6, 0, 0, 1.0), ("bigcross", 329.0, 70.6, 0, 0, 1.0), ("pillar", 336.4, 77.8, 0, 0, 1.0), ("obelisk", 344.2, 73.6, 0, 0, .95), ("bigcross", 349.6, 73.0, 0, 0, 1.0), ("obelisk", 356.0, 74.6, 0, 0, .95), ("celtic", 340.0, 100.0, 0, 0, 1.0),
+    # the poor
+    ("leancross", 213.6, 131.8, .2, 0, .95), ("tree", 230.4, 130.4, .2, 0, .95), ("leancross", 246.4, 132.4, -.2, 0, .9), ("tree", 194.4, 129.4, -.3, 0, .9), ("leancross", 206.0, 134.0, -.2, 0, .9), ("tree", 236.4, 143.6, .1, 0, .85), ("leancross", 217.4, 157.6, .15, 0, .9), ("leancross", 192.4, 151.6, .2, 0, .95), ("tree", 213.8, 144.8, 0, 0, .85)]
+wide, deep = way.buffer(.75), field.buffer(-.9); shapely.prepare(wide); shapely.prepare(deep)
 for c in P.COVERS:                                                       # the leaves over a hiding place hang on something: a trunk in front of it, among the graves
     if Y.ZONE.contains(Point(c["zone"][:2])):
-        q = min((Point(c["zone"][0]+dx*.3, z*.25) for dx in range(-9, 10) for z in range(int(4*(c["zone"][1]+3)), int(4*(c["zone"][1]+10)))), key=lambda p: 99 if way.buffer(.75).contains(p) or not field.buffer(-.9).contains(p) else abs(p.x-c["zone"][0]-.6)+abs(p.y-c["zone"][1]-8.6))
+        q = min((Point(c["zone"][0]+dx*.3, z*.25) for dx in range(-9, 10) for z in range(int(4*(c["zone"][1]+3)), int(4*(c["zone"][1]+10)))), key=lambda p: 99 if wide.contains(p) or not deep.contains(p) else abs(p.x-c["zone"][0]-.6)+abs(p.y-c["zone"][1]-8.6))
         put("trunk", q.x, q.y, .2, 0, 0, 1.0, 1.0, True, 1.0); print("trunk", round(q.x, 1), round(q.y, 1))
 for k, x, z, yaw, lean, s in BY_HAND:
     best = None
@@ -56,6 +81,8 @@ for k, x, z, yaw, lean, s in BY_HAND:
         if field.contains(Point(u, v)) and edge_w.distance(Point(u, v)) > hd*s+.12 and not inw(u, v) and edge_f.distance(Point(u, v)) > .8 and h*s <= tallest(u, v) and not clash(u, v, hw*s*.9): best = (u, v); break
     if best: put(k, *best, yaw, lean, 0, s, 1.0, True, SIZE[k][0]*s*.9)
     else: print("no room for", k, x, z)
+for k, x, z in (("chapel", 266.4, 127.4), ("gate", P.GATE["at"][0], P.GATE["at"][1])): put(k, x, z, 0, 0, 0, 1.0, 1.0, True, SIZE[k][0]*.8)          # the two that everything else has to make room for
+reads = []
 def border(step=1.0):
     """Along the way: points just beside it, and which way the way lies."""
     for g in pieces(way):
@@ -68,14 +95,24 @@ def border(step=1.0):
                 for s in (1, -1):
                     if rest.contains(Point(a.x+m[0]*.4*s, a.y+m[1]*.4*s)): yield a.x, a.y, m*s; break
 B = list(border(.5)); gap_ = [Point(g.interpolate(.5, normalized=True)) for g in YD["gaps"]]; near_gap = lambda x, z: any(g.distance(Point(x, z)) < 3.4 for g in gap_)
+for q in P.READS:                                                        # what can be read stands with its face to the way, and a candle on it
+    best = None
+    for x, z, m in B:
+        l = math.dist((x, z), q["at"])
+        if l > 8.5 or m[1] > -.45: continue
+        for o in (.62, .85, 1.15):
+            u, v = x+m[0]*.3, z-o
+            if field.contains(Point(u, v)) and edge_f.distance(Point(u, v)) > .55 and not inw(u, v) and edge_w.distance(Point(u, v)) > .40 and not clash(u, v, .95) and 2.05 <= tallest(u, v)+.6 and (best is None or l+o < best[0]): best = (l+o, u, v)
+    if best: put("read", *best[1:], R.uniform(-.08, .08), R.uniform(-.03, .03), 0, 1.0, 1.0, True, .95); urns.append([best[1]+.10, best[2], 1.92, .40]); reads.append([round(best[1], 2), round(best[2], 2), q["id"], q["says"]])
+    else: print("no room to read", q["id"])
 last = []                                                                # fires: beside the way, a good walk apart
 for x, z, m in sorted(B, key=lambda q: R.random()):
-    if any(math.hypot(x-a, z-b) < 6.6 for a, b in last) or near_gap(x, z): continue
+    if any(math.hypot(x-a, z-b) < {"poor": 8.6, "better": 5.8}.get(part(x, z), 6.6) for a, b in last) or near_gap(x, z): continue
     u, v = x+m[0]*.95, z+m[1]*.95; k = "highurn" if m[1] < -.2 and R.random() < .42 else "urn"
     if fire(k, u, v, R.uniform(.92, 1.08)): last.append((x, z))
 last = []
 for x, z, m in sorted(B, key=lambda q: R.random()):                      # open graves
-    if any(math.hypot(x-a, z-b) < 10 for a, b in last): continue
+    if any(math.hypot(x-a, z-b) < {"poor": 4.6, "better": 17}.get(part(x, z), 10) for a, b in last): continue
     d = R.uniform(1.25, 2.0); u, v = x+m[0]*d, z+m[1]*d*.9
     if put("open", u, v, (yw := R.uniform(-.35, .35)), 0, 0, (s := R.uniform(.95, 1.15)), 1.0): last.append((x, z)); graves.append((u, v, yw, s))
 for path, h in P.TOMB:                                                   # somebody walled this one up
@@ -90,36 +127,35 @@ for i in range(1, len(B)):                                               # littl
 for x, z, m in B:                                                        # the first row: it says where the way ends
     d = R.uniform(.42, .95); u, v = x+m[0]*d, z+m[1]*d; cap = tallest(u, v)
     if near_gap(x, z): cap = min(cap, 1.0)
-    k = pick(cap, STANDS+LOWS, [3, 3, 2, 3, 3, 2, 2, 3, 2, 1, 3, 1, 1, 1]+[2, 2, 3, 2, 1, .3, .3, .7, 2, .5])
+    k = pick(cap, STANDS+LOWS, [3, 3, 2, 3, 3, 2, 2, 3, 2, 1, 3, 1, 1, 1]+[2, 2, 3, 2, 1, .3, .3, .7, 2, .5], x, z)
     if k: put(k, u, v, tight=.70)
 for n, among, wts, lo, hi, tight in ((1500, ["bigcross", "leancross", "obelisk", "pillar", "celtic", "spire"], [3, 2.4, 2.6, 1.6, 1.4, 1], .85, 3.4, 1.55), (520, ["bigcross", "leancross", "obelisk", "pillar", "celtic", "tomb", "tree", "chain"], [3.4, 2, 2.8, 2, 1.6, 1.2, .5, 1.2], 3, 16, 1.7), (900, ["flat", "tomb", "chain", "fence", "spire", "ring", "highurn"], [3, 1.4, 1.5, 1.2, 2, 2, .0], .9, 12, 1.2), (5200, STANDS, [2, 1.4, 2, 2.4, 3.4, 1.8, 2, 5, 4, 4.4, 4, 2.4, 2, 2.4], .5, 99, .86)):
-    pts = np.c_[[R.uniform(X0, x1) for _ in range(n)], [R.uniform(Z0, z1) for _ in range(n)]]; pts = pts[shapely.contains_xy(field, pts)]; dw = shapely.distance(way, shapely.points(pts))
+    n = int(n*MORE); pts = np.c_[[R.uniform(X0, x1) for _ in range(n)], [R.uniform(Z0, z1) for _ in range(n)]]; pts = pts[shapely.contains_xy(field, pts)]; dw = far(way, pts[:, 0], pts[:, 1]); pts, dw = pts[dw < 19], dw[dw < 19]
     for (x, z), d in zip(pts, dw):
         if d < lo or d > hi or d > 8 and R.random() < .55 and among is STANDS: continue
-        k = pick(tallest(x, z), among, wts)
+        k = pick(tallest(x, z), among, wts, x, z)
         if k: put(k, x, z, tight=tight*(1+.05*max(0, d-5)), s=R.uniform(.92, 1.14))
 SMALL = ["rubble", "rubbleb", "skulls", "thorn"]
-for _ in range(2600):
-    x, z = R.uniform(X0, x1), R.uniform(Z0, z1); d = way.distance(Point(x, z))
-    if .3 < d < 7: put(R.choices(SMALL, [5, 3, .8, 1.6])[0], x, z, R.uniform(-1.2, 1.2), 0, 0, R.uniform(.75, 1.2), .72)
+def strewn(n, lo, hi):
+    """Places on the earth, so far from the way."""
+    q = np.random.default_rng(int(n+hi*100)).uniform((X0, Z0), (x1, z1), (int(n*MORE), 2)); d = far(way, q[:, 0], q[:, 1]); k = (d > lo) & (d < hi) & (far(field, q[:, 0], q[:, 1]) < 0); return [(float(a), float(b), float(c)) for (a, b), c in zip(q[k], d[k])]
+for x, z, d in strewn(2600, .3, 7):
+    if 1: put(pick(9, SMALL, [5, 3, .8, 1.6], x, z), x, z, R.uniform(-1.2, 1.2), 0, 0, R.uniform(.75, 1.2), .72)
 tufts = 0
-for _ in range(9000):                                                    # and grass wherever nothing else is
-    x, z = R.uniform(X0, x1), R.uniform(Z0, z1); d = way.distance(Point(x, z))
-    if d < 7 and field.contains(Point(x, z)) and d > .02 and edge_f.distance(Point(x, z)) > .2 and R.random() < math.exp(-d/2.6)*1.2 and not clash(x, z, .16): put_.append([R.choice(("tuft", "tuftb")), x, z, R.uniform(-.5, .5), 0, 0, R.uniform(.7, 1.25)]); reserve(x, z, .12); tufts += 1
+for x, z, d in strewn(9000, .02, 7):                                     # and grass wherever nothing else is
+    if edge_f.distance(Point(x, z)) > .2 and R.random() < math.exp(-d/2.6)*1.2 and not clash(x, z, .16): put_.append([R.choice(("tuft", "tuftb")), x, z, R.uniform(-.5, .5), 0, 0, R.uniform(.7, 1.25)]); reserve(x, z, .12); tufts += 1
 mists = []
-for _ in range(4000):                                                    # and between them the mist lies
-    x, z = R.uniform(X0, x1), R.uniform(Z0, z1); d = way.distance(Point(x, z))
-    if 1.6 < d < 15 and field.contains(Point(x, z)) and north(x, z) > 3.6 and all(math.hypot(x-a, (z-b)*1.6) > 6.2 for a, b in mists): mists.append((x, z))
-for _ in range(900):                                                     # somebody looks at you out of the dark
-    x, z = R.uniform(X0, x1), R.uniform(Z0, z1); d = way.distance(Point(x, z))
-    if 2.6 < d < 8 and field.contains(Point(x, z)) and all(math.hypot(x-a, z-b) > 7.5 for a, b, *_ in eyes): eyes.append([round(x, 2), round(z, 2), round(R.uniform(.35, .75), 2)])
+for x, z, d in strewn(4000, 1.6, 15):                                    # and between them the mist lies
+    if all(math.hypot(x-a, (z-b)*1.6) > 6.2 for a, b in mists) and north(x, z) > 3.6: mists.append((x, z))
+for x, z, d in strewn(900, 2.6, 8):                                      # somebody looks at you out of the dark
+    if all(math.hypot(x-a, z-b) > 7.5 for a, b, *_ in eyes): eyes.append([round(x, 2), round(z, 2), round(R.uniform(.35, .75), 2)])
 # what light falls on each: the nearest fire, and the red of the nearest rift
 RW = random.Random(404); watch = []; hands = []                             # who stands out there in the fog, and who has not quite got out
-cx = np.array([[RW.uniform(X0, x1), RW.uniform(Z0, z1)] for _ in range(9000)]); cp = shapely.points(cx); cd = shapely.distance(way, cp); inside = field.buffer(-1.5); ok = shapely.contains(inside, cp) & (shapely.distance(rift, cp) > 1.6) & (cd > .7) & (cd < 9)
+cx = np.array([[RW.uniform(X0, x1), RW.uniform(Z0, z1)] for _ in range(int(9000*MORE))]); cp = shapely.points(cx); cd = far(way, cx[:, 0], cx[:, 1]); inside = field.buffer(-1.5); ok = shapely.contains(inside, cp) & (far(rift, cx[:, 0], cx[:, 1]) > 1.6) & (cd > .7) & (cd < 9)
 for (x, z), d in zip(cx[ok], cd[ok]):
     x, z, d = float(x), float(z), float(d)
-    if len(watch) < 30 and d > 4.2 and all(math.hypot(x-a, z-b) > 11 for a, b, *_ in watch) and north(x, z) > 3.0: watch.append([round(x, 2), round(z, 2), round(RW.uniform(.92, 1.22), 2), round(RW.random(), 3)])
-    elif len(hands) < 46 and d < 3.4 and all(math.hypot(x-a, z-b) > 4.2 for a, b, *_ in hands) and all(math.hypot(x-u[0], z-u[1]) > 1.6 for u in urns) and all(math.hypot(x-p[1], z-p[2]) > .8 for p in put_ if not p[0].startswith("tuft")): hands.append([round(x, 2), round(z, 2), round(RW.uniform(.85, 1.15), 2), round(RW.random(), 3)])
+    if len(watch) < 72 and d > 4.2 and all(math.hypot(x-a, z-b) > 11 for a, b, *_ in watch) and north(x, z) > 3.0: watch.append([round(x, 2), round(z, 2), round(RW.uniform(.92, 1.22), 2), round(RW.random(), 3)])
+    elif len(hands) < 118 and d < 3.4 and all(math.hypot(x-a, z-b) > 4.2 for a, b, *_ in hands) and all(math.hypot(x-u[0], z-u[1]) > 1.6 for u in urns) and all(math.hypot(x-p[1], z-p[2]) > .8 for p in put_ if not p[0].startswith("tuft")): hands.append([round(x, 2), round(z, 2), round(RW.uniform(.85, 1.15), 2), round(RW.random(), 3)])
 print("watchers", len(watch), "hands", len(hands)); U = np.array(urns); red_lines = []; out = {}
 def light_on(x, z):
     d = np.hypot(U[:, 0]-x, U[:, 1]-z); d[d < .12] = 99; w = np.exp(-(d/2.1)**2)*1.25+.34*np.exp(-(d/4.2)**2); i = int(np.argmax(w)); s = min(1.35, float(w.sum())); a = math.atan2(U[i, 1]-z, U[i, 0]-x)/math.tau % 1
@@ -144,12 +180,12 @@ def ink(x, z, kind="Ground"):
     if k not in inks: inks[k] = Stone(len(inks)+1)
     return inks[k]
 at_ = lambda x, z, y=.0: (x-X0, -(z-Z0), y)                              # the plan -> Blender, from the corner of the picture
-q = np.c_[rng.uniform(X0, x1, 90000), rng.uniform(Z0, z1, 90000)]; q = q[shapely.contains_xy(way.buffer(1.5), q)]; pt = shapely.points(q); d = shapely.distance(edge_w, pt)*np.where(shapely.contains(way, pt), 1, -1); r_ = np.interp(d, [-1.5, 0, 1.2, 2.8], [.72, .76, 1.12, 1.62]); S, SR = [], []; cells = {}
+q = np.c_[rng.uniform(X0, x1, int(90000*MORE)), rng.uniform(Z0, z1, int(90000*MORE))]; q = q[shapely.contains_xy(way.buffer(1.5), q)]; d = -far(way, q[:, 0], q[:, 1]); r_ = np.interp(d, [-1.5, 0, 1.2, 2.8], [.72, .76, 1.12, 1.62]); S, SR = [], []; cells = {}
 for p, r in zip(q, r_):
     c = (int(p[0]//3), int(p[1]//3))
     if any(math.hypot(p[0]-a, p[1]-b) < (r+e)*.5 for i in (-1, 0, 1) for j in (-1, 0, 1) for a, b, e in cells.get((c[0]+i, c[1]+j), ())): continue
     cells.setdefault(c, []).append((p[0], p[1], r)); S.append(p); SR.append(r)
-V_ = Voronoi(np.array(S+[(0, -300), (600, -300), (0, 500), (600, 500)])); VX = V_.vertices.copy(); to = np.arange(len(VX))
+V_ = Voronoi(np.array(S+[(-200, -500), (800, -500), (-200, 800), (800, 800)])); VX = V_.vertices.copy(); to = np.arange(len(VX))
 def root_(i):
     while to[i] != i: i = to[i]
     return i
@@ -281,7 +317,7 @@ for x, z, m in B[::3]:
     for _ in range(int(9+16*s0)):
         u, v = x+m[0]*o+R.gauss(0, s0*.62), z+m[1]*o+R.gauss(0, s0*.46)
         if field.contains(Point(u, v)) and not (way.contains(Point(u, v)) and edge_w.distance(Point(u, v)) > .75): leaf(ink(u, v, "Ivy"), u, v, R.uniform(.02, .09), R.uniform(.10, .19), R.uniform(0, 6.3), R.choice(IVY)*R.uniform(.75, 1.15))
-for _ in range(9000):                                                    # and all over the ground between the graves, in patches
+for _ in range(int(9000*MORE)):                                          # and all over the ground between the graves, in patches
     u, v = R.uniform(X0, x1), R.uniform(Z0, z1)
     if math.sin(u*.9+2)*math.sin(v*1.1)+.5*math.sin(u*.37-v*.51) < .22 or not field.contains(Point(u, v)): continue
     d = way.distance(Point(u, v))
@@ -326,8 +362,8 @@ def paint():
     os.makedirs(os.path.join(OUT, "yard"), exist_ok=True); cv2.imwrite(os.path.join(OUT, "yard/floor.png"), (np.clip(base, 0, 1)*255+r.random((H, W_, 1))).astype(np.uint8)[..., ::-1])
 def fog():
     """The fog that lies on the ground: how thick (alpha), thick among the graves and thin where you walk, and which light is in it: blue round the flames, red along the rifts and over the open graves."""
-    q = 4; h, w = D*q, W*q; X, Z = np.meshgrid(X0+(np.arange(w)+.5)/q, Z0+(np.arange(h)+.5)/q); pt = shapely.points(X, Z); near = lambda g, a, b: 1-sm(a, b, shapely.distance(g, pt))
-    inw = shapely.contains(way, pt); dw = shapely.distance(edge_w, pt)*np.where(inw, -1, 1); thick = .30+.70*sm(-2.0, 1.8, dw); thick *= sm(-1.2, 1.4, shapely.distance(edge_f, pt)*np.where(shapely.contains(field, pt), 1, -1)); thick *= 1-.80*near(rift, .2, 2.6); thick = np.maximum(thick, .16*near(rift, 0, .01)); thick *= 1-.55*near(Point(*P.GRAVE["at"]), 1.2, 3.4)
+    q = 4; h, w = D*q, W*q; X, Z = np.meshgrid(X0+(np.arange(w)+.5)/q, Z0+(np.arange(h)+.5)/q); near = lambda g, a, b: 1-sm(a, b, far(g, X, Z))
+    dw = far(way, X, Z); inw = dw < 0; thick = .30+.70*sm(-2.0, 1.8, dw); thick *= sm(-1.2, 1.4, -far(field, X, Z)); thick *= 1-.80*near(rift, .2, 2.6); thick = np.maximum(thick, .16*near(rift, 0, .01)); thick *= 1-.55*(1-sm(1.2, 3.4, np.hypot(X-P.GRAVE["at"][0], Z-P.GRAVE["at"][1])))
     c = np.zeros((h, w, 3))+np.array(hx("#413b54")); blue = np.zeros((h, w)); red = .80*near(rift, -.1, 2.6)
     for u in urns: blue = np.maximum(blue, np.clip(1-np.hypot(X-u[0], (Z-u[1])*1.15)/(3.1*u[3]), 0, 1)**1.7)
     for g in graves: red = np.maximum(red, .80*np.clip(1-np.hypot(X-g[0], Z-g[1])/2.2, 0, 1)**1.2); thick *= 1-.75*np.clip(1-np.hypot((X-g[0])*.8, Z-g[1])/1.9, 0, 1)**.8
@@ -340,16 +376,18 @@ if "--paint" in sys.argv: print("OK painted %.0fs" % (time.time()-T0)); sys.exit
 # ---------------------------------------------------------------- out
 for (k_, i, j), I in inks.items(): I.build(f"{k_}_{i}_{j}")
 inkkit.export(os.path.join(OUT, "models/yard.glb"))
-Q = 4; w, h = W*Q, D*Q; X, Z = np.meshgrid(X0+(np.arange(w)+.5)/Q, Z0+(np.arange(h)+.5)/Q); pts = shapely.points(X, Z); d = shapely.distance(edge_f, pts)*np.where(shapely.contains(field, pts), 1, -1); enc = np.clip(d*32+128, 0, 255).astype(np.uint8)
+Q = 4; w, h = W*Q, D*Q; X, Z = np.meshgrid(X0+(np.arange(w)+.5)/Q, Z0+(np.arange(h)+.5)/Q); d = -far(field, X, Z); enc = np.clip(d*32+128, 0, 255).astype(np.uint8)
+trees = unary_union([shapely.geometry.LineString([q["at"], q["to"]]) for q in P.SNAGS])          # a tree that has come down leads out over the edge
 fence = []                                                               # what you cannot walk through: where the way ends and the graves begin
 for g in pieces(way):
     for ring in (g.exterior, *g.interiors):
         c = list(ring.simplify(.06).coords)
         for a, b in zip(c, c[1:]):
-            if rest.distance(Point((a[0]+b[0])/2, (a[1]+b[1])/2)) < .12: fence.append([round(v, 2) for v in (*a, *b)])
+            if rest.distance(Point((a[0]+b[0])/2, (a[1]+b[1])/2)) < .12 and trees.distance(Point((a[0]+b[0])/2, (a[1]+b[1])/2)) > 1.25: fence.append([round(v, 2) for v in (*a, *b)])
 for a, b, c, e in walls: l = math.dist((a, b), (c, e)); n = np.array([-(e-b), c-a])/l*.26; q = [(a+n[0], b+n[1]), (c+n[0], e+n[1]), (c-n[0], e-n[1]), (a-n[0], b-n[1])]; fence += [[round(float(v), 2) for v in (*p, *q[(i+1) % 4])] for i, p in enumerate(q)]
+reads.append([P.GATE["at"][0], P.GATE["at"][1]+.9, "gate", ["Back in five minutes.", "The ink is nine hundred years old."]])
 rq = [rift.boundary.interpolate(i*3.1) for i in range(int(rift.boundary.length/3.1))]
-json.dump({"at": [X0, Z0], "size": [W, D], "q": Q, "field": base64.b64encode(enc.tobytes()).decode(), "stones": out, "urns": [[round(v, 2) for v in u] for u in urns], "eyes": eyes, "watch": watch, "hands": hands, "mists": [[round(v, 2) for v in q] for q in mists], "graves": [[round(v, 2) for v in g] for g in graves], "fence": fence, "glows": [[round(p.x, 2), round(p.y, 2)] for p in rq if field.distance(p) < 1.2]}, open(os.path.join(OUT, "models/yard.json"), "w"))
+json.dump({"at": [X0, Z0], "size": [W, D], "q": Q, "field": base64.b64encode(enc.tobytes()).decode(), "stones": out, "urns": [[round(v, 2) for v in u] for u in urns], "eyes": eyes, "watch": watch, "hands": hands, "reads": reads, "mists": [[round(v, 2) for v in q] for q in mists], "graves": [[round(v, 2) for v in g] for g in graves], "fence": fence, "glows": [[round(p.x, 2), round(p.y, 2)] for p in rq if field.distance(p) < 1.2]}, open(os.path.join(OUT, "models/yard.json"), "w"))
 count = {}
 for (k, i, j), I in inks.items():
     for f, m in zip(I.F, I.M): count[k] = count.get(k, 0)+len(f)-2

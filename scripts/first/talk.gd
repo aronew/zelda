@@ -9,6 +9,7 @@ const PACE := 30.0                 # letters a second
 const REST := {".": 0.26, "!": 0.26, "?": 0.26, ",": 0.15, ":": 0.15}
 const PAPER := Color("#efe3c4")
 const INK := Color("#0d0b0a")
+const SLAB := Color("#8f8f9b")      # what is carved in stone: no voice (pitch 0), all of it at once
 var who: Node3D
 var high := 1.0                    # his mouth, over his feet
 var pitch := 1.0
@@ -57,6 +58,7 @@ func _process(d: float) -> void:
 	if get_tree().paused: visible = false; return
 	visible = true; open_ = move_toward(open_, 1.0 if on() else 0.0, d * (5.0 if on() else 6.5)); queue_redraw(); if not on(): return
 	if not is_instance_valid(who): hush(); return
+	if pitch <= 0.0: shown = letters()
 	if whole():
 		stood += d; if by_itself and stood > 1.3 + 0.032 * letters(): next()
 		return
@@ -81,7 +83,7 @@ func _draw() -> void:
 	var k := open_ if not on() else 1.0 - pow(1.0 - open_, 3.0) * cos(open_ * 5.0); draw_set_transform(tip * (1.0 - k), 0.0, Vector2.ONE * k)
 	var body := blob(c, half, at + rows[0].length()); var tail := PackedVector2Array([foot + Vector2(-17, 0), foot + Vector2(17, 0), foot.lerp(tip, 0.55) + Vector2(5.0 - 5.0 * side, 0), tip, foot.lerp(tip, 0.5) + Vector2(-8.0 - 5.0 * side, 0)])
 	for p: PackedVector2Array in [body, tail]: draw_polyline(round_(p), INK, 11.0, true)
-	draw_colored_polygon(tail, PAPER); draw_colored_polygon(body, PAPER)
+	var sheet := SLAB if pitch <= 0.0 else PAPER; draw_colored_polygon(tail, sheet); draw_colored_polygon(body, sheet)
 	var n := int(shown) if on() else 9999; var y := c.y - rows.size() * ROW * 0.5 + 25.0
 	for r in rows: draw_string(font, Vector2(c.x - wide * 0.5, y), r.substr(0, maxi(0, n)), HORIZONTAL_ALIGNMENT_LEFT, -1, BIG, Color("#1c1512")); n -= r.length() + 1; y += ROW
 	if on() and whole() and not by_itself:

@@ -21,10 +21,12 @@ var plan: Array = []
 var got_teeth := 0
 var spent := 0
 var skipped := 0
-const WHOLE := [["wait", 0.5], ["chest", "corner"], ["clear", "field"], ["chest", "under"], ["clear", "wait"], ["rest", "first"], ["find", "pocket"], ["clear", "first"], ["clear", "low"], ["chest", "far"], ["break", "shut"], ["chest", "shut"], ["rest", "graves"], ["down", "graves"], ["talk"], ["buy", "map"], ["buy", "thirst"], ["coat"], ["up"],
-	["ring", "ring"], ["rest", "yard"], ["clear", "yard"], ["chest", "yard"], ["find", "hour"], ["clear", "round"], ["break", "wall"], ["find", "wall"], ["clear", "nest"], ["chest", "nest"], ["clear", "ravens"], ["cage"], ["clear", "south"], ["chest", "south"], ["rest", "stall"], ["talk"], ["buy", "greed"], ["buy", "lining"], ["buy", "heart"], ["fell", "tree"], ["chest", "tree"], ["rest", "stall"], ["coat"],
-	["chest", "middle"], ["clear", "upper"], ["chest", "upper"], ["clear", "leaf"], ["find", "behind"], ["rest", "hart"], ["down", "hart"], ["talk"], ["buy", "heart"], ["buy", "burst"], ["buy", "lining"], ["buy", "last"], ["buy", "lining2"], ["coat"], ["up"], ["fell", "hart"], ["hart"], ["find", "antler"], ["fell", "back"], ["go", Vector3(200, 0, 95)]]
-const STRAIGHT := [["rest", "first"], ["rest", "graves"], ["ring", "ring"], ["rest", "yard"], ["rest", "hart"], ["fell", "hart"], ["hart"], ["find", "antler"]]
+const WHOLE := [["wait", 0.5], ["read", "row40"], ["chest", "corner"], ["clear", "field"], ["rest", "first"], ["clear", "wait"], ["chest", "far"], ["clear", "rows"], ["chest", "rows"], ["ask", "head"], ["clear", "first"], ["fell", "chapel"], ["ask", "priest"], ["find", "chapel"],
+	["read", "sow"], ["clear", "dig"], ["find", "pocket"], ["clear", "poor"], ["clear", "deep"], ["chest", "deep"], ["ask", "body"], ["clear", "mid"], ["read", "gate"], ["ask", "q1"], ["ask", "q5"], ["ask", "q7"], ["ask", "widow"], ["chest", "under"], ["clear", "low"], ["chest", "low"], ["clear", "old"], ["break", "shut"], ["chest", "shut"],
+	["rest", "graves"], ["down", "graves"], ["talk"], ["buy", "map"], ["buy", "thirst"], ["coat"], ["up"],
+	["ring", "ring"], ["clear", "yard"], ["chest", "yard"], ["find", "hour"], ["clear", "round"], ["break", "wall"], ["find", "wall"], ["clear", "nest"], ["chest", "nest"], ["clear", "ravens"], ["cage"], ["clear", "south"], ["chest", "south"], ["rest", "stall"], ["talk"], ["buy", "greed"], ["buy", "lining"], ["buy", "heart"], ["fell", "tree"], ["chest", "tree"], ["rest", "stall"], ["coat"],
+	["chest", "middle"], ["clear", "upper"], ["chest", "upper"], ["clear", "leaf"], ["find", "behind"], ["rest", "hart"], ["down", "hart"], ["talk"], ["buy", "heart"], ["buy", "burst"], ["buy", "lining"], ["buy", "last"], ["buy", "lining2"], ["coat"], ["up"], ["fell", "hart"], ["hart"], ["find", "antler"], ["fell", "back"], ["ask", "widow2"]]
+const STRAIGHT := [["rest", "graves"], ["ring", "ring"], ["rest", "hart"], ["fell", "hart"], ["hart"], ["find", "antler"]]
 
 func _ready() -> void:
 	if DisplayServer.get_name() == "headless": get_tree().root.size = Vector2i(1280, 720)          # without a window the picture would be a small square, and nobody would see anybody
@@ -227,6 +229,15 @@ func errand(s: Array, d: float) -> bool:
 		"up":
 			if not w.hell.on and not me.frozen: note("up again at %s" % me.global_position.snapped(Vector3.ONE * 0.1)); return true
 			if w.hell.on and walk_to(w.hell.spot(w.hell.data.mark.gate) + Vector3(0, 0, 0.6), d, 0.8) and w.hand == "up" and not me.frozen: w.use()
+		"read":
+			if seen.has("asked") and not w.hud.talk.on(): note("read %s" % s[1]); return true
+			var q: Array = w.yard.data.reads.filter(func(r: Array) -> bool: return r[2] == s[1])[0]; if not walk_to(Vector3(q[0], 0, q[1] + 0.9), d, 1.2) or w.hand != "read": return false
+			seen.wait = seen.get("wait", 0.0) + d; if seen.wait > 1.2: seen.wait = 0.0; seen.asked = T; w.use()
+		"ask":
+			var id: String = s[1].trim_suffix("2"); var o: Folk = w.dead.filter(func(f: Folk) -> bool: return f.d.id == id)[0]
+			if id == "body" and w.is_done("found_body") or id != "body" and not o.more() and not w.hud.talk.on() and (not s[1].ends_with("2") or seen.has("asked")): note("%s has told %s" % [id, Game.done.keys().filter(func(q: String) -> bool: return q.begins_with("said_%s_" % o.who))]); return true
+			if not walk_to(o.position, d, 1.4) or id == "body": return false
+			seen.wait = seen.get("wait", 0.0) + d; if w.hand == "talk" and w.whom == o and seen.wait > 1.0: seen.wait = 0.0; seen.asked = T; w.use()
 		"cage":
 			if w.is_done("found_raven"): seen.wait = seen.get("wait", 0.0) + d; me.bot_move = Vector3.ZERO; return seen.wait > 2.4
 			strike_at(w.flat(w.M.raven.at), 1.95, d)
@@ -289,7 +300,9 @@ func reach() -> void:
 	for g in w.M.groups: spots["group " + g.id] = [g.who[0][1], g.who[0][2]]
 	for g in w.M.arenas: spots["ring " + g.id] = g.at
 	for i in 5: spots["counter %d" % i] = [w.M.trader.at[0] - 4.0 + 2.0 * i, w.M.trader.at[1] + 3.2]
-	spots["raven"] = w.M.raven.at
+	for q in w.M.dead: spots["dead " + q.id] = q.at
+	for q in w.yard.data.reads: spots["stone " + q[2]] = [q[0], q[1] + 1.0]
+	spots["snag chapel"] = w.M.snags[3].at; spots["raven"] = w.M.raven.at
 	spots["hart"] = w.M.hart.at; spots["snag tree"] = w.M.snags[0].at; spots["snag hart"] = w.M.snags[1].at; spots["snag back"] = w.M.snags[2].at; var from := net.get_closest_point(Vector2(w.M.spawn[0], w.M.spawn[1]))
 	for pass_ in 2:
 		if pass_ == 1: for i: int in needs: net.set_point_disabled(i, false)
@@ -316,7 +329,7 @@ func reach() -> void:
 				for c: int in isle: for b: int in can: var l := net.get_point_position(b).distance_to(net.get_point_position(c)); if l < best: best = l; from_ = net.get_point_position(b); to_ = net.get_point_position(c)
 				print("REACH %s stands on %d points of its own, nearest ground %s to %s, %.1f apart, ground %.2f and %.2f" % [k, isle.size(), from_, to_, best, w.ground(Vector3(from_.x, 0, from_.y)), w.ground(Vector3(to_.x, 0, to_.y))])
 	# how often a road asks for a dash over a drop, and how long the ways are in between
-	for road: Array in [["the straight road to him", "start", "rest first", "rest graves", "ring ring", "rest yard", "rest hart", "snag hart"], ["the graveyard", "start", "chest corner", "chest under", "rest first", "find pocket", "chest far", "chest shut", "rest graves"], ["the roost", "rest yard", "find wall", "chest nest", "rest stall"], ["the west", "rest stall", "chest south", "chest middle", "chest upper", "rest hart"], ["behind the last stone", "rest hart", "find behind", "rest hart"]]:
+	for road: Array in [["the straight road to him", "start", "rest first", "rest graves", "ring ring", "rest hart", "snag hart"], ["the graveyard, all of it", "start", "chest corner", "rest first", "chest far", "chest rows", "dead head", "snag chapel", "group dig", "find pocket", "chest deep", "dead body", "dead q1", "dead widow", "chest under", "chest low", "chest shut", "rest graves"], ["the roost", "chest yard", "find wall", "chest nest", "rest stall"], ["the west", "rest stall", "chest south", "chest middle", "chest upper", "rest hart"], ["behind the last stone", "rest hart", "find behind", "rest hart"]]:
 		var n := 0; var l := 0.0; var all_ := []
 		for i in range(1, road.size() - 1):
 			var a: Array = w.M.spawn if road[i] == "start" else spots[road[i]]; var b: Array = w.M.spawn if road[i + 1] == "start" else spots[road[i + 1]]; var r := net.get_point_path(net.get_closest_point(Vector2(a[0], a[1])), net.get_closest_point(Vector2(b[0], b[1])), true); var m := 0
@@ -548,7 +561,8 @@ func teeth_look() -> void:
 ## Every group the way you come upon it: the road is walked from one to the next, and nobody fights. For each of them it says how far off it came into the picture, how long it was there before it did anything about you, and how much of it moved meanwhile (in pixels of a 1280 wide screen).
 ## With pictures, one when it comes into sight, one at 13, 10 and 7 steps, and one when you reach it; each a second time without the creatures, to measure how much they stand out. --play=meet [--who=leaf,upper] --pics=prefix
 const WAYS := {          # every way in, and a little before it
-	"field": [[246, 84], [246, 98.6], [221, 91]], "wait": [[222, 90], [219, 80]], "first": [[215, 57], [189.5, 37]], "low": [[218.8, 56], [201, 34]], "yard": [[114, 45], [117, 22], [85, 44.5]], "round": [[68, 52], [39, 55]], "nest": [[30, 50]],
+	"field": [[314, 147.6], [316.8, 123]], "wait": [[316.8, 113], [304, 101.4]], "first": [[292.6, 99.6]], "rows": [[321.6, 92], [344, 81.4]], "dig": [[222, 131], [252.6, 140]], "poor": [[214, 138], [199, 158]], "deep": [[228.4, 155]], "mid": [[221, 79], [250.6, 89]], "old": [[213.6, 57], [189.6, 40]], "low": [[208, 35]],
+	"yard": [[114, 45], [117, 22], [85, 44.5]], "round": [[68, 52], [39, 55]], "nest": [[30, 50]],
 	"ravens": [[46, 96], [79.4, 94.2], [66, 86]], "south": [[57.6, 96]], "upper": [[124.5, 73.5], [88, 78.8], [107, 92]], "leaf": [[98, 83], [89, 98], [129, 92]]}
 func meeting() -> void:
 	RenderingServer.render_loop_enabled = false          # only what is photographed is drawn; needs --fixed-fps

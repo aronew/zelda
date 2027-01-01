@@ -6,7 +6,7 @@ import numpy as np, inkkit, hellkit; from hellkit import *
 inkkit.CAM = Vector(VIEW); inkkit.MATS += ["stone"]; inkkit.reset(); inkkit.STEP[0] = .24
 hellkit.COOLER[0] = np.array([.97, .94, 1.10]); cool[0] = lambda x, y: np.ones(np.shape(x)); shore[0] = lambda x, y: np.full(np.shape(x), 99.0)
 hx = lambda h: np.array(hexc(h)); ST, OLD, DK, MOSS, WOOD, RAG, THORN = hexc("#6a666c"), hexc("#625c60"), hexc("#48444c"), hexc("#4b4a35"), hexc("#4a3a38"), hexc("#2a2228"), hexc("#3a1d22")
-KIND = {"rock": .5, "hull": 0.0, "ink": 1.0, "glow": .25}                 # as Blender counts, upside down in the game
+KIND = {"rock": .5, "toon": .5, "hull": 0.0, "ink": 1.0, "glow": .25}                 # as Blender counts, upside down in the game
 def finish(I, name):
     """All in one: the corner colours stay, the second number of the UV says what it is."""
     me = bpy.data.meshes.new(name); me.from_pydata(I.V, [], I.F); me.materials.append(bpy.data.materials["stone"]); me.polygons.foreach_set("use_smooth", I.S); lv = np.zeros(len(me.loops), int); me.loops.foreach_get("vertex_index", lv)
@@ -115,6 +115,61 @@ def m_open(I):
     w, l, z = .92, .56, .20
     for x, y, sx, sy in ((0, -l-.14, 2.4, .28), (0, l+.14, 2.4, .28), (-w-.14, 0, .28, 1.2), (w+.14, 0, .28, 1.2)): block(I, (x, y, -.05), (sx, sy, z+.05+R.uniform(-.03, .05)), shade(ST, R.uniform(.88, 1.05)), side=R.uniform(-.02, .02), chops=3, chop=.12, tilt=.03, line=.020, foot=.15)
     V = np.array([(x, y, h) for h in (z-.04, -.85) for x, y in ((-w, -l), (w, -l), (w, l), (-w, l))]); K = np.array([hx("#181014")]*4+[hx("#5c121b")]*4); I.lay(V, [[2, 3, 7, 6], [3, 0, 4, 7], [1, 2, 6, 5]], K); I.lay(V[4:], [[0, 1, 2, 3]], np.array([hx("#8c1a26"), hx("#8c1a26"), hx("#5c121b"), hx("#5c121b")])); [I.stroke([(-w+.05, l-.01, h), (0, l-.01, h-.03), (w-.05, l-.01, h)], .016, .02, .3, color=hexc("#2e1a20")) for h in (-.12, -.38)]
+def m_read(I):
+    """One that can still be read: broad, pale, with writing on it and a candle on top. The flame is the game's."""
+    c = hexc("#8f8a8c"); block(I, (0, .02, -.05), (1.86, .72, .30), OLD, chops=4, chop=.12, line=.020); X = slab(I, "shoulder", 1.50, 1.62, .34, c, 21, panel=.84, cracks=1, back=.03, base=.20); f = -.17-.022
+    for k, w in enumerate((.62, .86, .74, .50)):                          # words, from too far off to read them
+        x, v = -w/2*1.05, 1.10-.17*k
+        while x < w/2: l = R.uniform(.07, .17); I.stroke([X((x, f, v+R.uniform(-.008, .008)))[0], X((x+l*.5, f, v+R.uniform(-.012, .012)))[0], X((x+l, f, v))[0]], .030, .008, .2); x += l+.055
+    lathe(I, (.10, .02, 1.78), [(.075, 0), (.080, .03), (.070, .06), (.062, .16), (.050, .17)], hexc("#b9b7a4"), 8, .018)
+def masonry(I, x0, x1, z0, z1, y, d, keep, bw=.74, bh=.44, c=ST, hull=.040):
+    """A wall laid stone on stone, only where keep(x, z) says so."""
+    j = 0; z = z0
+    while z < z1:
+        x = x0-(bw*.5 if j % 2 else 0)
+        while x < x1:
+            w = bw*R.uniform(.86, 1.12); m = x+w/2
+            if keep(m, z+bh/2): block(I, (m, y+R.uniform(-.035, .035), z), (w*1.02, d*R.uniform(.94, 1.06), bh*1.04), shade(c, R.uniform(.80, 1.10)), yaw=R.uniform(-.03, .03), side=R.uniform(-.02, .02), chops=3, chop=.15, tilt=.03, line=.017, hull=hull, foot=.35 if z < .3 else 0)
+            x += w
+        z += bh; j += 1
+def arch_in(x, z, w, h): """Inside a pointed arch, half width w, high h?"""; k = h-w*1.55; return abs(x) < w and (z < k or math.hypot(abs(x)+w*.75, z-k) < w*1.75)
+def m_chapel(I):
+    """On a rock in the middle of the rift: half a chapel. Whoever built it wanted to be seen from far off, and nobody ever came."""
+    c = hexc("#5d5862"); W = 3.3; gable = lambda x: 4.15+3.0*(1-abs(x)/W); gone = lambda x: gable(x)-(1.5 if x > 1.9 else .9 if x > 1.0 else .25)
+    for k, (w, d, h) in enumerate(((7.9, 2.3, .26), (6.6, 1.7, .24))): [block(I, (x, -.35+.10*k, .20*k-.06), (w/5*1.02, d, h+.06), shade(OLD, R.uniform(.84, 1.02)), chops=3, chop=.10, line=.018) for x in [(-2+i)*w/5 for i in range(5)]]
+    # behind the front: dark, and something red in it. The back wall first, then what is left of the sides
+    n = 14; P = [(-2.9, .5, .3), (2.9, .5, .3), (2.9, .5, 3.9), (1.2, .5, 5.2), (0, .5, 6.3), (-2.9, .5, 4.0)]; I.mesh(P, [list(range(6))], hexc("#12090e"), hull=0)
+    q = [(math.sin(a)*.84, .40, 3.95+math.cos(a)*.84) for a in [k*math.tau/16 for k in range(16)]]; I.mesh(q, [list(range(16))[::-1]], hexc("#ff3b46"), hull=0, mat="glow"); I.mesh([(math.sin(a)*.42, .39, 3.95+math.cos(a)*.42) for a in [k*math.tau/12 for k in range(12)]], [list(range(12))[::-1]], hexc("#ffb08a"), hull=0, mat="glow")
+    I.mesh([(-.62, .39, .42), (.62, .39, .42), (.44, .39, 1.0), (.16, .39, 1.5), (-.10, .39, 1.25), (-.40, .39, 1.0)], [list(range(6))], hexc("#7a1626"), hull=0, mat="glow")
+    masonry(I, -W, W, .36, 7.2, 0, .74, lambda x, z: abs(x) < W and z < gone(x) and not arch_in(x, z-.36, .92, 2.55) and math.hypot(x, z-3.95) > 1.16, c=c)
+    tube(I, [(math.cos(a)*1.02, -.40, 3.95+math.sin(a)*1.02) for a in [k*math.tau/18 for k in range(18)]], [.13]*18, shade(ST, 1.15), 6, .034, closed=True)
+    for k in range(8): a = k*math.tau/8+.2; e = 1.0 if k not in (2, 5) else .55; tube(I, [(0+math.cos(a)*.22, -.30, 3.95+math.sin(a)*.22), (math.cos(a)*e, -.34, 3.95+math.sin(a)*e)], [.055, .060], OLD, 5, .024)
+    tube(I, [(math.cos(a)*.22, -.32, 3.95+math.sin(a)*.22) for a in [k*math.tau/10 for k in range(10)]], [.06]*10, OLD, 5, .022, closed=True)
+    Q = [(-1.05, .30), (-1.05, 1.52), (-.80, 2.25), (-.42, 2.78), (0, 3.02), (.42, 2.78), (.80, 2.25), (1.05, 1.52), (1.05, .30)]; tube(I, [(x, -.40, z) for x, z in Q], [.13]*9, shade(ST, 1.12), 6, .034)          # the doorway
+    # a door that hangs by one hinge
+    for k in range(3): block(I, (.66+.20*k, -.62-.10*k, .42+.05*k), (.21, .10, 1.62-.12*k), WOOD, yaw=-.5, side=.10, chops=2, chop=.08, line=.014, hull=.026)
+    # what holds it up on both sides, and the thorns of stone on top
+    for x, h in ((-3.55, 4.9), (3.55, 3.5)):
+        block(I, (x, -.10, -.05), (1.02, 1.30, .55), OLD, chops=3, chop=.10); [block(I, (x+R.uniform(-.03, .03), -.05, .46+.72*j), (.86-.05*j, 1.06-.07*j, .75), shade(c, R.uniform(.84, 1.08)), chops=3, chop=.12, tilt=.02, line=.018) for j in range(int((h-.5)/.72))]
+        if x < 0: V = [(x+s*.36, -.05+t*.40, h) for s, t in ((-1, -1), (1, -1), (1, 1), (-1, 1))]+[(x, -.05, h+1.7)]; solid(I, V, [[0, 1, 4], [1, 2, 4], [2, 3, 4], [3, 0, 4]], c, .040, .020); block(I, (x, -.05, h-.10), (.98, 1.06, .16), shade(ST, 1.1), chops=3, chop=.1)
+    bar(I, (-.10, 0, 6.65), (-.16, 0, 8.05), .20, .18, OLD, .9); bar(I, (-.14, 0, 7.55), (-.66, 0, 7.62), .19, .17, OLD, 1.15); bar(I, (-.14, 0, 7.55), (.36, 0, 7.46), .19, .17, OLD, 1.15)
+    rag(I, (-2.5, -.50, 3.4), (-1.5, -.50, 3.5), 6, 1.5); rag(I, (1.6, -.50, 3.1), (2.5, -.50, 3.0), 5, 1.1)
+    # and what has come down lies about
+    for x, y, s in ((4.6, -.5, .62), (4.9, .3, .5), (2.7, -1.5, .40), (-4.5, -.4, .5), (5.3, -.9, .34), (3.6, -1.3, .30)): block(I, (x, y, -.05), (s, s*.8, s*.66), shade(c, R.uniform(.8, 1.05)), yaw=R.uniform(0, 3), chops=4, chop=.3, tilt=.12, foot=.2)
+def m_gate(I):
+    """The back door of Hell. Nobody has opened it for nine hundred years, and the red comes through the cracks."""
+    c = hexc("#4b4149")
+    for e in (-1, 1): block(I, (e*1.42, 0, -.05), (.92, .96, .46), OLD, chops=3, chop=.12); [block(I, (e*(1.40+.02*j), 0, .38+.70*j), (.74-.03*j, .80, .73), shade(c, R.uniform(.88, 1.10)), side=-e*.02, chops=3, chop=.14, tilt=.03, line=.020) for j in range(4)]
+    for k in range(5): x = -1.24+.62*k; block(I, (x, 0, 3.10+.24*(1-abs(k-2)/2)), (.68, .84, .56), shade(c, R.uniform(.95, 1.15)), side=-.10*(k-2), chops=3, chop=.16, tilt=.03, line=.020)
+    I.mesh([(-1.08, .14, .02), (1.08, .14, .02), (1.08, .14, 3.2), (-1.08, .14, 3.2)], [[0, 1, 2, 3]], hexc("#ff4a2a"), hull=0, mat="glow")
+    for e in (-1, 1):
+        for k in range(3): block(I, (e*(.20+.345*k), .0, .06+R.uniform(0, .05)), (.300, .15, 3.02-R.uniform(0, .12)), hexc("#3a2826"), side=R.uniform(-.008, .008), chops=2, chop=.06, tilt=.01, line=.016, hull=.026)
+        for z in (.62, 1.62, 2.52): block(I, (e*.55, -.10, z), (1.02, .06, .15), hexc("#2c2a30"), chops=2, chop=.1, tilt=.01, line=.014, hull=.022); [I.stroke([(e*(.22+.33*k), -.15, z+.10), (e*(.22+.33*k), -.15, z+.05)], .045, 0, 0, color=hexc("#8a868c")) for k in range(3)]
+        tube(I, [(e*.17+math.cos(a)*.13, -.18, 1.38+math.sin(a)*.13) for a in [k*math.tau/10 for k in range(10)]], [.030]*10, hexc("#7a6a58"), 5, .018, closed=True)
+    skull(I, (0, -.42, 3.36), .92, 0.0, 2, .1)
+    # a board on a nail, for what has to be said
+    for x in (-.46, .46): I.stroke([(x*.3, -.20, 2.62), (x, -.22, 2.28)], .020, .003, .05, color=hexc("#8d8478"))
+    block(I, (0, -.24, 1.66), (1.50, .08, .74), hexc("#6a4c38"), side=.05, chops=2, chop=.08, tilt=.01, line=.016, hull=.028)
 def m_urn(I): urn(I, -.02)
 def m_highurn(I): plinth(I, .78, .74, 1.02, OLD, 1, False); urn(I, 1.0, .92)
 def m_rubble(I): stones(I, 6, .55, .16, .42)

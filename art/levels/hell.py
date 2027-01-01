@@ -7,7 +7,7 @@ x right, z towards the camera, in units. art/blender/build_hell.py makes assets/
                / the stall         a place to rest \\
 """
 SIZE = (88, 80)
-AT = (90, 160)                                  # where its corner lies in the world, far out of sight of Lowlight
+AT = (90, 240)                                  # where its corner lies in the world, far out of sight of Lowlight
 # ---- the ground: middle and half widths. Broad plates inside, columns at the edge and on the ways across
 COURTS = {"throne": (44, 37.9, 7.8, 4.5), "mid": (44, 51.0, 5.5, 4.0), "gate": (34.2, 46.2, 5.5, 3.9), "deep": (53.9, 46.0, 5.7, 3.9), "shop": (32.4, 59.6, 7.4, 4.9), "rest": (55.2, 58.8, 6.0, 4.3), "ledge": (37.3, 56.6, 2.3, 1.9), "ledge2": (50.7, 56.3, 2.3, 1.9)}
 NECKS = [((44, 41.4), (44, 48.4), 2.4), ((37.2, 47.8), (40.4, 49.7), 2.6), ((50.8, 47.7), (47.7, 49.5), 2.6), ((38.4, 58.6), (41.8, 54.2), 2.6), ((49.6, 58.4), (46.2, 54.2), 2.6)]

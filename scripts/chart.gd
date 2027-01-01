@@ -7,6 +7,8 @@ static func dry() -> void: inks = {}              # the notes have been read ane
 
 func setup(p: String, d: Dictionary, units: float, box: Vector2) -> void:
 	place = p; data = d; size_ = Vector2(d.size[0], d.size[1]); span = units; size = box; mouse_filter = MOUSE_FILTER_IGNORE; process_mode = PROCESS_MODE_ALWAYS; mid = size_ / 2
+	if Game.seen.has(p) and Game.seen[p].get_size() != Vector2i(size_):          # the ground has grown since this was saved
+		var old: Image = Game.seen[p]; var n := Image.create(int(size_.x), int(size_.y), false, Image.FORMAT_L8); n.blit_rect(old, Rect2i(Vector2i.ZERO, old.get_size()), Vector2i.ZERO); Game.seen[p] = n; inks.erase(p)
 	if not Game.seen.has(p): var i := Image.create(int(size_.x), int(size_.y), false, Image.FORMAT_L8); Game.seen[p] = i; inks.erase(p)
 	if not inks.has(p): inks[p] = ImageTexture.create_from_image(Game.seen[p])
 	ink = inks[p]

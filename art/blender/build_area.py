@@ -228,7 +228,8 @@ if PART != "data": export(os.path.join(OUT, "models", NAME+("_"+PART if PART els
 if PART.isdigit(): print("OK", NAME, "part", PART, "tris", sum(len(f)-2 for I in inks.values() for f in I.F), "cells", len(inks), "%.0fs" % (time.time()-T0)); sys.stdout.flush(); os._exit(0)
 # how far every point is from the edge: + on stone, - over the drop. The game walks, slides and leaps by this.
 Q = 4; w, h = P.SIZE[0]*Q, P.SIZE[1]*Q; X, Y = np.meshgrid((np.arange(w)+.5)/Q, -(np.arange(h)+.5)/Q); pts = shapely.points(X, Y)
-d = shapely.distance(full.boundary, pts)*np.where(shapely.contains(full, pts), 1, -1); enc = np.clip(d*32+128, 0, 255).astype(np.uint8)
+_r = [np.asarray(l.coords) for l in getattr(full.boundary, "geoms", [full.boundary])]; _t = shapely.STRtree(shapely.linestrings(np.concatenate([np.stack([c[:-1], c[1:]], 1) for c in _r]))); _n, d = _t.query_nearest(pts.ravel(), return_distance=True, all_matches=False); shapely.prepare(full)          # asked edge by edge: exact, and a matter of seconds
+d = d[np.argsort(_n[0], kind="stable")].reshape(h, w)*np.where(shapely.contains(full, pts), 1, -1); enc = np.clip(d*32+128, 0, 255).astype(np.uint8)
 json.dump({"size": P.SIZE, "q": Q, "edge": base64.b64encode(enc.tobytes()).decode(), "fall": [round(v, 3) for v in (fall.bounds[0], -fall.bounds[3], fall.bounds[2], -fall.bounds[1])] if fall else [], "mark": P.MARK, "ivy": ivy, "grass": P.GRASS, "perches": P.PERCHES,
     "exits": P.EXITS, "fore": P.FORE, "covers": getattr(P, "COVERS", []), "parts": len(getattr(P, "PARTS", [])), **(field.data(sys.modules[__name__]) if THEME == "field" else {})}, open(os.path.join(OUT, "models", NAME+".json"), "w"))
 import prove; prove.check(P, enc.reshape(h, w)/32.0-4.0, Q, [[(x, -y) for x, y in c] for c in colliders])
