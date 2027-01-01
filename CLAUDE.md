@@ -8,8 +8,6 @@ New to this? In one breath: an inked, top-down metroidvania about somebody who h
 
 Below is what the maker has said, verdict by verdict, and it wins over the design document. These wishes hold for anything made in this repository, including a fresh start. When the maker says something new, write it down here with their words, and bring `GDD.md` up to date in the same commit: they asked for that, so that any Claude can pick up from here.
 
-**The game jam (January 1, 2027):** the maker wants to enter Asmongold's AI Game Jam and will make **a new game for it, in a new repository**. In their words: "I'll start a new git on the 1st", "we will call it not emberfall", "i have a new game idea that uses this same sort of world idea". The written rules shut out any game begun before January 1, 2027, this one too. What the new game may take from here and what not stands in `GDD.md`, "The game jam". Read that before doing anything for the jam. The maker also said that on stream "games are permitted"; nobody here could check that, and the written rules say otherwise, so it needs a yes in writing from the organizers.
-
 **No menus here.** "don't create menus right now because I'm going to create it for my new game." So no start menu, pause menu or title for this one.
 
 ## What the game is about

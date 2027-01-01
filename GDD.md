@@ -86,29 +86,6 @@ Said after playing the opening ("So far, really good direction. It looks really 
 
 Before big changes we talk, with pictures. A stretch at a time, the maker plays each one.
 
-## The game jam
-
-Asmongold's AI Game Jam, [joinaigamejam.com](https://joinaigamejam.com/), rules, questions and draft terms read on December 31, 2026. The terms are still a draft: read them again.
-
-**Maker:** "I'll start a new git on the 1st and create the new game", "we will call it not emberfall", "i have a new game idea that uses this same sort of world idea", "I want everything we have in this game", "the rules say for the game jam you can use game assets from other projects".
-
-- **This game cannot be entered** by the written rules: "Existing games are ineligible", and rewriting the same project, new assets or a new page do not reset its start date. The maker heard on stream that games are permitted. If that is so, get it in writing (#submission-support on their Discord) and enter it openly, with this repository's whole history. Never hide when it was begun.
-- **A new game can**, begun January 1, 2027, 00:00 Central Time (06:00 UTC) or later. Before that only broad ideas: no design document, prompts, art, menus, levels or code for it.
-- **What it may take from here**, in the words of the FAQ: "general-purpose tools, libraries and assets you have rights to use, including sounds or 3D models you made in the past", with substantial reuse disclosed in the credits. Our reading:
-
-| Can come along, and is listed in the credits | Has to be made new from January 1 |
-|---|---|
-| The ink look: outline and toon shaders, fog, paper, the tools that build models (`inkkit.py`, `darkkit.py`) | Levels. "Bringing over levels built for this game does not" qualify |
-| The camera, screen shake, sound player, save file, touch controls, web page and build script | Characters, the story and everything anybody says |
-| Single models without a story of their own: headstones, crosses, urns, trees, fences, rocks | What the game is about, its rules and its gameplay logic |
-| Sounds | Menus |
-
-- **Ask first**, because it lies in between: the movement and the sword fight (`hunter.gd`, `field.gd`), the creatures, a world that resembles this one. "A sequel, prequel or spin-off must be a genuinely new game begun during the jam", so the new game needs its own hero, its own story and its own idea.
-- **Submit by January 28, 23:59 Central Time**: a free Windows or browser game with at least 30 minutes of play, a clear beginning and an end, on a new itch.io page as one ZIP of at most 512 MiB; a trailer of at least 60 seconds with at least 30 seconds of uncut play; a list of every AI tool used. Nobody real in it, neither name nor face nor voice, Asmongold included, without written permission. Fit for a livestream.
-- **Prizes:** $50,000, $25,000 and $15,000 by community vote, $10,000 from the judges. **The voters see only the trailer.** The judges: fun 40, new ideas 20, finish 15, look and sound 15, playing it again 10.
-- **Who may enter:** 18 or older, a Discord account made before December 1, 2026, a linked Twitch account, one game per person.
-- A new, empty repository from the first minute, commits from day one as proof, a list of what was brought along, and no design of that game in this file.
-
 ## How we work
 
 - The maker plays and judges; they want to see pictures out of the game next to their own, and to hear plainly what is not done.
