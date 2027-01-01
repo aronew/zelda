@@ -15,6 +15,7 @@ var last := Vector3.ZERO           # where the last of them came down
 var hedge: Thicket
 var mid := Vector3.ZERO
 var wide := Vector2.ONE
+var back := false                  # you came down outside, between the branches and the drop: they let you through again
 
 func setup(w_: Lowlight, d_: Dictionary, group_: int) -> void:
 	w = w_; d = d_; group = group_; mid = w.flat(d.at); wide = Vector2(d.r[0], d.r[1]); if w.is_done("arena_" + d.id): state = S.DONE; return
@@ -49,6 +50,11 @@ func tick(dt: float) -> void:
 			if t > TUNE.breath: call_wave()
 	# a dash may carry you over a drop and out: whoever is outside is no longer meant
 	if closed() and share(me.global_position) > 1.25 and me.mode == Hunter.M.RUN and t > 0.5: reset()
+	# but on the narrow rim right behind the branches you would be shut out of your own fight: they bend, and you are in again
+	if not back and closed() and share(me.global_position) > 0.985 and me.mode == Hunter.M.RUN: back = true; me.add_collision_exception_with(hedge.body); Sfx.play("loosen", -8, 0.1)
+	if back:
+		if closed() and share(me.global_position) > 0.86: me.global_position = me.global_position.move_toward(Vector3(mid.x, me.global_position.y, mid.z), 11.0 * dt)
+		else: back = false; me.remove_collision_exception_with(hedge.body)
 
 func shut() -> void:
 	go(S.CLOSING); wave = 0; w.fighting = true; w.over = false; var v := w.me.global_position - mid; var a := atan2(v.z / wide.y, v.x / wide.x)      # it begins behind you
